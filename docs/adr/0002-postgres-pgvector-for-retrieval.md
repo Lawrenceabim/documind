@@ -1,0 +1,31 @@
+# ADR 0002: Postgres with pgvector and full-text search for retrieval
+
+- Status: Accepted
+- Date: 2026-12-11
+
+## Context
+
+DocuMind needs dense vector search, keyword search, metadata filtering (organisation, knowledge base, document), and atomic replacement of a document's chunks when it is re-indexed. The MVP target is up to about one million chunks. Tenant isolation is a primary requirement (see ADR 0004).
+
+## Options
+
+| Option | For | Against |
+| --- | --- | --- |
+| Postgres + pgvector + built-in full-text search | One database; vectors, text and metadata in the same rows and transactions; row-level security covers vectors too; pgvector 0.8 iterative index scans address over-filtering on filtered queries | Hybrid fusion must be written by hand; true BM25 needs an extension; less headroom at hundreds of millions of vectors |
+| Dedicated vector DB (Qdrant, Weaviate, Milvus) | Excellent filtered ANN search and built-in hybrid search; scales further | Second stateful service to run, back up and secure; isolation enforced only in application code; two-system consistency on re-index |
+| Managed vector service (Pinecone, turbopuffer) | No operations | External dependency and cost; namespaces enforced only in application code |
+
+## Decision
+
+Use **Postgres with pgvector (HNSW indexes) and Postgres full-text search (`tsvector`)**, fused with **Reciprocal Rank Fusion** in our own code. All retrieval goes through a `Retriever` protocol so the store can be swapped.
+
+## Consequences
+
+- One database to operate, back up and secure.
+- Re-indexing a document is a single transaction: old chunks never mix with new ones in results.
+- Writing fusion ourselves is extra work, but it is also code we want to own and measure.
+- Keyword ranking uses `ts_rank_cd`, not BM25. A BM25 extension (for example ParadeDB `pg_search`) is a candidate experiment in Phase 4, adopted only if the evaluation harness shows a gain.
+
+## Revisit when
+
+The corpus approaches roughly 5 to 10 million vectors, or filtered-query p95 latency exceeds the non-functional target despite tuning.

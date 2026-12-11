@@ -1,0 +1,12 @@
+# Architecture decision records
+
+Each ADR records one significant decision: the context, the options considered, what was chosen, and what it costs. ADRs are not rewritten when a decision changes; a new ADR supersedes the old one.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-django-drf-modular-monolith.md) | Django + DRF modular monolith with a Celery worker | Accepted |
+| [0002](0002-postgres-pgvector-for-retrieval.md) | Postgres with pgvector and full-text search for retrieval | Accepted |
+| [0003](0003-own-the-rag-loop.md) | Implement retrieval and answering in our own code, not a RAG framework | Accepted |
+| [0004](0004-tenancy-and-row-level-security.md) | Shared-schema tenancy enforced by Postgres row-level security | Accepted |
+
+Template: Context · Options · Decision · Consequences · Revisit when.

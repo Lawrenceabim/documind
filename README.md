@@ -4,7 +4,7 @@
 
 DocuMind ingests PDF, DOCX, TXT and Markdown documents into knowledge bases, retrieves relevant passages with hybrid (semantic + keyword) search, and answers questions with verifiable, page-level citations. It says so when the documents do not contain the answer.
 
-> Status: **Phase 2, walking skeleton.** Nothing runs yet. See the [roadmap](#roadmap).
+> Status: **Phase 2, walking skeleton.** Organisations, users, roles and tenant isolation work. Document upload and search come next. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
 
 ## Why another RAG project?
 

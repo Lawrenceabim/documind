@@ -52,11 +52,17 @@ jobs:
         run: uv run pytest --cov=apps --cov=config --cov-report=term-missing
 
   docker:
-    name: Docker image builds
+    name: Docker stack starts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build backend image
-        run: docker build -t documind-backend:ci backend
-      - name: Validate compose file
-        run: cp .env.example .env && docker compose config --quiet
+      - name: Start the stack from scratch, as a new developer would
+        run: cp .env.example .env && docker compose up --build --wait --wait-timeout 180 api worker
+      - name: API docs open and the API uses the restricted database role
+        run: |
+          curl --fail --silent --show-error http://localhost:8000/api/docs/ | grep swagger-ui
+          curl --fail --silent --show-error --output /dev/null http://localhost:8000/static/drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-bundle.js
+          curl --fail --silent --show-error http://localhost:8000/api/v1/health/ready/
+      - name: Show logs
+        if: failure()
+        run: docker compose ps --all && docker compose logs --no-color

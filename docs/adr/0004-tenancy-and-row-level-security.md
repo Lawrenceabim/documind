@@ -31,6 +31,14 @@ Object storage keys are prefixed by organisation and knowledge base, and files a
 - Migrations run as the table owner; the app runs as a restricted role.
 - Document-level permissions (Phase 5) will be added as an additional pre-filter inside the same SQL, never as post-filtering in Python.
 
+## Implementation notes (2026-12-23)
+
+- The settings are `app.current_org_id` and `app.current_user_id`. They last for one transaction, so a pooled connection cannot carry one request's tenant into the next. The cost is that each tenant request runs in one transaction; the streaming answer endpoint will need short explicit transactions instead.
+- With no organisation set, policies match no rows. A forgotten context shows an empty page, not someone else's data.
+- The user setting exists only so people can list their own memberships before choosing an organisation. It never grants writes.
+- User accounts are global and have no policy, because sign-in happens before a tenant is known. Member emails are exposed only through an organisation's membership list.
+- Row-level security is not a defence against SQL injection, because injected SQL could change the settings. Parameterised queries remain the control for that.
+
 ## Revisit when
 
 A tenant needs physical isolation for compliance, at which point a dedicated database for that tenant can be offered.

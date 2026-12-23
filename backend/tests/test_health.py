@@ -20,12 +20,21 @@ def test_liveness_needs_no_dependencies(client: APIClient) -> None:
 
 
 @pytest.mark.django_db
-def test_readiness_ok_when_dependencies_are_up(client: APIClient) -> None:
+def test_readiness_ok_when_dependencies_are_up(client: APIClient, app_role: None) -> None:
     with mock.patch.object(health, "check_broker", return_value=None):
         response = client.get(reverse("core:health-ready"))
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "checks": {"database": "ok", "broker": "ok"}}
+
+
+@pytest.mark.django_db
+def test_readiness_503_when_connected_as_the_table_owner(client: APIClient) -> None:
+    with mock.patch.object(health, "check_broker", return_value=None):
+        response = client.get(reverse("core:health-ready"))
+
+    assert response.status_code == 503
+    assert response.json()["checks"]["database"] == "unsafe role"
 
 
 @pytest.mark.django_db

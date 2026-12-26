@@ -7,7 +7,7 @@ from rest_framework import serializers
 from rag.parsing import SUPPORTED_EXTENSIONS, content_matches, is_supported
 from rag.retrieval import Passage
 
-from .models import Document, KnowledgeBase
+from .models import Document, DocumentVersion, KnowledgeBase
 from .retrieval import RETRIEVERS
 
 
@@ -24,10 +24,61 @@ class KnowledgeBaseSerializer(serializers.ModelSerializer[KnowledgeBase]):
 
 
 class DocumentSerializer(serializers.ModelSerializer[Document]):
+    """A document and its latest upload."""
+
+    version = serializers.IntegerField(
+        source="latest_version.number",
+        read_only=True,
+        help_text="The latest upload. The size, status, error and chunk count are about this one.",
+    )
+    searchable_version = serializers.IntegerField(
+        source="searchable_version.number",
+        read_only=True,
+        allow_null=True,
+        help_text="The version that search uses. Null until one is ready.",
+    )
+    size_bytes = serializers.IntegerField(source="latest_version.size_bytes", read_only=True)
+    status = serializers.ChoiceField(
+        choices=DocumentVersion.Status.choices, source="latest_version.status", read_only=True
+    )
+    error = serializers.CharField(source="latest_version.error", read_only=True)
+    chunk_count = serializers.IntegerField(source="latest_version.chunk_count", read_only=True)
+
     class Meta:
         model = Document
-        fields = ("id", "name", "size_bytes", "status", "error", "chunk_count", "created_at")
+        fields = (
+            "id",
+            "name",
+            "version",
+            "searchable_version",
+            "size_bytes",
+            "status",
+            "error",
+            "chunk_count",
+            "created_at",
+        )
         read_only_fields = fields
+
+
+class DocumentVersionSerializer(serializers.ModelSerializer[DocumentVersion]):
+    class Meta:
+        model = DocumentVersion
+        fields = (
+            "number",
+            "name",
+            "size_bytes",
+            "sha256",
+            "status",
+            "error",
+            "chunk_count",
+            "created_at",
+        )
+        read_only_fields = fields
+
+
+class ConflictSerializer(serializers.Serializer[Any]):
+    detail = serializers.CharField()
+    document_id = serializers.UUIDField(help_text="The document that is in the way.")
 
 
 class DocumentUploadSerializer(serializers.Serializer[Any]):

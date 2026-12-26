@@ -100,19 +100,29 @@ class HybridRetriever:
     def search(
         self, *, org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str, limit: int
     ) -> list[Passage]:
-        retrievers: tuple[Retriever, ...] = (SemanticRetriever(), KeywordRetriever())
-        return fuse(
-            [
-                retriever.search(
-                    org_id=org_id,
-                    knowledge_base_id=knowledge_base_id,
-                    query=query,
-                    limit=max(limit, _CANDIDATES),
-                )
-                for retriever in retrievers
-            ],
-            limit=limit,
-        )
+        [embedding] = get_embedder().embed([query])
+        # One statement, so both searches see the same moment. As two, a document
+        # updated in between would give old passages from one and new from the other.
+        sql = f"""
+            SELECT 'semantic' AS ranking, s.* FROM ({_SEMANTIC_SEARCH}) s
+            UNION ALL
+            SELECT 'keyword' AS ranking, k.* FROM ({_KEYWORD_SEARCH}) k
+            ORDER BY score DESC, document_id, position
+        """  # noqa: S608 - built from constants
+        params: dict[str, Any] = {
+            "query": query,
+            "embedding": str(embedding),
+            "max_distance": 1 - MIN_SIMILARITY,
+            "org_id": org_id,
+            "knowledge_base_id": knowledge_base_id,
+            "limit": max(limit, _CANDIDATES),
+        }
+        rankings: dict[str, list[Passage]] = {"semantic": [], "keyword": []}
+        with connection.cursor() as cursor:
+            cursor.execute(sql, params)
+            for ranking, *row in cursor.fetchall():
+                rankings[ranking].append(Passage(*row))
+        return fuse([rankings["semantic"], rankings["keyword"]], limit=limit)
 
 
 RETRIEVERS: dict[str, type[Retriever]] = {

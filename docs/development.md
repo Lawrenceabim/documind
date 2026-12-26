@@ -34,6 +34,8 @@ Sign in at http://localhost:8000/admin/, then use "Try it out" in the interactiv
 3. `POST .../documents/` with both ids and a `.pdf`, `.docx`, `.md` or `.txt` file of up to 25 MB. There are small samples in `backend/tests/data/`.
 4. `GET .../search/` with both ids and a question in `q`. It searches by meaning and by keyword. Set `mode` to `semantic` or `keyword` to see one of them alone. Each result has a `section_path`, and for PDF files a `page_start` and `page_end`.
 
+Uploading the same file again returns the existing document (200 instead of 201). To replace a document with a changed file, use `POST .../documents/{document_id}/versions/`. Search uses the old version until the new one is ready. While `searchable_version` is lower than `version`, the newest upload is still being indexed or has failed ([ADR 0008](adr/0008-duplicates-and-versions.md)).
+
 Indexing runs in the worker and usually takes about a second. If search finds nothing, check the document's `status` with `GET .../documents/`. A `failed` document says why in `error`.
 
 If a page does not open, look at `docker compose ps --all` and `docker compose logs migrate api`. If your database is older than the custom user model, migrations stop with `InconsistentMigrationHistory`. Reset it with `docker compose down --volumes`, which deletes your local data.
@@ -42,7 +44,7 @@ Each file is parsed in a separate process with limits on memory and time ([ADR 0
 
 Uploaded files live in the `files` Docker volume ([ADR 0005](adr/0005-file-storage.md)). `docker compose down --volumes` deletes them along with the database.
 
-When parsing, chunking or the embedding model changes, raise `INDEX_VERSION` in `apps/knowledge/services.py`. The `migrate` step then queues every older document for indexing again.
+When parsing, chunking or the embedding model changes, raise `INDEX_VERSION` in `apps/knowledge/services.py`. The `migrate` step then queues every older document for indexing again. A document that cannot be read again keeps its old passages.
 
 The worker does not reload code by itself. After changing a task, or anything it imports, run `docker compose restart worker`.
 

@@ -1,7 +1,11 @@
+import hashlib
 import logging
 import uuid
+from collections.abc import Iterable
 from typing import Any
 
+from django.core.files.base import File
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 
@@ -12,7 +16,7 @@ from rag.parsing import ParseError
 from rag.parsing.sandbox import parse_isolated
 
 from .embedder import get_embedder
-from .models import Chunk, Document, KnowledgeBase
+from .models import Chunk, Document, DocumentVersion, KnowledgeBase
 
 logger = logging.getLogger(__name__)
 
@@ -22,69 +26,189 @@ _chunker = ParagraphChunker()
 # then re-indexes existing documents.
 INDEX_VERSION = 1
 
+_Status = DocumentVersion.Status
 
-def add_document(*, knowledge_base: KnowledgeBase, upload: "UploadedFile[Any]") -> Document:
-    """Store an uploaded file and queue it for indexing."""
+
+class DocumentConflict(Exception):
+    """The upload clashes with another document. Only the user knows what was meant."""
+
+    def __init__(self, message: str, document: Document) -> None:
+        super().__init__(message)
+        self.document = document
+
+
+# --- Uploading and deleting ---------------------------------------------------
+# Callers lock the knowledge base first. Otherwise two uploads of the same file at the
+# same moment would not see each other.
+
+
+def add_document(
+    *, knowledge_base: KnowledgeBase, upload: "UploadedFile[Any]"
+) -> tuple[Document, bool]:
+    """Store a new document and queue it for indexing.
+
+    If the knowledge base already has this exact file, under any name, returns that
+    document and False instead.
+    """
+    name, sha256 = upload.name or "", _sha256(upload)
+    if duplicate := _find_duplicate(knowledge_base, sha256):
+        _retry_if_failed(duplicate.latest_version)
+        return duplicate, False
+    _refuse_taken_name(knowledge_base, name)
     document = Document.objects.create(
-        organisation_id=knowledge_base.organisation_id,
-        knowledge_base=knowledge_base,
-        name=upload.name or "",
-        file=upload,
-        size_bytes=upload.size or 0,
+        organisation_id=knowledge_base.organisation_id, knowledge_base=knowledge_base, name=name
     )
-    # After the commit, so the worker cannot look for a row that is not there yet.
-    transaction.on_commit(lambda: _queue_indexing(document))
-    return document
+    _add_version(document, 1, upload, sha256)
+    return document, True
 
 
-def _queue_indexing(document: Document) -> None:
-    from .tasks import index_document_task
+def update_document(document: Document, upload: "UploadedFile[Any]") -> bool:
+    """Store a new version and queue it. The current one stays searchable until it is ready.
 
-    try:
-        index_document_task.delay(str(document.organisation_id), str(document.id))
-    except Exception:
-        # The upload is already saved. Without this it would stay pending forever.
-        logger.exception("Could not queue document %s", document.id)
-        mark_failed(
-            document.organisation_id, document.id, "Indexing could not start. Upload it again."
-        )
+    Returns False if the document already has these contents.
+    """
+    name, sha256 = upload.name or "", _sha256(upload)
+    latest = document.latest_version
+    # A failed update changed nothing, so compare with what search uses.
+    current = document.searchable_version if latest.status == _Status.FAILED else latest
+    if current and current.sha256 == sha256:
+        return False
+    if latest.sha256 == sha256:
+        _retry_if_failed(latest)
+        return False
+    if other := _find_duplicate(document.knowledge_base, sha256, exclude=document):
+        raise DocumentConflict("Another document already has exactly these contents.", other)
+    _refuse_taken_name(document.knowledge_base, name, exclude=document)
+    _add_version(document, latest.number + 1, upload, sha256)
+    return True
 
 
 def delete_document(document: Document) -> None:
-    """Delete a document, its chunks and its stored file."""
-    storage, key = document.file.storage, document.file.name
+    """Delete a document, its versions, its chunks and its stored files."""
+    keys = [version.file.name for version in document.versions.all()]
     document.delete()
-    if key:
-        transaction.on_commit(lambda: storage.delete(key))
+    _delete_files_after_commit(keys)
 
 
-def index_document(org_id: uuid.UUID, document_id: uuid.UUID) -> None:
-    """Read a stored file and replace its chunks.
+def _sha256(file: "File[Any]") -> str:
+    digest = hashlib.sha256()
+    for block in file.chunks():
+        digest.update(block)
+    return digest.hexdigest()
+
+
+def _find_duplicate(
+    knowledge_base: KnowledgeBase, sha256: str, exclude: Document | None = None
+) -> Document | None:
+    """A document whose searchable or latest version is this exact file."""
+    matches = (
+        DocumentVersion.objects.filter(document__knowledge_base=knowledge_base, sha256=sha256)
+        .exclude(status=_Status.REPLACED)
+        .exclude(document=exclude)
+        .select_related("document")
+        .order_by("created_at")
+    )
+    for version in matches:
+        document = version.document
+        if version in (document.searchable_version, document.latest_version):
+            return document
+    return None
+
+
+def _refuse_taken_name(
+    knowledge_base: KnowledgeBase, name: str, exclude: Document | None = None
+) -> None:
+    others = Document.objects.filter(knowledge_base=knowledge_base, name=name)
+    if exclude:
+        others = others.exclude(pk=exclude.pk)
+    if taken := others.order_by("created_at").first():
+        raise DocumentConflict(
+            f'A document named "{name}" already exists with different contents. Upload the '
+            "file as a new version of that document, or give it another name.",
+            taken,
+        )
+
+
+def _add_version(document: Document, number: int, upload: "UploadedFile[Any]", sha256: str) -> None:
+    version = DocumentVersion.objects.create(
+        organisation_id=document.organisation_id,
+        document=document,
+        number=number,
+        name=upload.name or "",
+        file=upload,
+        size_bytes=upload.size or 0,
+        sha256=sha256,
+    )
+    _queue_after_commit(version)
+
+
+def _retry_if_failed(version: DocumentVersion) -> None:
+    if version.status == _Status.FAILED:
+        version.status, version.error = _Status.PENDING, ""
+        version.save(update_fields=["status", "error"])
+        _queue_after_commit(version)
+
+
+def _queue_after_commit(version: DocumentVersion) -> None:
+    # After the commit, so the worker cannot look for a row that is not there yet.
+    transaction.on_commit(lambda: _queue_indexing(version))
+
+
+def _queue_indexing(version: DocumentVersion) -> None:
+    from .tasks import index_document_task
+
+    try:
+        index_document_task.delay(str(version.organisation_id), str(version.id))
+    except Exception:
+        # The upload is already saved. Without this it would stay pending forever.
+        logger.exception("Could not queue document version %s", version.id)
+        mark_failed(
+            version.organisation_id,
+            version.id,
+            "Indexing could not start. Upload the file again to retry.",
+        )
+
+
+def _delete_files_after_commit(keys: Iterable[str | None]) -> None:
+    for key in filter(None, keys):
+        transaction.on_commit(lambda key=key: default_storage.delete(key))  # type: ignore[misc]
+
+
+# --- Indexing -----------------------------------------------------------------
+
+
+def index_document_version(org_id: uuid.UUID, version_id: uuid.UUID) -> None:
+    """Read a stored file, then make it the version that search uses.
 
     Safe to run twice, because Celery can deliver a task more than once.
     """
     with tenant_context(org_id):
-        document = Document.objects.filter(pk=document_id).first()
-        if document is None:
-            logger.info("Document %s was deleted before it was indexed", document_id)
+        version = DocumentVersion.objects.filter(pk=version_id).first()
+        if version is None or version.status == _Status.REPLACED:
+            logger.info("Document version %s was deleted or replaced before indexing", version_id)
             return
-        with document.file.open("rb") as stored:
+        with version.file.open("rb") as stored:
             data = stored.read()
 
     # Outside a transaction, because embedding a large file takes minutes.
     chunks: list[ParsedChunk] = []
-    status, error = Document.Status.READY, ""
     try:
-        chunks = chunk_document(parse_isolated(document.name, data), _chunker)
+        chunks = chunk_document(parse_isolated(version.name, data), _chunker)
     except ParseError as problem:
-        status, error = Document.Status.FAILED, str(problem)
+        mark_failed(org_id, version_id, str(problem))
+        return
     embeddings = get_embedder().embed([chunk.text for chunk in chunks])
 
-    # One transaction, so a search sees the old chunks or the new ones, never a mix.
+    # One transaction, so a search sees the old version or the new one, never a mix.
     with tenant_context(org_id):
-        document = Document.objects.select_for_update().filter(pk=document_id).first()
-        if document is None:
-            logger.info("Document %s was deleted while it was indexed", document_id)
+        # The lock makes two versions of one document that finish together take turns.
+        document = (
+            Document.objects.select_for_update(of=("self",)).filter(versions=version_id).first()
+        )
+        # Read again: a newer version may have become searchable in the meantime.
+        version = DocumentVersion.objects.filter(pk=version_id).first()
+        if document is None or version is None or version.status == _Status.REPLACED:
+            logger.info("Document version %s was deleted or replaced meanwhile", version_id)
             return
         document.chunks.all().delete()
         Chunk.objects.bulk_create(
@@ -104,28 +228,66 @@ def index_document(org_id: uuid.UUID, document_id: uuid.UUID) -> None:
             ],
             batch_size=500,
         )
-        document.status, document.error = status, error
-        document.chunk_count = len(chunks)
-        document.index_version = INDEX_VERSION
-        document.save(update_fields=["status", "error", "chunk_count", "index_version"])
+        _retire_versions_before(version)
+        version.status, version.error = _Status.READY, ""
+        version.chunk_count = len(chunks)
+        version.index_version = INDEX_VERSION
+        version.save(update_fields=["status", "error", "chunk_count", "index_version"])
+        document.name = version.name
+        document.save(update_fields=["name"])
+
+
+def _retire_versions_before(version: DocumentVersion) -> None:
+    """Keep older versions as history, but delete their files. Failed ones stay failed."""
+    older = DocumentVersion.objects.filter(
+        document_id=version.document_id, number__lt=version.number
+    )
+    _delete_files_after_commit(list(older.values_list("file", flat=True)))
+    older.exclude(status=_Status.FAILED).update(status=_Status.REPLACED)
+    older.update(file="")
+
+
+def mark_failed(org_id: uuid.UUID, version_id: uuid.UUID, error: str) -> None:
+    """Record why an upload could not be indexed.
+
+    A version that is already searchable stays that way: old passages beat none.
+    """
+    logger.warning("Could not index document version %s: %s", version_id, error)
+    with tenant_context(org_id):
+        DocumentVersion.objects.filter(pk=version_id, status=_Status.PENDING).update(
+            status=_Status.FAILED, error=error
+        )
+
+
+# --- Upgrades -----------------------------------------------------------------
+# These look at every organisation, so they only work as the table owner.
 
 
 def queue_outdated_documents() -> int:
     """Queue documents that older indexing code made searchable. Returns how many.
 
-    They stay searchable by keyword until the worker reaches them. This looks at every
-    organisation, so it only works as the table owner.
+    They stay searchable by keyword until the worker reaches them.
     """
     from .tasks import index_document_task
 
-    outdated = Document.objects.filter(
-        status=Document.Status.READY, index_version__lt=INDEX_VERSION
+    outdated = DocumentVersion.objects.filter(
+        status=_Status.READY, index_version__lt=INDEX_VERSION
     ).values_list("organisation_id", "id")
-    for org_id, document_id in outdated:
-        index_document_task.delay(str(org_id), str(document_id))
+    for org_id, version_id in outdated:
+        index_document_task.delay(str(org_id), str(version_id))
     return len(outdated)
 
 
-def mark_failed(org_id: uuid.UUID, document_id: uuid.UUID, error: str) -> None:
-    with tenant_context(org_id):
-        Document.objects.filter(pk=document_id).update(status=Document.Status.FAILED, error=error)
+def fill_missing_hashes() -> int:
+    """Hash files uploaded before duplicate detection existed. Returns how many."""
+    count = 0
+    for version in DocumentVersion.objects.filter(sha256="").exclude(file=""):
+        try:
+            with version.file.open("rb") as stored:
+                version.sha256 = _sha256(stored)
+        except FileNotFoundError:
+            logger.warning("The file of document version %s is missing", version.id)
+            continue
+        version.save(update_fields=["sha256"])
+        count += 1
+    return count

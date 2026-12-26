@@ -1,5 +1,6 @@
 from typing import ClassVar
 
+from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.search import SearchVector, SearchVectorField
 from django.db import models
 from pgvector.django import VectorField
@@ -76,6 +77,11 @@ class Chunk(TenantOwnedModel):
     knowledge_base = models.ForeignKey(KnowledgeBase, on_delete=models.CASCADE, related_name="+")
     position = models.PositiveIntegerField()
     text = models.TextField()
+    # Headings above the passage, outermost first. Empty when the file has none.
+    section_path = ArrayField(models.TextField(), default=list)
+    # Counted from 1. Null for formats without fixed pages: Word, Markdown and text.
+    page_start = models.PositiveIntegerField(null=True)
+    page_end = models.PositiveIntegerField(null=True)
     # Postgres keeps this up to date. It has no GIN index because row-level security
     # would stop Postgres from using it (see the notes in ADR 0002).
     search_vector = models.GeneratedField(

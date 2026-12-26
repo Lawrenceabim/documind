@@ -112,7 +112,16 @@ def test_invalid_searches_are_refused(acme: Tenant, app_role: None, params: dict
     assert acme.client.get(url(acme, "search"), params).status_code == 400
 
 
-@pytest.mark.parametrize(("name", "content"), [("a.pdf", "x"), ("a.txt", ""), ("a.txt", "x" * 11)])
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("a.html", "x"),
+        ("a.pdf", "not a PDF"),
+        ("a.docx", "not Word"),
+        ("a.txt", ""),
+        ("a.txt", "x" * 11),
+    ],
+)
 def test_invalid_uploads_are_refused(
     acme: Tenant,
     app_role: None,
@@ -181,7 +190,8 @@ def test_viewers_can_search_but_not_upload_or_delete(
     assert client.delete(url(acme, "document-detail", document_id)).status_code == 403
 
 
-HANDBOOK = (Path(__file__).parent / "data" / "company-handbook.txt").read_text()
+DATA = Path(__file__).parent / "data"
+HANDBOOK = (DATA / "company-handbook.txt").read_text()
 
 
 @pytest.mark.parametrize(
@@ -201,6 +211,47 @@ def test_search_finds_the_meaning_without_shared_words(
     upload(acme, HANDBOOK, "handbook.txt")
     for mode in ("semantic", "hybrid"):
         assert search(acme, q, mode=mode)[0]["text"].startswith(heading), mode
+
+
+@pytest.mark.parametrize(
+    ("name", "q", "section", "page"),
+    [
+        ("travel-policy.pdf", "Which hotel can I afford in Paris?", "Hotels", 2),
+        ("travel-policy.pdf", "I got sick on a business trip", "Medical help", 3),
+        ("barista-guide.docx", "What does a big cappuccino cost?", "Prices", None),
+        ("customer-faq.md", "my parcel arrived broken", "Refunds", None),
+    ],
+)
+def test_every_file_type_is_searchable_and_says_where_it_found_the_answer(
+    acme: Tenant,
+    app_role: None,
+    upload: Any,
+    name: str,
+    q: str,
+    section: str,
+    page: int | None,
+) -> None:
+    for file in ("travel-policy.pdf", "barista-guide.docx", "customer-faq.md"):
+        assert upload(acme, (DATA / file).read_bytes(), file).status_code == 201
+
+    best = search(acme, q)[0]
+    assert (best["document_name"], best["section_path"][-1]) == (name, section)
+    assert (best["page_start"], best["page_end"]) == (page, page)
+
+
+def test_text_files_have_no_section_or_page(acme: Tenant, app_role: None, upload: Any) -> None:
+    upload(acme)
+    [hit] = search(acme, "refund")
+    assert (hit["section_path"], hit["page_start"], hit["page_end"]) == ([], None, None)
+
+
+def test_damaged_pdf_is_marked_failed_with_a_reason(
+    acme: Tenant, app_role: None, upload: Any
+) -> None:
+    document_id = upload(acme, b"%PDF-1.7 and then garbage", "a.pdf").json()["id"]
+    document = acme.client.get(url(acme, "document-detail", document_id)).json()
+    assert document["status"] == "failed"
+    assert document["error"] == "This file is damaged and cannot be read."
 
 
 def test_keyword_mode_only_matches_words(acme: Tenant, app_role: None, upload: Any) -> None:

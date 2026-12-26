@@ -10,5 +10,6 @@ Each ADR records one significant decision: the context, the options considered, 
 | [0004](0004-tenancy-and-row-level-security.md) | Shared-schema tenancy enforced by Postgres row-level security | Accepted |
 | [0005](0005-file-storage.md) | Store uploads on a shared volume, behind Django's storage interface | Accepted |
 | [0006](0006-local-embedding-model.md) | Embed text with a small local model | Accepted |
+| [0007](0007-parsing-untrusted-files.md) | Parse uploads with memory-safe libraries in a separate, limited process | Accepted |
 
 Template: Context · Options · Decision · Consequences · Revisit when.

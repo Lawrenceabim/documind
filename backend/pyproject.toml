@@ -16,6 +16,9 @@ dependencies = [
     "tokenizers>=1.0",
     "numpy>=2.5",
     "pgvector>=0.5",
+    "pypdf[crypto]>=7.4",
+    "python-docx>=1.2",
+    "markdown-it-py>=4.4",
 ]
 
 [dependency-groups]

@@ -78,7 +78,7 @@ class DocumentListView(_DocumentView, generics.ListAPIView[Document]):
 
     @extend_schema(request=DocumentUploadSerializer, responses={201: DocumentSerializer})
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        """Upload a text file (owners and editors).
+        """Upload a PDF, Word, Markdown or text file (owners and editors).
 
         Indexing happens in the background. The document can be searched once its
         status is `ready`.

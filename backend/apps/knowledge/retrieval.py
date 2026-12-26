@@ -20,6 +20,7 @@ _KEYWORD_SEARCH = """
         SELECT replace(plainto_tsquery('english', %(query)s)::text, ' & ', ' | ')::tsquery AS query
     )
     SELECT c.id, c.document_id, d.name, c.position, c.text,
+           c.section_path, c.page_start, c.page_end,
            ts_rank(c.search_vector, q.query) AS score
     FROM q, knowledge_chunk c JOIN knowledge_document d ON d.id = c.document_id
     WHERE c.organisation_id = %(org_id)s
@@ -32,6 +33,7 @@ _KEYWORD_SEARCH = """
 # <=> is cosine distance: 0 for the same meaning, 1 for unrelated.
 _SEMANTIC_SEARCH = """
     SELECT c.id, c.document_id, d.name, c.position, c.text,
+           c.section_path, c.page_start, c.page_end,
            1 - (c.embedding <=> %(embedding)s::vector) AS score
     FROM knowledge_chunk c JOIN knowledge_document d ON d.id = c.document_id
     WHERE c.organisation_id = %(org_id)s

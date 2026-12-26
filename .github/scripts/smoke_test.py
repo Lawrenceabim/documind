@@ -5,6 +5,7 @@ Usage: python smoke_test.py EMAIL PASSWORD. Needs only the standard library.
 
 import http.cookiejar
 import json
+import pathlib
 import sys
 import time
 import urllib.parse
@@ -37,20 +38,31 @@ org = call_json("/api/v1/organisations/", {"name": "Smoke test"})
 kbs = f"/api/v1/organisations/{org['id']}/knowledge-bases/"
 kb = kbs + call_json(kbs, {"name": "Policies"})["id"] + "/"
 
-form = (
-    '--x\r\nContent-Disposition: form-data; name="file"; filename="policy.txt"\r\n\r\n'
-    "Damaged goods can be returned for a refund.\r\n--x--\r\n"
-)
-document = json.loads(call(kb + "documents/", form.encode(), "multipart/form-data; boundary=x"))
-for _ in range(30):
-    if document["status"] != "pending":
-        break
-    time.sleep(1)
-    document = call_json(f"{kb}documents/{document['id']}/")
-assert document["status"] == "ready", document
+
+def upload(name: str, content: bytes) -> None:
+    """Upload a file and wait until it can be searched."""
+    header = f'Content-Disposition: form-data; name="file"; filename="{name}"'
+    form = f"--boundary\r\n{header}\r\n\r\n".encode() + content + b"\r\n--boundary--\r\n"
+    response = call(kb + "documents/", form, "multipart/form-data; boundary=boundary")
+    document = json.loads(response)
+    for _ in range(30):
+        if document["status"] != "pending":
+            break
+        time.sleep(1)
+        document = call_json(f"{kb}documents/{document['id']}/")
+    assert document["status"] == "ready", document
+
+
+upload("policy.txt", b"Damaged goods can be returned for a refund.")
 
 results = call_json(kb + "search/?q=" + urllib.parse.quote("How do I get a refund?"))["results"]
 assert [r["document_name"] for r in results] == ["policy.txt"], results
 by_meaning = call_json(kb + "search/?mode=semantic&q=" + urllib.parse.quote("money back"))["results"]
 assert [r["document_name"] for r in by_meaning] == ["policy.txt"], by_meaning
-print("Uploaded, indexed and found:", results[0]["text"])
+
+samples = pathlib.Path(__file__).parents[2] / "backend/tests/data"
+for name in ("travel-policy.pdf", "barista-guide.docx", "customer-faq.md"):
+    upload(name, (samples / name).read_bytes())
+hotel = call_json(kb + "search/?q=" + urllib.parse.quote("hotel limit in Paris"))["results"][0]
+assert (hotel["document_name"], hotel["page_start"]) == ("travel-policy.pdf", 2), hotel
+print("Uploaded, indexed and found:", results[0]["text"], "/", hotel["section_path"])

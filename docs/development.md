@@ -31,12 +31,14 @@ Sign in at http://localhost:8000/admin/, then use "Try it out" in the interactiv
 
 1. `POST /organisations/` and copy the `id` from the response. This is the `org_id`.
 2. `POST .../knowledge-bases/` with that `org_id`. The `id` in the response is the `kb_id`.
-3. `POST .../documents/` with both ids and a `.txt` file of up to 10 MB.
-4. `GET .../search/` with both ids and a question in `q`. It searches by meaning and by keyword. Set `mode` to `semantic` or `keyword` to see one of them alone.
+3. `POST .../documents/` with both ids and a `.pdf`, `.docx`, `.md` or `.txt` file of up to 25 MB. There are small samples in `backend/tests/data/`.
+4. `GET .../search/` with both ids and a question in `q`. It searches by meaning and by keyword. Set `mode` to `semantic` or `keyword` to see one of them alone. Each result has a `section_path`, and for PDF files a `page_start` and `page_end`.
 
 Indexing runs in the worker and usually takes about a second. If search finds nothing, check the document's `status` with `GET .../documents/`. A `failed` document says why in `error`.
 
 If a page does not open, look at `docker compose ps --all` and `docker compose logs migrate api`. If your database is older than the custom user model, migrations stop with `InconsistentMigrationHistory`. Reset it with `docker compose down --volumes`, which deletes your local data.
+
+Each file is parsed in a separate process with limits on memory and time ([ADR 0007](adr/0007-parsing-untrusted-files.md)). This needs Linux or macOS, so on Windows run the worker and the tests in Docker or WSL.
 
 Uploaded files live in the `files` Docker volume ([ADR 0005](adr/0005-file-storage.md)). `docker compose down --volumes` deletes them along with the database.
 

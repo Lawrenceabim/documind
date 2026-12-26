@@ -27,50 +27,88 @@ class KnowledgeBase(TenantOwnedModel):
         return self.name
 
 
-def document_path(document: "Document", filename: str) -> str:
+def document_path(version: "DocumentVersion", filename: str) -> str:
     """Storage key, prefixed by tenant. The uploaded name is never used in a path."""
     return (
-        f"organisations/{document.organisation_id}"
-        f"/knowledge-bases/{document.knowledge_base_id}/{document.id}"
+        f"organisations/{version.organisation_id}"
+        f"/knowledge-bases/{version.document.knowledge_base_id}/{version.id}"
     )
 
 
 class Document(TenantOwnedModel):
-    """An uploaded file. It becomes searchable once the worker has indexed it."""
+    """A document people search and update. Each uploaded file is a `DocumentVersion`."""
+
+    knowledge_base = models.ForeignKey(
+        KnowledgeBase, on_delete=models.CASCADE, related_name="documents"
+    )
+    # The file name of the searchable version, or of the first one until then.
+    name = models.CharField(max_length=255)
+
+    objects = TenantQuerySet["Document"].as_manager()
+
+    def __str__(self) -> str:
+        return self.name
+
+    # Both look through `versions.all()` so that a list of documents can prefetch it.
+
+    @property
+    def latest_version(self) -> "DocumentVersion":
+        return max(self.versions.all(), key=lambda version: version.number)
+
+    @property
+    def searchable_version(self) -> "DocumentVersion | None":
+        ready = DocumentVersion.Status.READY
+        return next((v for v in self.versions.all() if v.status == ready), None)
+
+
+class DocumentVersion(TenantOwnedModel):
+    """One uploaded file. The document's `ready` version is the one search uses."""
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
         READY = "ready", "Ready"
         FAILED = "failed", "Failed"
+        REPLACED = "replaced", "Replaced"
 
-    knowledge_base = models.ForeignKey(
-        KnowledgeBase, on_delete=models.CASCADE, related_name="documents"
-    )
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="versions")
+    number = models.PositiveIntegerField()
     name = models.CharField(max_length=255)
-    file = models.FileField(upload_to=document_path, max_length=255)
+    # Empty once a newer version is searchable, because the old file is then deleted.
+    file = models.FileField(upload_to=document_path, max_length=255, blank=True)
     size_bytes = models.PositiveBigIntegerField()
+    # Of the file's bytes. Empty only for uploads from before duplicate detection,
+    # until the `migrate` step has filled it in.
+    sha256 = models.CharField(max_length=64, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     error = models.CharField(max_length=255, blank=True)
     chunk_count = models.PositiveIntegerField(default=0)
     # Which version of the indexing code made the chunks. 0 is before semantic search.
     index_version = models.PositiveIntegerField(default=0)
 
-    objects = TenantQuerySet["Document"].as_manager()
+    objects = TenantQuerySet["DocumentVersion"].as_manager()
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["document", "number"], name="version_number_unique_in_document"
+            ),
+            models.UniqueConstraint(
+                fields=["document"],
+                condition=models.Q(status="ready"),
+                name="one_ready_version_per_document",
+            ),
             models.CheckConstraint(
-                condition=models.Q(status__in=["pending", "ready", "failed"]),
-                name="document_status_valid",
+                condition=models.Q(status__in=["pending", "ready", "failed", "replaced"]),
+                name="document_version_status_valid",
             ),
         ]
 
     def __str__(self) -> str:
-        return self.name
+        return f"{self.name} v{self.number}"
 
 
 class Chunk(TenantOwnedModel):
-    """A passage of a document: the unit that search returns."""
+    """A passage of a document's searchable version: the unit that search returns."""
 
     document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="chunks")
     # Copied from the document so that search can filter by index without a join.

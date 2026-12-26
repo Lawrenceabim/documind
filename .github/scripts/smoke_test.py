@@ -39,11 +39,11 @@ kbs = f"/api/v1/organisations/{org['id']}/knowledge-bases/"
 kb = kbs + call_json(kbs, {"name": "Policies"})["id"] + "/"
 
 
-def upload(name: str, content: bytes) -> None:
-    """Upload a file and wait until it can be searched."""
+def upload(name: str, content: bytes, path: str = "documents/") -> str:
+    """Upload a file, wait until it can be searched and return the document's id."""
     header = f'Content-Disposition: form-data; name="file"; filename="{name}"'
     form = f"--boundary\r\n{header}\r\n\r\n".encode() + content + b"\r\n--boundary--\r\n"
-    response = call(kb + "documents/", form, "multipart/form-data; boundary=boundary")
+    response = call(kb + path, form, "multipart/form-data; boundary=boundary")
     document = json.loads(response)
     for _ in range(30):
         if document["status"] != "pending":
@@ -51,14 +51,22 @@ def upload(name: str, content: bytes) -> None:
         time.sleep(1)
         document = call_json(f"{kb}documents/{document['id']}/")
     assert document["status"] == "ready", document
+    return document["id"]
 
 
-upload("policy.txt", b"Damaged goods can be returned for a refund.")
+policy = upload("policy.txt", b"Damaged goods can be returned for a refund.")
+assert upload("copy.txt", b"Damaged goods can be returned for a refund.") == policy
 
 results = call_json(kb + "search/?q=" + urllib.parse.quote("How do I get a refund?"))["results"]
 assert [r["document_name"] for r in results] == ["policy.txt"], results
-by_meaning = call_json(kb + "search/?mode=semantic&q=" + urllib.parse.quote("money back"))["results"]
+by_meaning = call_json(kb + "search/?mode=semantic&q=" + urllib.parse.quote("money back"))[
+    "results"
+]
 assert [r["document_name"] for r in by_meaning] == ["policy.txt"], by_meaning
+
+upload("policy.txt", b"Broken goods are replaced for free.", f"documents/{policy}/versions/")
+updated = call_json(kb + "search/?q=goods")["results"]
+assert [r["text"] for r in updated] == ["Broken goods are replaced for free."], updated
 
 samples = pathlib.Path(__file__).parents[2] / "backend/tests/data"
 for name in ("travel-policy.pdf", "barista-guide.docx", "customer-faq.md"):

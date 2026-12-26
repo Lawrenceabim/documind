@@ -9,51 +9,15 @@ from unittest import mock
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
-from django.urls import reverse
 
-from apps.knowledge.models import Chunk, Document, KnowledgeBase
-from apps.knowledge.services import INDEX_VERSION, index_document
+from apps.knowledge.models import Chunk, Document, DocumentVersion, KnowledgeBase
+from apps.knowledge.services import INDEX_VERSION, index_document_version
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Role
 
-from .conftest import Tenant, add_member, client_for
+from .conftest import REFUNDS, Tenant, add_member, client_for, files, search, url
 
 pytestmark = pytest.mark.django_db
-
-REFUNDS = "Customers can return damaged goods within 30 days for a full refund."
-
-
-@pytest.fixture(autouse=True)
-def storage(settings: Any, tmp_path: Path) -> Path:
-    settings.MEDIA_ROOT = str(tmp_path)
-    return tmp_path
-
-
-def url(tenant: Tenant, name: str, *args: Any, kb: KnowledgeBase | None = None) -> str:
-    kb_id = (kb or tenant.knowledge_base).id
-    return reverse(f"knowledge:{name}", args=[tenant.organisation.id, kb_id, *args])
-
-
-@pytest.fixture
-def upload(django_capture_on_commit_callbacks: Any) -> Any:
-    def _upload(tenant: Tenant, content: str | bytes = REFUNDS, name: str = "policy.txt") -> Any:
-        data = content.encode() if isinstance(content, str) else content
-        with django_capture_on_commit_callbacks(execute=True):
-            return tenant.client.post(
-                url(tenant, "document-list"), {"file": SimpleUploadedFile(name, data)}
-            )
-
-    return _upload
-
-
-def search(tenant: Tenant, q: str, **params: Any) -> list[dict[str, Any]]:
-    response = tenant.client.get(url(tenant, "search"), {"q": q, **params})
-    assert response.status_code == 200, response.content
-    return response.json()["results"]
-
-
-def files(storage: Path) -> list[Path]:
-    return [path for path in storage.rglob("*") if path.is_file()]
 
 
 def test_upload_index_search_and_delete(
@@ -150,20 +114,25 @@ def test_unreadable_file_is_marked_failed_with_a_reason(
 def test_indexing_twice_does_not_duplicate_chunks(
     acme: Tenant, app_role: None, upload: Any
 ) -> None:
-    document_id = uuid.UUID(upload(acme, "refund " * 1000).json()["id"])
+    upload(acme, "refund " * 1000)
     before = len(search(acme, "refund", limit=50))
-    index_document(acme.organisation.id, document_id)
+    with tenant_context(acme.organisation.id):
+        version_id = DocumentVersion.objects.get().id
+    index_document_version(acme.organisation.id, version_id)
     assert before > 1
     assert len(search(acme, "refund", limit=50)) == before
 
 
 def test_indexing_a_deleted_document_does_nothing(acme: Tenant, app_role: None) -> None:
-    index_document(acme.organisation.id, uuid.uuid4())
+    index_document_version(acme.organisation.id, uuid.uuid4())
 
 
 @pytest.mark.parametrize(
     "target",
-    ["apps.knowledge.tasks.index_document", "apps.knowledge.tasks.index_document_task.delay"],
+    [
+        "apps.knowledge.tasks.index_document_version",
+        "apps.knowledge.tasks.index_document_task.delay",
+    ],
 )
 def test_failures_never_leave_a_document_pending(
     acme: Tenant, app_role: None, upload: Any, target: str
@@ -264,7 +233,7 @@ def test_documents_from_before_semantic_search_are_indexed_again(
 ) -> None:
     current = upload(globex).json()["id"]
     old = upload(acme, HANDBOOK).json()["id"]
-    Document.objects.filter(pk=old).update(index_version=0)
+    DocumentVersion.objects.filter(document=old).update(index_version=0)
     Chunk.objects.filter(document=old).update(embedding=None)
     kept = set(Chunk.objects.filter(document=current).values_list("id", flat=True))
 
@@ -273,7 +242,7 @@ def test_documents_from_before_semantic_search_are_indexed_again(
     call_command("reindex_documents")
 
     assert search(acme, "vacation")[0]["text"].startswith("Holiday")
-    assert Document.objects.get(pk=old).index_version == INDEX_VERSION
+    assert DocumentVersion.objects.get(document=old).index_version == INDEX_VERSION
     assert set(Chunk.objects.filter(document=current).values_list("id", flat=True)) == kept
 
 
@@ -287,7 +256,8 @@ def test_a_document_deleted_while_it_is_indexed_leaves_nothing_behind(
 ) -> None:
     from apps.knowledge import services
 
-    document_id = uuid.UUID(upload(acme).json()["id"])
+    document_id = upload(acme).json()["id"]
+    version_id = DocumentVersion.objects.get().id
 
     def delete_then_embed(texts: list[str]) -> list[list[float]]:
         Document.objects.filter(pk=document_id).delete()
@@ -295,7 +265,7 @@ def test_a_document_deleted_while_it_is_indexed_leaves_nothing_behind(
 
     with mock.patch.object(services, "get_embedder") as embedder:
         embedder.return_value.embed = delete_then_embed
-        index_document(acme.organisation.id, document_id)
+        index_document_version(acme.organisation.id, version_id)
     assert not Chunk.objects.exists()
 
 
@@ -353,8 +323,10 @@ def test_a_search_that_forgets_every_filter_still_does_not_leak(
 def test_worker_cannot_index_a_document_under_the_wrong_org(
     acme: Tenant, globex: Tenant, app_role: None, upload: Any
 ) -> None:
-    theirs = uuid.UUID(upload(globex).json()["id"])
-    index_document(acme.organisation.id, theirs)
+    upload(globex)
+    with tenant_context(globex.organisation.id):
+        theirs = DocumentVersion.objects.get().id
+    index_document_version(acme.organisation.id, theirs)
     with tenant_context(acme.organisation.id):
         assert not Document.objects.exists() and not Chunk.objects.exists()
 

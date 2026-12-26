@@ -126,6 +126,7 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     # Lets the docs page show a file picker for uploads.
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {"DocumentStatus": "apps.knowledge.models.DocumentVersion.Status"},
     # Serve Swagger UI ourselves: no third-party script runs on a page that shares
     # the user's session, and the docs work offline.
     "SWAGGER_UI_DIST": "SIDECAR",

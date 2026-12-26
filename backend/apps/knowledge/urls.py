@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     DocumentDetailView,
     DocumentListView,
+    DocumentVersionListView,
     KnowledgeBaseDetailView,
     KnowledgeBaseListView,
     SearchView,
@@ -30,6 +31,12 @@ urlpatterns = [
         "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/documents/<uuid:document_id>/",
         DocumentDetailView.as_view(),
         name="document-detail",
+    ),
+    path(
+        "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/documents/<uuid:document_id>"
+        "/versions/",
+        DocumentVersionListView.as_view(),
+        name="document-version-list",
     ),
     path(
         "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/search/",

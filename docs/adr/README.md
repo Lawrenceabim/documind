@@ -8,5 +8,6 @@ Each ADR records one significant decision: the context, the options considered, 
 | [0002](0002-postgres-pgvector-for-retrieval.md) | Postgres with pgvector and full-text search for retrieval | Accepted |
 | [0003](0003-own-the-rag-loop.md) | Implement retrieval and answering in our own code, not a RAG framework | Accepted |
 | [0004](0004-tenancy-and-row-level-security.md) | Shared-schema tenancy enforced by Postgres row-level security | Accepted |
+| [0005](0005-file-storage.md) | Store uploads on a shared volume, behind Django's storage interface | Accepted |
 
 Template: Context · Options · Decision · Consequences · Revisit when.

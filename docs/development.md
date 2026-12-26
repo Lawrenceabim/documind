@@ -27,11 +27,20 @@ To try the API, create an account in a second terminal:
 docker compose exec api python manage.py createsuperuser
 ```
 
-Sign in at http://localhost:8000/admin/, then use "Try it out" in the interactive docs.
+Sign in at http://localhost:8000/admin/, then use "Try it out" in the interactive docs:
+
+1. `POST /organisations/` and copy the `id` from the response. This is the `org_id`.
+2. `POST .../knowledge-bases/` with that `org_id`. The `id` in the response is the `kb_id`.
+3. `POST .../documents/` with both ids and a `.txt` file of up to 10 MB.
+4. `GET .../search/` with both ids and a question in `q`.
+
+Indexing runs in the worker and usually takes about a second. If search finds nothing, check the document's `status` with `GET .../documents/`. A `failed` document says why in `error`.
 
 If a page does not open, look at `docker compose ps --all` and `docker compose logs migrate api`. If your database is older than the custom user model, migrations stop with `InconsistentMigrationHistory`. Reset it with `docker compose down --volumes`, which deletes your local data.
 
-There is no file storage service yet. The upload feature will add one.
+Uploaded files live in the `files` Docker volume ([ADR 0005](adr/0005-file-storage.md)). `docker compose down --volumes` deletes them along with the database.
+
+The worker does not reload code by itself. After changing a task, or anything it imports, run `docker compose restart worker`.
 
 ## Run checks without Docker
 
@@ -64,7 +73,8 @@ backend/
   apps/core/       Health checks and shared plumbing
   apps/accounts/   Users, who sign in by email
   apps/tenancy/    Organisations, memberships, roles and row-level security
-  apps/knowledge/  Knowledge bases
+  apps/knowledge/  Knowledge bases, documents, indexing and search
+  rag/             Parsing and chunking, without Django
   tests/           pytest suite
 docker-compose.yml   API, worker, one-off migrate step, Postgres + pgvector, Redis
 ```

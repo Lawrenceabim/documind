@@ -1,5 +1,6 @@
 from typing import ClassVar
 
+from django.contrib.postgres.search import SearchVector, SearchVectorField
 from django.db import models
 
 from apps.tenancy.models import TenantOwnedModel, TenantQuerySet
@@ -22,3 +23,72 @@ class KnowledgeBase(TenantOwnedModel):
 
     def __str__(self) -> str:
         return self.name
+
+
+def document_path(document: "Document", filename: str) -> str:
+    """Storage key, prefixed by tenant. The uploaded name is never used in a path."""
+    return (
+        f"organisations/{document.organisation_id}"
+        f"/knowledge-bases/{document.knowledge_base_id}/{document.id}"
+    )
+
+
+class Document(TenantOwnedModel):
+    """An uploaded file. It becomes searchable once the worker has indexed it."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
+
+    knowledge_base = models.ForeignKey(
+        KnowledgeBase, on_delete=models.CASCADE, related_name="documents"
+    )
+    name = models.CharField(max_length=255)
+    file = models.FileField(upload_to=document_path, max_length=255)
+    size_bytes = models.PositiveBigIntegerField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    error = models.CharField(max_length=255, blank=True)
+    chunk_count = models.PositiveIntegerField(default=0)
+
+    objects = TenantQuerySet["Document"].as_manager()
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=["pending", "ready", "failed"]),
+                name="document_status_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Chunk(TenantOwnedModel):
+    """A passage of a document: the unit that search returns."""
+
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="chunks")
+    # Copied from the document so that search can filter by index without a join.
+    knowledge_base = models.ForeignKey(KnowledgeBase, on_delete=models.CASCADE, related_name="+")
+    position = models.PositiveIntegerField()
+    text = models.TextField()
+    # Postgres keeps this up to date. It has no GIN index because row-level security
+    # would stop Postgres from using it (see the notes in ADR 0002).
+    search_vector = models.GeneratedField(
+        expression=SearchVector("text", config="english"),
+        output_field=SearchVectorField(),
+        db_persist=True,
+    )
+
+    objects = TenantQuerySet["Chunk"].as_manager()
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["document", "position"], name="chunk_position_unique_in_document"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.document_id} #{self.position}"

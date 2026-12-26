@@ -1,6 +1,12 @@
 from django.urls import path
 
-from .views import KnowledgeBaseDetailView, KnowledgeBaseListView
+from .views import (
+    DocumentDetailView,
+    DocumentListView,
+    KnowledgeBaseDetailView,
+    KnowledgeBaseListView,
+    SearchView,
+)
 
 app_name = "knowledge"
 
@@ -14,5 +20,20 @@ urlpatterns = [
         "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/",
         KnowledgeBaseDetailView.as_view(),
         name="knowledge-base-detail",
+    ),
+    path(
+        "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/documents/",
+        DocumentListView.as_view(),
+        name="document-list",
+    ),
+    path(
+        "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/documents/<uuid:document_id>/",
+        DocumentDetailView.as_view(),
+        name="document-detail",
+    ),
+    path(
+        "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/search/",
+        SearchView.as_view(),
+        name="search",
     ),
 ]

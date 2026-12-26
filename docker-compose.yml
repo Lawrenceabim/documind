@@ -4,22 +4,47 @@ name: documind
 x-backend: &backend
   build: ./backend
   env_file: .env
+  # The API and worker connect as a role that row-level security applies to.
+  # This also keeps the table owner's password out of these containers.
+  environment:
+    POSTGRES_USER: ${APP_DB_USER:-documind_app}
+    POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-documind-app}
   depends_on:
-    db:
-      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
     redis:
       condition: service_healthy
   volumes:
     - ./backend:/app # live code reload in development
 
 services:
+  # Runs once and exits: applies migrations as the table owner, then creates the app role.
+  migrate:
+    <<: *backend
+    command: python manage.py prepare_database
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-documind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-documind}
+      APP_DB_USER: ${APP_DB_USER:-documind_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-documind-app}
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     <<: *backend
-    command: >
-      sh -c "python manage.py migrate --noinput &&
-             uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload"
+    command: uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload
     ports:
       - "8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as r; r.urlopen('http://localhost:8000/api/v1/health/ready/', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   worker:
     <<: *backend
@@ -32,35 +57,24 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-documind}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-documind}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # -h matters: on first start Postgres briefly runs a setup server that listens only
+      # on a local socket. Without -h the check can pass too early and migrations fail.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       retries: 10
 
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-documind}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-documind-dev-secret}
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    volumes:
-      - miniodata:/data
-
 volumes:
   pgdata:
-  miniodata:

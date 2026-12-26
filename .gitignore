@@ -24,7 +24,6 @@ dist/
 media/
 uploads/
 *.sqlite3
-.minio-data/
 
 # Editors and OS
 .idea/

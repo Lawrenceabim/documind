@@ -10,6 +10,8 @@ import redis
 from django.conf import settings
 from django.db import connection
 
+from apps.tenancy.database import bypasses_rls
+
 logger = logging.getLogger(__name__)
 
 
@@ -18,6 +20,9 @@ def check_database() -> str | None:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
             cursor.fetchone()
+        if bypasses_rls():
+            logger.error("The database role bypasses row-level security. Use the app role.")
+            return "unsafe role"
     except Exception:
         logger.exception("Database health check failed")
         return "unavailable"

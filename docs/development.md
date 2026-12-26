@@ -8,16 +8,30 @@
 ## Start the stack
 
 ```bash
-cp .env.example .env
+cp .env.example .env          # Windows: copy .env.example .env
 docker compose up --build
 ```
+
+The first run downloads the images and takes a few minutes. It is ready when the log shows `Uvicorn running on http://0.0.0.0:8000`. The `migrate` container exiting with code 0 is expected: it prepares the database once and stops.
 
 | Service | URL |
 | --- | --- |
 | API liveness | http://localhost:8000/api/v1/health/live/ |
 | API readiness (checks Postgres and Redis) | http://localhost:8000/api/v1/health/ready/ |
 | Interactive API docs | http://localhost:8000/api/docs/ |
-| MinIO console | http://localhost:9001/ |
+| Admin (user accounts) | http://localhost:8000/admin/ |
+
+To try the API, create an account in a second terminal:
+
+```bash
+docker compose exec api python manage.py createsuperuser
+```
+
+Sign in at http://localhost:8000/admin/, then use "Try it out" in the interactive docs.
+
+If a page does not open, look at `docker compose ps --all` and `docker compose logs migrate api`. If your database is older than the custom user model, migrations stop with `InconsistentMigrationHistory`. Reset it with `docker compose down --volumes`, which deletes your local data.
+
+There is no file storage service yet. The upload feature will add one.
 
 ## Run checks without Docker
 
@@ -33,12 +47,24 @@ uv run pytest
 
 Tests use `config.settings_test`, which supplies a throwaway secret key. The normal settings refuse to start without `DJANGO_SECRET_KEY` unless `DJANGO_DEBUG=true`.
 
+## Adding a tenant-owned table
+
+1. Inherit from `TenantOwnedModel` and use `TenantQuerySet` as the manager.
+2. Add `enable_rls("<table>")` from `apps.tenancy.rls` to a migration. The test suite fails without it.
+3. Build the endpoint on `OrganisationScopedView`, and filter with `for_org(...)`.
+4. In a Celery task, wrap the queries in `tenant_context(organisation_id)`.
+
+Migrations run as the table owner, which row-level security does not apply to, so data migrations see every tenant. The API and worker connect as `APP_DB_USER`. If the API is ever connected as the owner, the readiness endpoint reports `unsafe role` and returns 503.
+
 ## Layout
 
 ```
 backend/
-  config/        Django project: settings, URLs, ASGI, Celery app
-  apps/core/     Health checks and shared plumbing
-  tests/         pytest suite
-docker-compose.yml   API, worker, Postgres + pgvector, Redis, MinIO
+  config/          Django project: settings, URLs, ASGI, Celery app
+  apps/core/       Health checks and shared plumbing
+  apps/accounts/   Users, who sign in by email
+  apps/tenancy/    Organisations, memberships, roles and row-level security
+  apps/knowledge/  Knowledge bases
+  tests/           pytest suite
+docker-compose.yml   API, worker, one-off migrate step, Postgres + pgvector, Redis
 ```

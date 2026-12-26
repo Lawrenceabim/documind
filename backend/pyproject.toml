@@ -8,7 +8,7 @@ requires-python = ">=3.13"
 dependencies = [
     "django>=5.2,<5.3",
     "djangorestframework>=3.16",
-    "drf-spectacular>=0.28",
+    "drf-spectacular[sidecar]>=0.28",
     "psycopg[binary]>=3.2",
     "celery[redis]>=5.5",
     "uvicorn[standard]>=0.34",
@@ -38,6 +38,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S106"]
+"**/migrations/**" = ["E501", "RUF012", "S608"] # generated style; SQL built from constants
 
 [tool.mypy]
 python_version = "3.13"

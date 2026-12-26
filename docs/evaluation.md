@@ -12,15 +12,15 @@ docker compose exec api python manage.py evaluate_retrieval
 
 It takes about a minute or two and prints the tables below. It works in a temporary organisation inside a database transaction that is always rolled back, so your own knowledge bases are neither used nor changed. Add `--output evaluation/run.json` to save every result, or `--golden-set` and `--corpus` to use your own questions and documents.
 
-## Baseline, 26 December 2026
+## Results, 26 December 2026
 
 nDCG@10 is the main score. 1 is perfect.
 
 | Chunker / search | Chunks | Precision@5 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 |
 | --- | --- | --- | --- | --- | --- | --- |
-| paragraph / hybrid (the default) | 1817 | 0.194 | 0.667 | 0.746 | 0.532 | 0.583 |
-| paragraph / semantic | 1817 | 0.187 | 0.714 | 0.802 | 0.537 | 0.601 |
-| paragraph / keyword | 1817 | 0.152 | 0.540 | 0.587 | 0.430 | 0.467 |
+| paragraph / hybrid (the default) | 1773 | 0.200 | 0.698 | 0.794 | 0.543 | 0.602 |
+| paragraph / semantic | 1773 | 0.206 | 0.794 | 0.810 | 0.530 | 0.599 |
+| paragraph / keyword | 1773 | 0.152 | 0.540 | 0.603 | 0.421 | 0.465 |
 | window / hybrid | 772 | 0.225 | 0.714 | 0.810 | 0.573 | 0.630 |
 | window / semantic | 772 | 0.235 | 0.825 | 0.841 | 0.607 | **0.665** |
 | window / keyword | 772 | 0.184 | 0.603 | 0.619 | 0.462 | 0.501 |
@@ -29,11 +29,11 @@ nDCG@10 by kind of question:
 
 | Chunker / search | exact (15) | direct (18) | everyday (18) | short (12) |
 | --- | --- | --- | --- | --- |
-| paragraph / hybrid (the default) | 0.558 | **0.873** | 0.294 | 0.611 |
-| paragraph / semantic | 0.408 | 0.831 | **0.494** | 0.656 |
-| paragraph / keyword | 0.620 | 0.737 | 0.052 | 0.494 |
-| window / hybrid | **0.837** | 0.792 | 0.217 | 0.746 |
-| window / semantic | 0.662 | 0.769 | 0.451 | **0.835** |
+| paragraph / hybrid (the default) | 0.751 | 0.778 | 0.282 | 0.631 |
+| paragraph / semantic | 0.552 | 0.757 | 0.385 | 0.741 |
+| paragraph / keyword | 0.631 | 0.732 | 0.068 | 0.453 |
+| window / hybrid | **0.837** | **0.792** | 0.217 | 0.746 |
+| window / semantic | 0.662 | 0.769 | **0.451** | **0.835** |
 | window / keyword | 0.775 | 0.692 | 0.069 | 0.518 |
 
 - **exact** names an article or identifier: "GV.SC-07".
@@ -45,21 +45,39 @@ Difference in nDCG@10 on the same questions:
 
 | Comparison | Difference | 95% interval |
 | --- | --- | --- |
-| paragraph: hybrid vs semantic | -0.018 | -0.084 to +0.051 |
-| paragraph: hybrid vs keyword | +0.116 | +0.042 to +0.187 |
+| paragraph: hybrid vs semantic | +0.003 | -0.073 to +0.078 |
+| paragraph: hybrid vs keyword | +0.137 | +0.056 to +0.217 |
 | window: hybrid vs semantic | -0.036 | -0.118 to +0.046 |
 | window: hybrid vs keyword | +0.129 | +0.061 to +0.202 |
-| hybrid: window vs paragraph | +0.047 | -0.025 to +0.123 |
+| hybrid: window vs paragraph | +0.028 | -0.037 to +0.094 |
 
 ### What this shows
 
-- **Hybrid search does not beat semantic search here.** It is slightly behind, by less than these questions can prove. It clearly beats keyword search.
+- **Hybrid search does not beat semantic search here.** It is level with the paragraph chunker and slightly behind with the window chunker, by less than these questions can prove. It clearly beats keyword search.
 - **The average hides a trade.** Hybrid is better when a question names something exactly, and worse when it is in everyday words. Keyword search then matches unimportant words, and Reciprocal Rank Fusion trusts both lists equally, so its bad results push out good ones.
 - **Everyday questions are the weakest kind** in every configuration. One-word searches were expected to be, but do better.
-- **The paragraph chunker does not find paragraphs in these PDFs.** PDF text comes without blank lines between paragraphs, so the chunker falls back to cutting at line ends. Of its 1,817 passages, 1,439 start with a lower-case letter, so usually in the middle of a sentence. In the two EU laws, 65 of 190 article headings sit at the end of a passage, cut off from most of their text. This probably explains part of its low score on exact questions.
-- The window chunker scores higher on average, but the interval includes 0. Its passages are about 2.5 times as long, which makes it easier for one to contain the answer and leaves a reader more to read.
+- The window chunker scores higher on average, but the interval includes 0. Its passages are almost three times as long, which makes it easier for one to contain the answer and leaves a reader more to read.
 
-Nothing has been tuned on these questions yet. The defaults stay as they are until a change is measured.
+## Changes measured so far
+
+nDCG@10 with the paragraph chunker, on the same 63 questions:
+
+| Change | Hybrid | Semantic | Keyword | Passages that start with a small letter |
+| --- | --- | --- | --- | --- |
+| First baseline: long text is cut at line ends | 0.583 | 0.601 | 0.467 | 1,439 of 1,817 |
+| **Long text is cut between sentences (kept)** | 0.602 | 0.599 | 0.465 | 151 of 1,773 |
+| Also guess paragraphs from line lengths in PDFs | 0.574 | 0.556 | 0.434 | not recorded, of 2,472 |
+| Also guess paragraphs, then join short ones | 0.556 | 0.588 | 0.464 | not recorded, of 2,004 |
+
+A small letter usually means that the passage starts in the middle of a sentence. PDF text has no blank lines between paragraphs, so the chunker used to cut it at the end of a line.
+
+**No row is a proven gain or loss in ranking.** For hybrid search, the interval for the kept change is -0.046 to +0.087. It was kept because passages now read as whole sentences, which matters when they are quoted as sources, and because it is the simplest of the three. Guessing paragraphs needs more code, makes many short passages and showed no benefit.
+
+Not fixed: some passages still end with the heading of the next article, separated from its text.
+
+Behind the averages, exact questions gained with hybrid search (0.558 to 0.751) and direct ones lost (0.873 to 0.778). With 15 and 18 questions, neither is certain.
+
+These three variants are the only ones tried. Trying many and keeping the best would fit the settings to these questions instead of improving search.
 
 ## The metrics
 

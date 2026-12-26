@@ -21,7 +21,7 @@ Average nDCG@10 on 63 questions about the GDPR, NIS2 and two NIST publications. 
 
 | Text split by | Hybrid | Semantic | Keyword |
 | --- | --- | --- | --- |
-| Paragraph (the default) | 0.583 | 0.601 | 0.467 |
+| Paragraph (the default) | 0.602 | 0.599 | 0.465 |
 | Fixed window of 254 tokens | 0.630 | 0.665 | 0.501 |
 
 Hybrid search does not beat semantic search yet. It helps when a question names an article or identifier, and hurts when a question uses everyday words. An AI wrote the questions and no person has checked them yet. [Full results, method and limits](docs/evaluation.md).

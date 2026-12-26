@@ -4,7 +4,7 @@
 
 DocuMind ingests PDF, DOCX, TXT and Markdown documents into knowledge bases, retrieves relevant passages with hybrid (semantic + keyword) search, and answers questions with verifiable, page-level citations. It says so when the documents do not contain the answer.
 
-> Status: **Phase 2, walking skeleton.** Upload a TXT file to a knowledge base and search it by keyword, with organisations isolated from each other in the database. More file types and semantic search come next. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
+> Status: **Phase 3a, retrieval core.** Upload a TXT file to a knowledge base and search it by meaning and by keyword, with organisations isolated from each other in the database. The embedding model runs locally, so documents stay on your machine. More file types and retrieval metrics come next. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
 
 ## Why another RAG project?
 

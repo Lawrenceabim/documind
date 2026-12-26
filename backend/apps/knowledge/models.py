@@ -2,6 +2,7 @@ from typing import ClassVar
 
 from django.contrib.postgres.search import SearchVector, SearchVectorField
 from django.db import models
+from pgvector.django import VectorField
 
 from apps.tenancy.models import TenantOwnedModel, TenantQuerySet
 
@@ -50,6 +51,8 @@ class Document(TenantOwnedModel):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     error = models.CharField(max_length=255, blank=True)
     chunk_count = models.PositiveIntegerField(default=0)
+    # Which version of the indexing code made the chunks. 0 is before semantic search.
+    index_version = models.PositiveIntegerField(default=0)
 
     objects = TenantQuerySet["Document"].as_manager()
 
@@ -80,6 +83,9 @@ class Chunk(TenantOwnedModel):
         output_field=SearchVectorField(),
         db_persist=True,
     )
+    # Null only until a document indexed before semantic search has been re-indexed.
+    # It has no HNSW index for now (see the notes in ADR 0002).
+    embedding = VectorField(dimensions=384, null=True)
 
     objects = TenantQuerySet["Chunk"].as_manager()
 

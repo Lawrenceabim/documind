@@ -8,10 +8,11 @@ from unittest import mock
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import CommandError, call_command
 from django.urls import reverse
 
 from apps.knowledge.models import Chunk, Document, KnowledgeBase
-from apps.knowledge.services import index_document
+from apps.knowledge.services import INDEX_VERSION, index_document
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Role
 
@@ -88,8 +89,9 @@ def test_best_match_comes_first_and_limit_applies(
     upload(acme, REFUNDS, "refunds.txt")
     upload(acme, "Our office is closed on Sundays.", "hours.txt")
 
-    names = [hit["document_name"] for hit in search(acme, "refund for damaged goods")]
-    assert names == ["refunds.txt", "noise.txt"]
+    for mode in ("hybrid", "keyword", "semantic"):
+        hits = search(acme, "refund for damaged goods", mode=mode)
+        assert [hit["document_name"] for hit in hits] == ["refunds.txt", "noise.txt"], mode
     assert len(search(acme, "refund for damaged goods", limit=1)) == 1
 
 
@@ -103,7 +105,9 @@ def test_odd_or_unmatched_queries_return_nothing(
     assert search(acme, q) == []
 
 
-@pytest.mark.parametrize("params", [{}, {"q": " "}, {"q": "x", "limit": 0}, {"q": "x" * 1001}])
+@pytest.mark.parametrize(
+    "params", [{}, {"q": " "}, {"q": "x", "limit": 0}, {"q": "x" * 1001}, {"q": "x", "mode": "?"}]
+)
 def test_invalid_searches_are_refused(acme: Tenant, app_role: None, params: dict[str, Any]) -> None:
     assert acme.client.get(url(acme, "search"), params).status_code == 400
 
@@ -177,6 +181,73 @@ def test_viewers_can_search_but_not_upload_or_delete(
     assert client.delete(url(acme, "document-detail", document_id)).status_code == 403
 
 
+HANDBOOK = (Path(__file__).parent / "data" / "company-handbook.txt").read_text()
+
+
+@pytest.mark.parametrize(
+    ("q", "heading"),
+    [
+        ("vacation", "Holiday"),
+        ("How much time off do I get?", "Holiday"),
+        ("I have the flu", "Sick leave"),
+        ("can I do my job from my house", "Remote work"),
+        ("my computer was stolen", "Laptops and security"),
+        ("resign", "Leaving the company"),
+    ],
+)
+def test_search_finds_the_meaning_without_shared_words(
+    acme: Tenant, app_role: None, upload: Any, q: str, heading: str
+) -> None:
+    upload(acme, HANDBOOK, "handbook.txt")
+    for mode in ("semantic", "hybrid"):
+        assert search(acme, q, mode=mode)[0]["text"].startswith(heading), mode
+
+
+def test_keyword_mode_only_matches_words(acme: Tenant, app_role: None, upload: Any) -> None:
+    upload(acme, HANDBOOK)
+    assert search(acme, "vacation", mode="keyword") == []
+
+
+def test_documents_from_before_semantic_search_are_indexed_again(
+    acme: Tenant, globex: Tenant, upload: Any
+) -> None:
+    current = upload(globex).json()["id"]
+    old = upload(acme, HANDBOOK).json()["id"]
+    Document.objects.filter(pk=old).update(index_version=0)
+    Chunk.objects.filter(document=old).update(embedding=None)
+    kept = set(Chunk.objects.filter(document=current).values_list("id", flat=True))
+
+    assert search(acme, "vacation") == []
+    assert search(acme, "holiday")  # still found by keyword in the meantime
+    call_command("reindex_documents")
+
+    assert search(acme, "vacation")[0]["text"].startswith("Holiday")
+    assert Document.objects.get(pk=old).index_version == INDEX_VERSION
+    assert set(Chunk.objects.filter(document=current).values_list("id", flat=True)) == kept
+
+
+def test_reindexing_as_the_app_role_is_refused(acme: Tenant, app_role: None) -> None:
+    with pytest.raises(CommandError, match="table owner"):
+        call_command("reindex_documents")
+
+
+def test_a_document_deleted_while_it_is_indexed_leaves_nothing_behind(
+    acme: Tenant, upload: Any
+) -> None:
+    from apps.knowledge import services
+
+    document_id = uuid.UUID(upload(acme).json()["id"])
+
+    def delete_then_embed(texts: list[str]) -> list[list[float]]:
+        Document.objects.filter(pk=document_id).delete()
+        return [[1.0] * 384 for _ in texts]
+
+    with mock.patch.object(services, "get_embedder") as embedder:
+        embedder.return_value.embed = delete_then_embed
+        index_document(acme.organisation.id, document_id)
+    assert not Chunk.objects.exists()
+
+
 # --- Isolation ----------------------------------------------------------------
 
 
@@ -209,19 +280,23 @@ def test_documents_and_search_never_cross_organisations(
     assert len(search(globex, "refund")) == 1
 
 
+@pytest.mark.parametrize("mode", ["keyword", "semantic"])
 def test_a_search_that_forgets_every_filter_still_does_not_leak(
-    acme: Tenant, globex: Tenant, app_role: None, upload: Any
+    acme: Tenant, globex: Tenant, app_role: None, upload: Any, mode: str
 ) -> None:
     from apps.knowledge import retrieval
 
     ours = upload(acme).json()["id"]
     upload(globex)
-    buggy = retrieval._SEARCH.replace("c.organisation_id = %(org_id)s", "true").replace(
-        "c.knowledge_base_id = %(knowledge_base_id)s", "true"
+    name = f"_{mode.upper()}_SEARCH"
+    buggy = (
+        getattr(retrieval, name)
+        .replace("c.organisation_id = %(org_id)s", "true")
+        .replace("c.knowledge_base_id = %(knowledge_base_id)s", "true")
     )
     assert buggy.count("true") == 2
-    with mock.patch.object(retrieval, "_SEARCH", buggy):
-        assert [hit["document_id"] for hit in search(acme, "refund")] == [ours]
+    with mock.patch.object(retrieval, name, buggy):
+        assert [hit["document_id"] for hit in search(acme, "refund", mode=mode)] == [ours]
 
 
 def test_worker_cannot_index_a_document_under_the_wrong_org(

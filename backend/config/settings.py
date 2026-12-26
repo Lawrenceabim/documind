@@ -101,6 +101,11 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = env_str("FILE_STORAGE_ROOT", default=str(BASE_DIR / "media"))
 MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_BYTES", default=10 * 1024 * 1024)
 
+# --- Embedding model ---------------------------------------------------------
+
+# Filled by `python -m rag.model_download`. The Docker image already contains it.
+EMBEDDING_MODEL_DIR = env_str("EMBEDDING_MODEL_DIR", default=str(BASE_DIR / "models"))
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Django REST framework and OpenAPI -------------------------------------

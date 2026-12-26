@@ -8,6 +8,7 @@ from rag.parsing import SUPPORTED_EXTENSIONS, is_supported
 from rag.retrieval import Passage
 
 from .models import Document, KnowledgeBase
+from .retrieval import RETRIEVERS
 
 
 class KnowledgeBaseSerializer(serializers.ModelSerializer[KnowledgeBase]):
@@ -45,6 +46,11 @@ class DocumentUploadSerializer(serializers.Serializer[Any]):
 class SearchQuerySerializer(serializers.Serializer[Any]):
     q = serializers.CharField(max_length=1000, help_text="Words or a question to search for.")
     limit = serializers.IntegerField(min_value=1, max_value=50, default=10)
+    mode = serializers.ChoiceField(
+        choices=list(RETRIEVERS),
+        default="hybrid",
+        help_text="`semantic` matches meaning, `keyword` matches words, `hybrid` combines both.",
+    )
 
 
 class PassageSerializer(serializers.Serializer[Passage]):

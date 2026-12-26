@@ -51,4 +51,6 @@ assert document["status"] == "ready", document
 
 results = call_json(kb + "search/?q=" + urllib.parse.quote("How do I get a refund?"))["results"]
 assert [r["document_name"] for r in results] == ["policy.txt"], results
+by_meaning = call_json(kb + "search/?mode=semantic&q=" + urllib.parse.quote("money back"))["results"]
+assert [r["document_name"] for r in by_meaning] == ["policy.txt"], by_meaning
 print("Uploaded, indexed and found:", results[0]["text"])

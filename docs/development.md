@@ -12,7 +12,7 @@ cp .env.example .env          # Windows: copy .env.example .env
 docker compose up --build
 ```
 
-The first run downloads the images and takes a few minutes. It is ready when the log shows `Uvicorn running on http://0.0.0.0:8000`. The `migrate` container exiting with code 0 is expected: it prepares the database once and stops.
+The first run downloads the images and the embedding model, and takes a few minutes. It is ready when the log shows `Uvicorn running on http://0.0.0.0:8000`. The `migrate` container exiting with code 0 is expected: it prepares the database once and stops.
 
 | Service | URL |
 | --- | --- |
@@ -32,13 +32,15 @@ Sign in at http://localhost:8000/admin/, then use "Try it out" in the interactiv
 1. `POST /organisations/` and copy the `id` from the response. This is the `org_id`.
 2. `POST .../knowledge-bases/` with that `org_id`. The `id` in the response is the `kb_id`.
 3. `POST .../documents/` with both ids and a `.txt` file of up to 10 MB.
-4. `GET .../search/` with both ids and a question in `q`.
+4. `GET .../search/` with both ids and a question in `q`. It searches by meaning and by keyword. Set `mode` to `semantic` or `keyword` to see one of them alone.
 
 Indexing runs in the worker and usually takes about a second. If search finds nothing, check the document's `status` with `GET .../documents/`. A `failed` document says why in `error`.
 
 If a page does not open, look at `docker compose ps --all` and `docker compose logs migrate api`. If your database is older than the custom user model, migrations stop with `InconsistentMigrationHistory`. Reset it with `docker compose down --volumes`, which deletes your local data.
 
 Uploaded files live in the `files` Docker volume ([ADR 0005](adr/0005-file-storage.md)). `docker compose down --volumes` deletes them along with the database.
+
+When parsing, chunking or the embedding model changes, raise `INDEX_VERSION` in `apps/knowledge/services.py`. The `migrate` step then queues every older document for indexing again.
 
 The worker does not reload code by itself. After changing a task, or anything it imports, run `docker compose restart worker`.
 
@@ -49,6 +51,7 @@ With Postgres and Redis reachable on localhost (for example `docker compose up d
 ```bash
 cd backend
 uv sync
+uv run python -m rag.model_download models   # once, about 80 MB
 uv run ruff check . && uv run ruff format --check .
 uv run mypy .
 uv run pytest
@@ -74,7 +77,7 @@ backend/
   apps/accounts/   Users, who sign in by email
   apps/tenancy/    Organisations, memberships, roles and row-level security
   apps/knowledge/  Knowledge bases, documents, indexing and search
-  rag/             Parsing and chunking, without Django
+  rag/             Parsing, chunking, embedding and rank fusion, without Django
   tests/           pytest suite
 docker-compose.yml   API, worker, one-off migrate step, Postgres + pgvector, Redis
 ```

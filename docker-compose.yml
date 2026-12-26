@@ -19,10 +19,11 @@ x-backend: &backend
     - files:/data/files # uploads, shared by the API and the worker
 
 services:
-  # Runs once and exits: applies migrations as the table owner, then creates the app role.
+  # Runs once and exits: applies migrations as the table owner, creates the app
+  # role, then queues documents that need indexing again.
   migrate:
     <<: *backend
-    command: python manage.py prepare_database
+    command: sh -c "python manage.py prepare_database && python manage.py reindex_documents"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-documind}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-documind}
@@ -30,6 +31,8 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-documind-app}
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   api:

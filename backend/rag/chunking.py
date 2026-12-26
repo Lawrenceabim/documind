@@ -1,5 +1,6 @@
 """Splits text into passages small enough to search and quote."""
 
+import re
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -55,3 +56,33 @@ class OverlappingChunker:
             if text[position].isspace():
                 return position + 1
         return start
+
+
+@dataclass(frozen=True)
+class ParagraphChunker:
+    """One chunk per paragraph, so that each vector describes a single topic.
+
+    Paragraphs are separated by blank lines. A heading on its own joins the text
+    below it. Paragraphs over the limit are cut into overlapping chunks.
+    """
+
+    max_chars: int = 600
+    overlap: int = 90
+
+    def split(self, text: str) -> list[str]:
+        blocks: list[str] = []
+        block = ""
+        for paragraph in re.split(r"\n\s*\n", text.strip()):
+            block = f"{block}\n\n{paragraph}" if block else paragraph
+            if not self._is_heading(paragraph) or len(block) >= self.max_chars:
+                blocks.append(block)
+                block = ""
+        if block:
+            blocks.append(block)
+        cutter = OverlappingChunker(self.max_chars, self.overlap)
+        return [chunk for block in blocks for chunk in cutter.split(block)]
+
+    def _is_heading(self, paragraph: str) -> bool:
+        """A short single line that does not end like a sentence."""
+        line = paragraph.strip()
+        return len(line) < 80 and "\n" not in line and not line.endswith((".", "!", "?"))

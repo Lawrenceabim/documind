@@ -1,15 +1,21 @@
-"""Keyword search on Postgres full-text search. Vector search joins it in Phase 3a."""
+"""Keyword search, semantic search, and both combined, on Postgres.
+
+Each class implements `rag.retrieval.Retriever`. Call them inside the tenant's context.
+"""
 
 import uuid
+from typing import Any
 
 from django.db import connection
 
-from rag.retrieval import Passage
+from rag.retrieval import Passage, Retriever, fuse
+
+from .embedder import get_embedder
 
 # plainto_tsquery normalises the words ("refunds" finds "refund") and joins them with
 # AND. A question rarely has all its words in one passage, so match any of them and
 # let the ranking put passages with more of them first.
-_SEARCH = """
+_KEYWORD_SEARCH = """
     WITH q AS (
         SELECT replace(plainto_tsquery('english', %(query)s)::text, ' & ', ' | ')::tsquery AS query
     )
@@ -23,21 +29,92 @@ _SEARCH = """
     LIMIT %(limit)s
 """
 
+# <=> is cosine distance: 0 for the same meaning, 1 for unrelated.
+_SEMANTIC_SEARCH = """
+    SELECT c.id, c.document_id, d.name, c.position, c.text,
+           1 - (c.embedding <=> %(embedding)s::vector) AS score
+    FROM knowledge_chunk c JOIN knowledge_document d ON d.id = c.document_id
+    WHERE c.organisation_id = %(org_id)s
+      AND c.knowledge_base_id = %(knowledge_base_id)s
+      AND c.embedding <=> %(embedding)s::vector <= %(max_distance)s
+    ORDER BY score DESC, c.document_id, c.position
+    LIMIT %(limit)s
+"""
+
+# Every passage is at some distance from every question, so without a cut-off a
+# search for nonsense would return the whole knowledge base. On a sample handbook,
+# unrelated questions scored up to 0.11 and most related ones 0.2 to 0.5.
+MIN_SIMILARITY = 0.15
+
+# How many passages each search contributes before they are combined.
+_CANDIDATES = 50
+
+
+def _run(sql: str, params: dict[str, Any]) -> list[Passage]:
+    with connection.cursor() as cursor:
+        cursor.execute(sql, params)
+        return [Passage(*row) for row in cursor.fetchall()]
+
 
 class KeywordRetriever:
-    """Implements `rag.retrieval.Retriever`. Call it inside the tenant's context."""
+    """Finds passages that share words with the query."""
 
     def search(
         self, *, org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str, limit: int
     ) -> list[Passage]:
-        with connection.cursor() as cursor:
-            cursor.execute(
-                _SEARCH,
-                {
-                    "query": query,
-                    "org_id": org_id,
-                    "knowledge_base_id": knowledge_base_id,
-                    "limit": limit,
-                },
-            )
-            return [Passage(*row) for row in cursor.fetchall()]
+        return _run(
+            _KEYWORD_SEARCH,
+            {
+                "query": query,
+                "org_id": org_id,
+                "knowledge_base_id": knowledge_base_id,
+                "limit": limit,
+            },
+        )
+
+
+class SemanticRetriever:
+    """Finds passages that mean something similar, even with no words in common."""
+
+    def search(
+        self, *, org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str, limit: int
+    ) -> list[Passage]:
+        [embedding] = get_embedder().embed([query])
+        return _run(
+            _SEMANTIC_SEARCH,
+            {
+                "embedding": str(embedding),
+                "max_distance": 1 - MIN_SIMILARITY,
+                "org_id": org_id,
+                "knowledge_base_id": knowledge_base_id,
+                "limit": limit,
+            },
+        )
+
+
+class HybridRetriever:
+    """Runs both searches and merges their rankings."""
+
+    def search(
+        self, *, org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str, limit: int
+    ) -> list[Passage]:
+        retrievers: tuple[Retriever, ...] = (SemanticRetriever(), KeywordRetriever())
+        return fuse(
+            [
+                retriever.search(
+                    org_id=org_id,
+                    knowledge_base_id=knowledge_base_id,
+                    query=query,
+                    limit=max(limit, _CANDIDATES),
+                )
+                for retriever in retrievers
+            ],
+            limit=limit,
+        )
+
+
+RETRIEVERS: dict[str, type[Retriever]] = {
+    "hybrid": HybridRetriever,
+    "semantic": SemanticRetriever,
+    "keyword": KeywordRetriever,
+}

@@ -11,6 +11,12 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
+# ---- Model stage: the embedding model, cached until its version changes ------
+FROM python:3.13-slim AS model
+WORKDIR /download
+COPY rag/model_download.py .
+RUN python model_download.py /opt/models
+
 # ---- Runtime stage ----------------------------------------------------------
 FROM python:3.13-slim AS runtime
 
@@ -26,6 +32,8 @@ RUN mkdir -p /data/files && chown -R app:app /data
 ENV FILE_STORAGE_ROOT=/data/files
 
 COPY --from=build /opt/venv /opt/venv
+COPY --from=model /opt/models /opt/models
+ENV EMBEDDING_MODEL_DIR=/opt/models
 COPY --chown=app:app . .
 
 USER app

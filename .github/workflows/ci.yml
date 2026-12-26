@@ -40,6 +40,8 @@ jobs:
           enable-cache: true
       - name: Install dependencies
         run: uv sync --frozen
+      - name: Download the embedding model
+        run: uv run python -m rag.model_download models
       - name: Lint
         run: uv run ruff check .
       - name: Format
@@ -57,7 +59,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Start the stack from scratch, as a new developer would
-        run: cp .env.example .env && docker compose up --build --wait --wait-timeout 180 api worker
+        run: cp .env.example .env && docker compose up --build --wait --wait-timeout 300 api worker
       - name: API docs open and the API uses the restricted database role
         run: |
           curl --fail --silent --show-error http://localhost:8000/api/docs/ | grep swagger-ui

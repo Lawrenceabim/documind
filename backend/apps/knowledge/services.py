@@ -6,14 +6,19 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 
 from apps.tenancy.context import tenant_context
-from rag.chunking import OverlappingChunker
+from rag.chunking import ParagraphChunker
 from rag.parsing import ParseError, parser_for
 
+from .embedder import get_embedder
 from .models import Chunk, Document, KnowledgeBase
 
 logger = logging.getLogger(__name__)
 
-_chunker = OverlappingChunker()
+_chunker = ParagraphChunker()
+
+# Raise this when parsing, chunking or the embedding model changes. Starting the stack
+# then re-indexes existing documents.
+INDEX_VERSION = 1
 
 
 def add_document(*, knowledge_base: KnowledgeBase, upload: "UploadedFile[Any]") -> Document:
@@ -52,24 +57,33 @@ def delete_document(document: Document) -> None:
 
 
 def index_document(org_id: uuid.UUID, document_id: uuid.UUID) -> None:
-    """Read a stored file and replace its chunks, in one transaction.
+    """Read a stored file and replace its chunks.
 
     Safe to run twice, because Celery can deliver a task more than once.
     """
     with tenant_context(org_id):
-        document = Document.objects.select_for_update().filter(pk=document_id).first()
+        document = Document.objects.filter(pk=document_id).first()
         if document is None:
             logger.info("Document %s was deleted before it was indexed", document_id)
             return
         with document.file.open("rb") as stored:
             data = stored.read()
-        try:
-            texts = _chunker.split(parser_for(document.name).parse(data))
-        except ParseError as error:
-            texts = []
-            document.status, document.error = Document.Status.FAILED, str(error)
-        else:
-            document.status, document.error = Document.Status.READY, ""
+
+    # Outside a transaction, because embedding a large file takes minutes.
+    texts: list[str] = []
+    status, error = Document.Status.READY, ""
+    try:
+        texts = _chunker.split(parser_for(document.name).parse(data))
+    except ParseError as problem:
+        status, error = Document.Status.FAILED, str(problem)
+    embeddings = get_embedder().embed(texts)
+
+    # One transaction, so a search sees the old chunks or the new ones, never a mix.
+    with tenant_context(org_id):
+        document = Document.objects.select_for_update().filter(pk=document_id).first()
+        if document is None:
+            logger.info("Document %s was deleted while it was indexed", document_id)
+            return
         document.chunks.all().delete()
         Chunk.objects.bulk_create(
             [
@@ -79,13 +93,32 @@ def index_document(org_id: uuid.UUID, document_id: uuid.UUID) -> None:
                     knowledge_base_id=document.knowledge_base_id,
                     position=position,
                     text=text,
+                    embedding=embedding,
                 )
-                for position, text in enumerate(texts)
+                for position, (text, embedding) in enumerate(zip(texts, embeddings, strict=True))
             ],
             batch_size=500,
         )
+        document.status, document.error = status, error
         document.chunk_count = len(texts)
-        document.save(update_fields=["status", "error", "chunk_count"])
+        document.index_version = INDEX_VERSION
+        document.save(update_fields=["status", "error", "chunk_count", "index_version"])
+
+
+def queue_outdated_documents() -> int:
+    """Queue documents that older indexing code made searchable. Returns how many.
+
+    They stay searchable by keyword until the worker reaches them. This looks at every
+    organisation, so it only works as the table owner.
+    """
+    from .tasks import index_document_task
+
+    outdated = Document.objects.filter(
+        status=Document.Status.READY, index_version__lt=INDEX_VERSION
+    ).values_list("organisation_id", "id")
+    for org_id, document_id in outdated:
+        index_document_task.delay(str(org_id), str(document_id))
+    return len(outdated)
 
 
 def mark_failed(org_id: uuid.UUID, document_id: uuid.UUID, error: str) -> None:

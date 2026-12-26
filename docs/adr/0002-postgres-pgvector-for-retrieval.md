@@ -28,10 +28,11 @@ Use **Postgres with pgvector (HNSW indexes) and Postgres full-text search (`tsve
 
 ## Implementation notes (2026-12-26)
 
-- Keyword search came first, as part of the walking skeleton. Vector search and fusion follow in Phase 3a.
+- Keyword search came first, as part of the walking skeleton. Vector search and Reciprocal Rank Fusion followed the same day.
 - **No GIN index on the `tsvector` column.** Under row-level security, Postgres applies the policy before any operator not marked leakproof, and full-text matching is not. With 100,000 chunks in two organisations, the table owner's query used a GIN index and the app role's did not. Search therefore narrows to the organisation first and checks each of its chunks: 26 ms for 50,000 short chunks on a development machine. Large tenants will need this revisited.
 - A query matches passages containing **any** of its words, because a question rarely has all its words in one passage. Ranking uses `ts_rank` instead of `ts_rank_cd`: with any-word matching, `ts_rank_cd` rewards repeating one word over covering several. The evaluation harness should confirm or overturn this.
 - The text search configuration is English.
+- **No HNSW index yet.** Search compares the question with every passage in the organisation, which is exact. With 100,000 random vectors in two organisations, that took 72 ms for one organisation's 50,000 on a development machine. An HNSW index did work under row-level security, but only brought it to 28 to 51 ms, gives approximate results and slows down indexing. Add one when an organisation outgrows the exact search.
 
 ## Revisit when
 

@@ -29,3 +29,6 @@ uploads/
 .idea/
 .vscode/
 .DS_Store
+
+# Embedding model (see docs/development.md)
+/backend/models/

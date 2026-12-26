@@ -1,7 +1,9 @@
 """The search interface. Implementations live next to their data store."""
 
 import uuid
-from dataclasses import dataclass
+from collections import defaultdict
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 
@@ -21,3 +23,20 @@ class Retriever(Protocol):
     ) -> list[Passage]:
         """Return the best passages in one knowledge base, best first."""
         ...
+
+
+def fuse(rankings: Sequence[Sequence[Passage]], *, limit: int, k: int = 60) -> list[Passage]:
+    """Merge ranked lists with Reciprocal Rank Fusion.
+
+    A passage earns 1 / (k + rank) from each list it is in. Only ranks count,
+    because keyword and vector scores are on different scales. On a tie, the
+    earlier list wins.
+    """
+    scores: defaultdict[uuid.UUID, float] = defaultdict(float)
+    passages: dict[uuid.UUID, Passage] = {}
+    for ranking in rankings:
+        for rank, passage in enumerate(ranking, start=1):
+            scores[passage.chunk_id] += 1 / (k + rank)
+            passages.setdefault(passage.chunk_id, passage)
+    best = sorted(passages.values(), key=lambda p: scores[p.chunk_id], reverse=True)
+    return [replace(p, score=scores[p.chunk_id]) for p in best[:limit]]

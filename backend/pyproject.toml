@@ -12,6 +12,10 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "celery[redis]>=5.5",
     "uvicorn[standard]>=0.34",
+    "onnxruntime>=1.32",
+    "tokenizers>=1.0",
+    "numpy>=2.5",
+    "pgvector>=0.5",
 ]
 
 [dependency-groups]
@@ -47,7 +51,7 @@ plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 exclude = ["^tests/"]
 
 [[tool.mypy.overrides]]
-module = ["drf_spectacular.*"]
+module = ["drf_spectacular.*", "onnxruntime"]
 ignore_missing_imports = true
 
 [tool.django-stubs]

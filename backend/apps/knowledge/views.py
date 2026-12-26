@@ -14,7 +14,7 @@ from apps.tenancy.permissions import CanEditOrReadOnly
 from apps.tenancy.views import OrganisationScopedView
 
 from .models import Document, KnowledgeBase
-from .retrieval import KeywordRetriever
+from .retrieval import RETRIEVERS
 from .serializers import (
     DocumentSerializer,
     DocumentUploadSerializer,
@@ -109,7 +109,7 @@ class SearchView(_InKnowledgeBaseView):
         knowledge_base = self.get_knowledge_base()
         params = SearchQuerySerializer(data=request.query_params)
         params.is_valid(raise_exception=True)
-        passages = KeywordRetriever().search(
+        passages = RETRIEVERS[params.validated_data["mode"]]().search(
             org_id=knowledge_base.organisation_id,
             knowledge_base_id=knowledge_base.id,
             query=params.validated_data["q"],

@@ -99,7 +99,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # The API and the worker must see the same folder. No URL serves it: files hold
 # tenant data, so handing one out needs an authorisation check (ADR 0004).
 MEDIA_ROOT = env_str("FILE_STORAGE_ROOT", default=str(BASE_DIR / "media"))
-MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_BYTES", default=10 * 1024 * 1024)
+MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_BYTES", default=25 * 1024 * 1024)
 
 # --- Embedding model ---------------------------------------------------------
 

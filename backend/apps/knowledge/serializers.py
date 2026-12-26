@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.files.uploadedfile import UploadedFile
 from rest_framework import serializers
 
-from rag.parsing import SUPPORTED_EXTENSIONS, is_supported
+from rag.parsing import SUPPORTED_EXTENSIONS, content_matches, is_supported
 from rag.retrieval import Passage
 
 from .models import Document, KnowledgeBase
@@ -31,7 +31,7 @@ class DocumentSerializer(serializers.ModelSerializer[Document]):
 
 
 class DocumentUploadSerializer(serializers.Serializer[Any]):
-    file = serializers.FileField(max_length=255, help_text="A .txt file.")
+    file = serializers.FileField(max_length=255, help_text="A .pdf, .docx, .md or .txt file.")
 
     def validate_file(self, upload: "UploadedFile[Any]") -> "UploadedFile[Any]":
         if not is_supported(upload.name or ""):
@@ -40,6 +40,13 @@ class DocumentUploadSerializer(serializers.Serializer[Any]):
         if (upload.size or 0) > settings.MAX_UPLOAD_BYTES:
             limit = settings.MAX_UPLOAD_BYTES / (1024 * 1024)
             raise serializers.ValidationError(f"The file is larger than {limit:g} MB.")
+        start = upload.read(1024)
+        upload.seek(0)
+        if not content_matches(upload.name or "", start):
+            raise serializers.ValidationError(
+                "The contents do not match the file type. The file may be damaged, renamed, "
+                "or protected with a password."
+            )
         return upload
 
 
@@ -59,6 +66,14 @@ class PassageSerializer(serializers.Serializer[Passage]):
     document_name = serializers.CharField()
     position = serializers.IntegerField(help_text="Place in the document, counted from 0.")
     text = serializers.CharField()
+    section_path = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="Headings above the passage, outermost first. Empty if the file has none.",
+    )
+    page_start = serializers.IntegerField(
+        allow_null=True, help_text="Counted from 1. Only PDF files have page numbers."
+    )
+    page_end = serializers.IntegerField(allow_null=True)
     score = serializers.FloatField(help_text="Only comparable within one search.")
 
 

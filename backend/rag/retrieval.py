@@ -14,6 +14,9 @@ class Passage:
     document_name: str
     position: int
     text: str
+    section_path: list[str]
+    page_start: int | None
+    page_end: int | None
     score: float
 
 

@@ -6,8 +6,10 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 
 from apps.tenancy.context import tenant_context
-from rag.chunking import ParagraphChunker
-from rag.parsing import ParseError, parser_for
+from rag.chunking import Chunk as ParsedChunk
+from rag.chunking import ParagraphChunker, chunk_document
+from rag.parsing import ParseError
+from rag.parsing.sandbox import parse_isolated
 
 from .embedder import get_embedder
 from .models import Chunk, Document, KnowledgeBase
@@ -70,13 +72,13 @@ def index_document(org_id: uuid.UUID, document_id: uuid.UUID) -> None:
             data = stored.read()
 
     # Outside a transaction, because embedding a large file takes minutes.
-    texts: list[str] = []
+    chunks: list[ParsedChunk] = []
     status, error = Document.Status.READY, ""
     try:
-        texts = _chunker.split(parser_for(document.name).parse(data))
+        chunks = chunk_document(parse_isolated(document.name, data), _chunker)
     except ParseError as problem:
         status, error = Document.Status.FAILED, str(problem)
-    embeddings = get_embedder().embed(texts)
+    embeddings = get_embedder().embed([chunk.text for chunk in chunks])
 
     # One transaction, so a search sees the old chunks or the new ones, never a mix.
     with tenant_context(org_id):
@@ -92,15 +94,18 @@ def index_document(org_id: uuid.UUID, document_id: uuid.UUID) -> None:
                     document=document,
                     knowledge_base_id=document.knowledge_base_id,
                     position=position,
-                    text=text,
+                    text=chunk.text,
+                    section_path=list(chunk.section_path),
+                    page_start=chunk.page_start,
+                    page_end=chunk.page_end,
                     embedding=embedding,
                 )
-                for position, (text, embedding) in enumerate(zip(texts, embeddings, strict=True))
+                for position, (chunk, embedding) in enumerate(zip(chunks, embeddings, strict=True))
             ],
             batch_size=500,
         )
         document.status, document.error = status, error
-        document.chunk_count = len(texts)
+        document.chunk_count = len(chunks)
         document.index_version = INDEX_VERSION
         document.save(update_fields=["status", "error", "chunk_count", "index_version"])
 

@@ -1,12 +1,79 @@
 """Splits text into passages small enough to search and quote."""
 
 import re
+from bisect import bisect_right
+from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Protocol
+from typing import NamedTuple, Protocol
+
+from .parsing import ParsedDocument
+
+
+class Span(NamedTuple):
+    """Where a chunk is in the text. It neither starts nor ends with white space."""
+
+    start: int
+    end: int
 
 
 class Chunker(Protocol):
-    def split(self, text: str) -> list[str]: ...
+    def split(self, text: str) -> list[Span]: ...
+
+
+@dataclass(frozen=True)
+class Chunk:
+    """A passage, and where a reader can find it in the original file."""
+
+    text: str
+    section_path: tuple[str, ...]  # headings above it, outermost first
+    page_start: int | None  # counted from 1; None when the format has no pages
+    page_end: int | None
+
+
+def chunk_document(document: ParsedDocument, chunker: Chunker) -> list[Chunk]:
+    """Split a document so that no chunk crosses into another section."""
+
+    def page(offset: int) -> int | None:
+        return bisect_right(document.page_starts, offset) or None
+
+    return [
+        Chunk(
+            text=document.text[start + span.start : start + span.end],
+            section_path=path,
+            page_start=page(start + span.start),
+            page_end=page(start + span.end - 1),
+        )
+        for start, end, path in _sections(document)
+        for span in chunker.split(document.text[start:end])
+    ]
+
+
+def _sections(document: ParsedDocument) -> Iterator[tuple[int, int, tuple[str, ...]]]:
+    """Yield the start, end and heading path of each section.
+
+    Headings directly below each other, such as a title and the first chapter, open
+    one section together. Otherwise the title would become a passage of its own.
+    """
+    start, text_from = 0, 0
+    path: list[tuple[int, str]] = []
+    for heading in document.headings:
+        if document.text[text_from : heading.offset].strip():
+            yield start, heading.offset, tuple(title for _, title in path)
+            start = heading.offset
+        while path and path[-1][0] >= heading.level:
+            path.pop()
+        path.append((heading.level, heading.title))
+        text_from = heading.end
+    yield start, len(document.text), tuple(title for _, title in path)
+
+
+def _trim(text: str, start: int, end: int) -> Span | None:
+    """Leave out white space at both ends. None if nothing else is there."""
+    while start < end and text[start].isspace():
+        start += 1
+    while end > start and text[end - 1].isspace():
+        end -= 1
+    return Span(start, end) if start < end else None
 
 
 @dataclass(frozen=True)
@@ -25,12 +92,12 @@ class OverlappingChunker:
         if not 0 <= self.overlap < self.max_chars // 2:
             raise ValueError("overlap must be at least 0 and less than half of max_chars")
 
-    def split(self, text: str) -> list[str]:
-        chunks: list[str] = []
+    def split(self, text: str) -> list[Span]:
+        chunks: list[Span] = []
         start = 0
         while start < len(text):
             end = self._end_of_chunk(text, start)
-            if chunk := text[start:end].strip():
+            if chunk := _trim(text, start, end):
                 chunks.append(chunk)
             if end == len(text):
                 break
@@ -69,18 +136,26 @@ class ParagraphChunker:
     max_chars: int = 600
     overlap: int = 90
 
-    def split(self, text: str) -> list[str]:
-        blocks: list[str] = []
-        block = ""
-        for paragraph in re.split(r"\n\s*\n", text.strip()):
-            block = f"{block}\n\n{paragraph}" if block else paragraph
-            if not self._is_heading(paragraph) or len(block) >= self.max_chars:
-                blocks.append(block)
-                block = ""
-        if block:
-            blocks.append(block)
+    def split(self, text: str) -> list[Span]:
         cutter = OverlappingChunker(self.max_chars, self.overlap)
-        return [chunk for block in blocks for chunk in cutter.split(block)]
+        return [
+            Span(block.start + part.start, block.start + part.end)
+            for block in self._blocks(text)
+            for part in cutter.split(text[block.start : block.end])
+        ]
+
+    def _blocks(self, text: str) -> Iterator[Span]:
+        start = paragraph_start = 0
+        # The empty match at the end closes the last paragraph.
+        for gap in re.finditer(r"\n\s*\n|\Z", text):
+            paragraph = text[paragraph_start : gap.start()]
+            paragraph_start = gap.end()
+            is_last = gap.end() == len(text)
+            too_long = gap.start() - start >= self.max_chars
+            if is_last or too_long or not self._is_heading(paragraph):
+                if block := _trim(text, start, gap.start()):
+                    yield block
+                start = gap.end()
 
     def _is_heading(self, paragraph: str) -> bool:
         """A short single line that does not end like a sentence."""

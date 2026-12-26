@@ -4,7 +4,7 @@
 
 DocuMind ingests PDF, DOCX, TXT and Markdown documents into knowledge bases, retrieves relevant passages with hybrid (semantic + keyword) search, and answers questions with verifiable, page-level citations. It says so when the documents do not contain the answer.
 
-> Status: **Phase 2, walking skeleton.** Organisations, users, roles and tenant isolation work. Document upload and search come next. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
+> Status: **Phase 2, walking skeleton.** Upload a TXT file to a knowledge base and search it by keyword, with organisations isolated from each other in the database. More file types and semantic search come next. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
 
 ## Why another RAG project?
 
@@ -17,7 +17,7 @@ DocuMind ingests PDF, DOCX, TXT and Markdown documents into knowledge bases, ret
 
 ## Planned architecture
 
-A modular Django monolith with a Celery worker, one Postgres database doing relational, vector (pgvector) and full-text work, Redis as broker and cache, and S3-compatible object storage.
+A modular Django monolith with a Celery worker, one Postgres database doing relational, vector (pgvector) and full-text work, Redis as broker and cache, and files on a shared volume that can move to S3-compatible object storage ([why](docs/adr/0005-file-storage.md)).
 
 ```
 React UI / external apps / eval runner
@@ -26,7 +26,7 @@ React UI / external apps / eval runner
      Django + DRF API ──jobs──▶ Celery worker ──▶ model APIs
                  │                    │
                  ▼                    ▼
-      Postgres + pgvector      Redis · object storage
+      Postgres + pgvector      Redis · file storage
       (row-level security)
 ```
 

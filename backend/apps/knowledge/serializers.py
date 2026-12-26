@@ -1,6 +1,13 @@
+from typing import Any
+
+from django.conf import settings
+from django.core.files.uploadedfile import UploadedFile
 from rest_framework import serializers
 
-from .models import KnowledgeBase
+from rag.parsing import SUPPORTED_EXTENSIONS, is_supported
+from rag.retrieval import Passage
+
+from .models import Document, KnowledgeBase
 
 
 class KnowledgeBaseSerializer(serializers.ModelSerializer[KnowledgeBase]):
@@ -13,3 +20,41 @@ class KnowledgeBaseSerializer(serializers.ModelSerializer[KnowledgeBase]):
         if KnowledgeBase.objects.for_org(organisation).filter(name=value).exists():
             raise serializers.ValidationError("A knowledge base with this name already exists.")
         return value
+
+
+class DocumentSerializer(serializers.ModelSerializer[Document]):
+    class Meta:
+        model = Document
+        fields = ("id", "name", "size_bytes", "status", "error", "chunk_count", "created_at")
+        read_only_fields = fields
+
+
+class DocumentUploadSerializer(serializers.Serializer[Any]):
+    file = serializers.FileField(max_length=255, help_text="A .txt file.")
+
+    def validate_file(self, upload: "UploadedFile[Any]") -> "UploadedFile[Any]":
+        if not is_supported(upload.name or ""):
+            allowed = ", ".join(SUPPORTED_EXTENSIONS)
+            raise serializers.ValidationError(f"Only these file types are supported: {allowed}")
+        if (upload.size or 0) > settings.MAX_UPLOAD_BYTES:
+            limit = settings.MAX_UPLOAD_BYTES / (1024 * 1024)
+            raise serializers.ValidationError(f"The file is larger than {limit:g} MB.")
+        return upload
+
+
+class SearchQuerySerializer(serializers.Serializer[Any]):
+    q = serializers.CharField(max_length=1000, help_text="Words or a question to search for.")
+    limit = serializers.IntegerField(min_value=1, max_value=50, default=10)
+
+
+class PassageSerializer(serializers.Serializer[Passage]):
+    chunk_id = serializers.UUIDField()
+    document_id = serializers.UUIDField()
+    document_name = serializers.CharField()
+    position = serializers.IntegerField(help_text="Place in the document, counted from 0.")
+    text = serializers.CharField()
+    score = serializers.FloatField(help_text="Only comparable within one search.")
+
+
+class SearchResultsSerializer(serializers.Serializer[Any]):
+    results = PassageSerializer(many=True)

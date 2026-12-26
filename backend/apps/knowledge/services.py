@@ -1,0 +1,93 @@
+import logging
+import uuid
+from typing import Any
+
+from django.core.files.uploadedfile import UploadedFile
+from django.db import transaction
+
+from apps.tenancy.context import tenant_context
+from rag.chunking import OverlappingChunker
+from rag.parsing import ParseError, parser_for
+
+from .models import Chunk, Document, KnowledgeBase
+
+logger = logging.getLogger(__name__)
+
+_chunker = OverlappingChunker()
+
+
+def add_document(*, knowledge_base: KnowledgeBase, upload: "UploadedFile[Any]") -> Document:
+    """Store an uploaded file and queue it for indexing."""
+    document = Document.objects.create(
+        organisation_id=knowledge_base.organisation_id,
+        knowledge_base=knowledge_base,
+        name=upload.name or "",
+        file=upload,
+        size_bytes=upload.size or 0,
+    )
+    # After the commit, so the worker cannot look for a row that is not there yet.
+    transaction.on_commit(lambda: _queue_indexing(document))
+    return document
+
+
+def _queue_indexing(document: Document) -> None:
+    from .tasks import index_document_task
+
+    try:
+        index_document_task.delay(str(document.organisation_id), str(document.id))
+    except Exception:
+        # The upload is already saved. Without this it would stay pending forever.
+        logger.exception("Could not queue document %s", document.id)
+        mark_failed(
+            document.organisation_id, document.id, "Indexing could not start. Upload it again."
+        )
+
+
+def delete_document(document: Document) -> None:
+    """Delete a document, its chunks and its stored file."""
+    storage, key = document.file.storage, document.file.name
+    document.delete()
+    if key:
+        transaction.on_commit(lambda: storage.delete(key))
+
+
+def index_document(org_id: uuid.UUID, document_id: uuid.UUID) -> None:
+    """Read a stored file and replace its chunks, in one transaction.
+
+    Safe to run twice, because Celery can deliver a task more than once.
+    """
+    with tenant_context(org_id):
+        document = Document.objects.select_for_update().filter(pk=document_id).first()
+        if document is None:
+            logger.info("Document %s was deleted before it was indexed", document_id)
+            return
+        with document.file.open("rb") as stored:
+            data = stored.read()
+        try:
+            texts = _chunker.split(parser_for(document.name).parse(data))
+        except ParseError as error:
+            texts = []
+            document.status, document.error = Document.Status.FAILED, str(error)
+        else:
+            document.status, document.error = Document.Status.READY, ""
+        document.chunks.all().delete()
+        Chunk.objects.bulk_create(
+            [
+                Chunk(
+                    organisation_id=org_id,
+                    document=document,
+                    knowledge_base_id=document.knowledge_base_id,
+                    position=position,
+                    text=text,
+                )
+                for position, text in enumerate(texts)
+            ],
+            batch_size=500,
+        )
+        document.chunk_count = len(texts)
+        document.save(update_fields=["status", "error", "chunk_count"])
+
+
+def mark_failed(org_id: uuid.UUID, document_id: uuid.UUID, error: str) -> None:
+    with tenant_context(org_id):
+        Document.objects.filter(pk=document_id).update(status=Document.Status.FAILED, error=error)

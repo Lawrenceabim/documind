@@ -20,6 +20,11 @@ WORKDIR /app
 # Run as an unprivileged user: a compromised parser should not own the container.
 RUN groupadd --system app && useradd --system --gid app --home /app app
 
+# A new Docker volume copies the ownership of the folder it is mounted on, so this
+# is what lets the unprivileged user write uploads.
+RUN mkdir -p /data/files && chown -R app:app /data
+ENV FILE_STORAGE_ROOT=/data/files
+
 COPY --from=build /opt/venv /opt/venv
 COPY --chown=app:app . .
 

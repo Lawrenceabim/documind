@@ -94,6 +94,13 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# --- Uploaded files ----------------------------------------------------------
+
+# The API and the worker must see the same folder. No URL serves it: files hold
+# tenant data, so handing one out needs an authorisation check (ADR 0004).
+MEDIA_ROOT = env_str("FILE_STORAGE_ROOT", default=str(BASE_DIR / "media"))
+MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_BYTES", default=10 * 1024 * 1024)
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Django REST framework and OpenAPI -------------------------------------
@@ -112,6 +119,8 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Ingest documents, retrieve passages and get cited answers.",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Lets the docs page show a file picker for uploads.
+    "COMPONENT_SPLIT_REQUEST": True,
     # Serve Swagger UI ourselves: no third-party script runs on a page that shares
     # the user's session, and the docs work offline.
     "SWAGGER_UI_DIST": "SIDECAR",

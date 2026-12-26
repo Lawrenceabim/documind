@@ -16,6 +16,7 @@ x-backend: &backend
       condition: service_healthy
   volumes:
     - ./backend:/app # live code reload in development
+    - files:/data/files # uploads, shared by the API and the worker
 
 services:
   # Runs once and exits: applies migrations as the table owner, then creates the app role.
@@ -77,4 +78,5 @@ services:
       retries: 10
 
 volumes:
+  files:
   pgdata:

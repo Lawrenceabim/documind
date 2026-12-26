@@ -26,6 +26,13 @@ Use **Postgres with pgvector (HNSW indexes) and Postgres full-text search (`tsve
 - Writing fusion ourselves is extra work, but it is also code we want to own and measure.
 - Keyword ranking uses `ts_rank_cd`, not BM25. A BM25 extension (for example ParadeDB `pg_search`) is a candidate experiment in Phase 4, adopted only if the evaluation harness shows a gain.
 
+## Implementation notes (2026-12-26)
+
+- Keyword search came first, as part of the walking skeleton. Vector search and fusion follow in Phase 3a.
+- **No GIN index on the `tsvector` column.** Under row-level security, Postgres applies the policy before any operator not marked leakproof, and full-text matching is not. With 100,000 chunks in two organisations, the table owner's query used a GIN index and the app role's did not. Search therefore narrows to the organisation first and checks each of its chunks: 26 ms for 50,000 short chunks on a development machine. Large tenants will need this revisited.
+- A query matches passages containing **any** of its words, because a question rarely has all its words in one passage. Ranking uses `ts_rank` instead of `ts_rank_cd`: with any-word matching, `ts_rank_cd` rewards repeating one word over covering several. The evaluation harness should confirm or overturn this.
+- The text search configuration is English.
+
 ## Revisit when
 
 The corpus approaches roughly 5 to 10 million vectors, or filtered-query p95 latency exceeds the non-functional target despite tuning.

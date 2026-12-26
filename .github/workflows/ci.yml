@@ -49,7 +49,7 @@ jobs:
       - name: Migrations are up to date
         run: uv run python manage.py makemigrations --check --dry-run --settings=config.settings_test
       - name: Tests
-        run: uv run pytest --cov=apps --cov=config --cov-report=term-missing
+        run: uv run pytest --cov=apps --cov=config --cov=rag --cov-report=term-missing
 
   docker:
     name: Docker stack starts
@@ -63,6 +63,11 @@ jobs:
           curl --fail --silent --show-error http://localhost:8000/api/docs/ | grep swagger-ui
           curl --fail --silent --show-error --output /dev/null http://localhost:8000/static/drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-bundle.js
           curl --fail --silent --show-error http://localhost:8000/api/v1/health/ready/
+      - name: Upload a file and search it
+        run: |
+          docker compose exec -T -e DJANGO_SUPERUSER_PASSWORD=smoke-test-only api \
+            python manage.py createsuperuser --noinput --email smoke@example.com
+          python3 .github/scripts/smoke_test.py smoke@example.com smoke-test-only
       - name: Show logs
         if: failure()
         run: docker compose ps --all && docker compose logs --no-color

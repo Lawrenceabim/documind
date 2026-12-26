@@ -49,7 +49,7 @@ _SEMANTIC_SEARCH = """
 MIN_SIMILARITY = 0.15
 
 # How many passages each search contributes before they are combined.
-_CANDIDATES = 50
+CANDIDATES = 50
 
 
 def _run(sql: str, params: dict[str, Any]) -> list[Passage]:
@@ -115,7 +115,7 @@ class HybridRetriever:
             "max_distance": 1 - MIN_SIMILARITY,
             "org_id": org_id,
             "knowledge_base_id": knowledge_base_id,
-            "limit": max(limit, _CANDIDATES),
+            "limit": max(limit, CANDIDATES),
         }
         rankings: dict[str, list[Passage]] = {"semantic": [], "keyword": []}
         with connection.cursor() as cursor:

@@ -48,6 +48,14 @@ When parsing, chunking or the embedding model changes, raise `INDEX_VERSION` in 
 
 The worker does not reload code by itself. After changing a task, or anything it imports, run `docker compose restart worker`.
 
+## Measure search quality
+
+```bash
+docker compose exec api python manage.py evaluate_retrieval
+```
+
+This does not touch your documents. [evaluation.md](evaluation.md) explains the results. Run it before and after changing how text is parsed, split, embedded or ranked. If a change is kept, save the new run as `backend/evaluation/baseline.json` and update the tables.
+
 ## Run checks without Docker
 
 With Postgres and Redis reachable on localhost (for example `docker compose up db redis`):
@@ -81,7 +89,8 @@ backend/
   apps/accounts/   Users, who sign in by email
   apps/tenancy/    Organisations, memberships, roles and row-level security
   apps/knowledge/  Knowledge bases, documents, indexing and search
-  rag/             Parsing, chunking, embedding and rank fusion, without Django
+  evaluation/      Test questions, documents and the published baseline
+  rag/             Parsing, chunking, embedding, rank fusion and metrics, without Django
   tests/           pytest suite
 docker-compose.yml   API, worker, one-off migrate step, Postgres + pgvector, Redis
 ```

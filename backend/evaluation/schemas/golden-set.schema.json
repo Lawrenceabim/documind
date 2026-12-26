@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DocuMind golden set",
+  "description": "Test questions with known answers. Explained in docs/evaluation.md.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "documind.golden-set"
+    },
+    "format_version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Raised whenever a question or quote changes."
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stays the same across versions."
+          },
+          "question": {
+            "type": "string",
+            "description": "Sent to search as it is."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Results are also averaged per kind."
+          },
+          "answer": {
+            "type": "string",
+            "description": "A short reference answer, for people and for answer evaluation later. Not used by retrieval metrics."
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "quotes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "document": {
+                        "type": "string",
+                        "description": "File name in the corpus folder."
+                      },
+                      "page": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "description": "Counted from 1. Null for formats without pages."
+                      },
+                      "quote": {
+                        "type": "string",
+                        "description": "Exact text from the document. White space may differ. Must occur exactly once.",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "document",
+                      "page",
+                      "quote"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "description": "Every place that states the fact. Finding one is enough."
+                }
+              },
+              "required": [
+                "quotes"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "What a reader needs to know to answer. All facts are wanted."
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "kind",
+          "answer",
+          "facts"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "format",
+    "format_version",
+    "name",
+    "version",
+    "questions"
+  ]
+}

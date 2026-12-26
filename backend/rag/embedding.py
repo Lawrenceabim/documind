@@ -15,6 +15,7 @@ import onnxruntime
 
 
 class Embedder(Protocol):
+    name: str
     dimensions: int
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
@@ -29,6 +30,7 @@ class MiniLmEmbedder:
     passages must be shorter than that. The model loads on first use.
     """
 
+    name = "all-MiniLM-L6-v2"
     dimensions = 384
     _MAX_TOKENS = 256
     _BATCH_SIZE = 32
@@ -41,6 +43,13 @@ class MiniLmEmbedder:
         for start in range(0, len(texts), self._BATCH_SIZE):
             vectors.extend(self._embed_batch(texts[start : start + self._BATCH_SIZE]))
         return vectors
+
+    def count_tokens(self, texts: Sequence[str]) -> list[int]:
+        """How many tokens the model reads for each text, without the two it always adds."""
+        encoded = self._tokenizer.encode_batch(
+            list(texts), add_special_tokens=False, padding=None, truncation=None
+        )
+        return [len(e.ids) for e in encoded]
 
     def _embed_batch(self, texts: Sequence[str]) -> list[list[float]]:
         encoded = self._tokenizer.encode_batch(list(texts))

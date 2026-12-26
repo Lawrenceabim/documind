@@ -1,5 +1,6 @@
 """What every parser returns, and the builder that they share."""
 
+from bisect import bisect_right
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -31,6 +32,10 @@ class ParsedDocument:
     text: str
     headings: tuple[Heading, ...] = ()
     page_starts: tuple[int, ...] = ()  # empty when the format has no fixed pages
+
+    def page_at(self, offset: int) -> int | None:
+        """The page of a position in the text, counted from 1."""
+        return bisect_right(self.page_starts, offset) or None
 
 
 class Parser(Protocol):

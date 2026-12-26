@@ -1,7 +1,7 @@
 import hashlib
 import logging
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from django.core.files.base import File
@@ -211,23 +211,7 @@ def index_document_version(org_id: uuid.UUID, version_id: uuid.UUID) -> None:
             logger.info("Document version %s was deleted or replaced meanwhile", version_id)
             return
         document.chunks.all().delete()
-        Chunk.objects.bulk_create(
-            [
-                Chunk(
-                    organisation_id=org_id,
-                    document=document,
-                    knowledge_base_id=document.knowledge_base_id,
-                    position=position,
-                    text=chunk.text,
-                    section_path=list(chunk.section_path),
-                    page_start=chunk.page_start,
-                    page_end=chunk.page_end,
-                    embedding=embedding,
-                )
-                for position, (chunk, embedding) in enumerate(zip(chunks, embeddings, strict=True))
-            ],
-            batch_size=500,
-        )
+        save_chunks(document, chunks, embeddings)
         _retire_versions_before(version)
         version.status, version.error = _Status.READY, ""
         version.chunk_count = len(chunks)
@@ -235,6 +219,28 @@ def index_document_version(org_id: uuid.UUID, version_id: uuid.UUID) -> None:
         version.save(update_fields=["status", "error", "chunk_count", "index_version"])
         document.name = version.name
         document.save(update_fields=["name"])
+
+
+def save_chunks(
+    document: Document, chunks: Sequence[ParsedChunk], embeddings: Sequence[list[float]]
+) -> None:
+    Chunk.objects.bulk_create(
+        [
+            Chunk(
+                organisation_id=document.organisation_id,
+                document=document,
+                knowledge_base_id=document.knowledge_base_id,
+                position=position,
+                text=chunk.text,
+                section_path=list(chunk.section_path),
+                page_start=chunk.page_start,
+                page_end=chunk.page_end,
+                embedding=embedding,
+            )
+            for position, (chunk, embedding) in enumerate(zip(chunks, embeddings, strict=True))
+        ],
+        batch_size=500,
+    )
 
 
 def _retire_versions_before(version: DocumentVersion) -> None:

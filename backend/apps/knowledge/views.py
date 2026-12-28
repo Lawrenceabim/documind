@@ -12,6 +12,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 
+from apps.tenancy.limits import UploadsPerDay
 from apps.tenancy.permissions import CanEditOrReadOnly
 from apps.tenancy.views import OrganisationScopedView
 
@@ -31,6 +32,7 @@ from .services import DocumentConflict, add_document, delete_document, update_do
 
 class _KnowledgeBaseView(OrganisationScopedView, generics.GenericAPIView[KnowledgeBase]):
     permission_classes = (IsAuthenticated, CanEditOrReadOnly)
+    allows_api_keys = True
     serializer_class = KnowledgeBaseSerializer
     queryset = KnowledgeBase.objects.none()
 
@@ -61,6 +63,7 @@ class _InKnowledgeBaseView(OrganisationScopedView):
     """Base for endpoints under one knowledge base. 404 if it is not in this organisation."""
 
     permission_classes = (IsAuthenticated, CanEditOrReadOnly)
+    allows_api_keys = True
 
     def get_knowledge_base(self) -> KnowledgeBase:
         knowledge_bases = KnowledgeBase.objects.for_org(self.membership.organisation)
@@ -112,6 +115,7 @@ class DocumentListView(_DocumentView, generics.ListAPIView[Document]):
     """List the documents in a knowledge base."""
 
     parser_classes = (MultiPartParser,)
+    throttle_classes = (*OrganisationScopedView.throttle_classes, UploadsPerDay)
 
     @extend_schema(
         request=DocumentUploadSerializer,
@@ -146,6 +150,7 @@ class DocumentVersionListView(_InKnowledgeBaseView, generics.ListAPIView[Documen
     """List every version of a document, newest first."""
 
     parser_classes = (MultiPartParser,)
+    throttle_classes = (*OrganisationScopedView.throttle_classes, UploadsPerDay)
     serializer_class = DocumentVersionSerializer
     queryset = DocumentVersion.objects.none()
 

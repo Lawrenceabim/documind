@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.urls import reverse
@@ -53,6 +54,11 @@ def make_tenant(name: str) -> Tenant:
 def django_db_setup(django_db_setup: None, django_db_blocker: pytest.FixtureRequest) -> None:
     with django_db_blocker.unblock():  # type: ignore[attr-defined]
         provision_app_role(APP_ROLE, "test-only")
+
+
+@pytest.fixture(autouse=True)
+def fresh_usage_counters() -> None:
+    cache.clear()  # in memory during tests
 
 
 @pytest.fixture

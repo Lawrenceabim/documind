@@ -1,0 +1,5 @@
+node_modules/
+dist/
+openapi.yml
+playwright-report/
+test-results/

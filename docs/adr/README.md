@@ -14,5 +14,6 @@ Each ADR records one significant decision: the context, the options considered, 
 | [0008](0008-duplicates-and-versions.md) | Find duplicates by file hash, and update documents through explicit versions | Accepted |
 | [0009](0009-retrieval-evaluation.md) | Judge search by quotes from the documents, inside the real database | Accepted |
 | [0011](0011-api-keys-and-usage-limits.md) | Hashed, scoped API keys, and usage limits counted in Redis | Accepted |
+| [0012](0012-website.md) | A React site on the same address as the API, signed in with a session cookie | Accepted |
 
 Template: Context · Options · Decision · Consequences · Revisit when.

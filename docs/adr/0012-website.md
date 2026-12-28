@@ -1,0 +1,46 @@
+# ADR 0012: A React site on the same address as the API, signed in with a session cookie
+
+- Status: Accepted
+- Date: 2026-12-28
+
+## Context
+
+People need to sign in, upload, search and ask without the API docs page. The API is for other programs too, so the site must not get private shortcuts into it. It shows text from documents and from a language model, and neither can be trusted: a document can contain HTML that is meant to run in the reader's browser.
+
+## Options for the site
+
+| Option | For | Against |
+| --- | --- | --- |
+| React + TypeScript + Vite | Uses the same public API as everyone else; types can be generated from the API schema; existing skill | A second toolchain (Node) |
+| Django templates with HTMX | One language, no build step | Goes around the API, so the API would be less tested |
+| Next.js | Server rendering | Another server to run, for pages that nobody can see without signing in |
+
+## Options for staying signed in
+
+| Option | For | Against |
+| --- | --- | --- |
+| Django session in an `HttpOnly` cookie | Scripts cannot read it; signing out ends it on the server; built in | Browsers send cookies by themselves, so it needs CSRF protection |
+| Token (JWT) in `localStorage` | No CSRF | Any script that runs on the page can steal it; hard to revoke |
+
+## Decision
+
+A **React, TypeScript and Vite** site in `frontend/`. nginx serves the built files and passes `/api/` on to Django, so the browser sees **one address** and no cross-origin (CORS) rules are needed.
+
+Sign-in uses **Django's session cookie**. Django's CSRF check compares a header with a cookie. The site can read that cookie and fill in the header, and another site cannot. DRF skips this check for people who are not signed in, so the login endpoint does it itself.
+
+Document and model text is only ever added to the page as **text**. As a second layer, a **content security policy** lets the browser run only scripts that come from the site itself.
+
+API types are generated from the OpenAPI schema. CI makes them again from the current API and type checks the site, so an API change that breaks the site fails the build.
+
+## Consequences
+
+- The site can do nothing that the API does not allow. It hides buttons from viewers for convenience, and the API is what refuses them.
+- A wrong password, an unknown email and a disabled account give the same answer. The answer for an unknown email takes about as long, because Django hashes the password anyway.
+- One account can be tried 10 times a minute through the API. Somebody could use this to lock a person out for as long as they keep trying. It uses the counters from [ADR 0011](0011-api-keys-and-usage-limits.md). The Django admin login does not have this limit yet.
+- There is no sign-up, password reset or invitation page. Accounts are made with `createsuperuser` or in the admin.
+- Questions and answers are kept only until the page is closed.
+- The third planned screen, search quality results, is not built yet.
+
+## Revisit when
+
+The site is put on the internet, which needs HTTPS and a limit on the admin login. nginx must then be the only way in, with `TRUSTED_PROXIES=1`. Until then, the API sees everyone who uses the site as one address.

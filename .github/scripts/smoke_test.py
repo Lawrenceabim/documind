@@ -85,13 +85,12 @@ unknown = call_json(kb + "answers/", {"question": "How many days of parental lea
 assert (unknown["answered"], unknown["citations"]) == (False, []), unknown
 print("Asked:", holiday["answer"], "/", source["quote"], "/", unknown["answer"])
 
-german = "Beschädigte Ware kann innerhalb von 30 Tagen zurückgegeben werden."
-upload("rueckgabe.txt", german.encode())
-question = "Wie lange kann ich kaputte Sachen umtauschen?"
-umtausch = call_json(kb + "search/?q=" + urllib.parse.quote(question))["results"][0]
-assert umtausch["document_name"] == "rueckgabe.txt", umtausch
+upload("buero.txt", "Das Büro in Köln ist freitags nur bis 14 Uhr geöffnet.".encode())
+question = "Wann macht die Kölner Niederlassung am Freitag zu?"
+buero = call_json(kb + "search/?q=" + urllib.parse.quote(question))["results"][0]
+assert buero["document_name"] == "buero.txt", buero
 antwort = call_json(kb + "answers/", {"question": question})
-assert antwort["answered"] and "30 Tage" in antwort["answer"], antwort
+assert antwort["answered"] and "14" in antwort["answer"], antwort
 print("Gefragt:", antwort["answer"])
 
 # A program with an API key and no cookies.

@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Link, useOutletContext } from "react-router";
+import { useOutletContext } from "react-router";
 import { type Answer, type Exchange, useExchanges } from "../api/answers";
 import {
   type Passage,
@@ -8,10 +8,11 @@ import {
   useLanguageModel,
   useTopics,
 } from "../api/queries";
+import { NoDocuments } from "../components/NoDocuments";
 import type { Place } from "../components/Shell";
 import { Source, SourceHead } from "../components/Source";
 import { Trace, TracePlan } from "../components/Trace";
-import { Empty, Marked, Problem, Section, Status } from "../components/ui";
+import { Marked, Problem, Section, Status } from "../components/ui";
 import { markQuote, markWords, questionAbout, snippetOf, splitCitations } from "../lib/text";
 
 export function AskPage() {
@@ -32,6 +33,7 @@ export function AskPage() {
     input.current.focus();
   }
 
+  if (hasNone) return <NoDocuments />;
   return (
     <section>
       <form
@@ -66,14 +68,7 @@ export function AskPage() {
         </div>
       </form>
       {model.data && !model.data.ready && <ModelNotReady name={model.data.name} />}
-      {hasNone && (
-        <Empty title="There is nothing to ask about yet">
-          <p>
-            <Link to="../documents">Upload a document</Link> first.
-          </p>
-        </Empty>
-      )}
-      {!hasNone && exchanges.length === 0 && (
+      {exchanges.length === 0 && (
         <div className="start">
           {open.length > 0 && (
             <Section title="Start with one of these" note="Taken from headings in your documents.">

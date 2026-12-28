@@ -1,12 +1,21 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useOutletContext,
+} from "react-router";
 import { ApiError } from "./api/client";
-import { checkSessionAfter, useSession } from "./api/queries";
-import { KnowledgeBaseFrame, Shell } from "./components/Shell";
+import { checkSessionAfter, useDocuments, useSession } from "./api/queries";
+import { KnowledgeBaseFrame, type Place, Shell } from "./components/Shell";
 import { Loading, Problem } from "./components/ui";
 import { ApiPage } from "./pages/ApiPage";
 import { AskPage } from "./pages/AskPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
+import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { QualityPage } from "./pages/QualityPage";
 import { SearchPage } from "./pages/SearchPage";
@@ -32,7 +41,16 @@ function RequireSession() {
   if (session.isPending) return <Loading />;
   if (session.data?.user) return <Outlet />;
   if (session.isError) return <Problem error={session.error} />;
+  if (pathname === "/") return <LandingPage />;
   return <Navigate to="/login" replace state={{ from: pathname + search }} />;
+}
+
+/** A knowledge base opens on Ask, or on Documents while there is nothing to ask about. */
+function FirstPage() {
+  const documents = useDocuments(useOutletContext<Place>().path);
+  if (documents.isPending) return <Loading />;
+  const isEmpty = documents.data?.pages[0]?.results.length === 0;
+  return <Navigate to={isEmpty ? "documents" : "ask"} replace />;
 }
 
 export function App({ client }: { client: QueryClient }) {
@@ -46,7 +64,7 @@ export function App({ client }: { client: QueryClient }) {
               <Route path="quality" element={<QualityPage />} />
               <Route path="api" element={<ApiPage />} />
               <Route path=":kbId?" element={<KnowledgeBaseFrame />}>
-                <Route index element={<Navigate to="ask" replace />} />
+                <Route index element={<FirstPage />} />
                 <Route path="ask" element={<AskPage />} />
                 <Route path="search" element={<SearchPage />} />
                 <Route path="documents" element={<DocumentsPage />} />

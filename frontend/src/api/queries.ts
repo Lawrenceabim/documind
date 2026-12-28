@@ -84,6 +84,12 @@ async function allPages<T>(load: (cursor?: string) => Promise<Page<T>>): Promise
   return items;
 }
 
+/** Show a new item at once, so that the site can open it, and then load the real list. */
+function addToList<T>(client: QueryClient, queryKey: string[], created: T) {
+  client.setQueryData<T[]>(queryKey, (items) => [created, ...(items ?? [])]);
+  client.invalidateQueries({ queryKey });
+}
+
 export function useOrganisations() {
   return useQuery({
     queryKey: ["organisations"],
@@ -98,7 +104,7 @@ export function useCreateOrganisation() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (name: string) => unwrap(api.POST("/api/v1/organisations/", { body: { name } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["organisations"] }),
+    onSuccess: (created) => addToList(client, ["organisations"], created),
   });
 }
 
@@ -119,14 +125,14 @@ export function useKnowledgeBases(org_id: string) {
 export function useCreateKnowledgeBase(org_id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (name: string) =>
+    mutationFn: (body: { name: string; description: string }) =>
       unwrap(
         api.POST("/api/v1/organisations/{org_id}/knowledge-bases/", {
           params: { path: { org_id } },
-          body: { name },
+          body,
         }),
       ),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["knowledge-bases", org_id] }),
+    onSuccess: (created) => addToList(client, ["knowledge-bases", org_id], created),
   });
 }
 

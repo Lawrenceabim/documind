@@ -8,14 +8,20 @@ from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import generics, status
 from rest_framework.exceptions import APIException
 from rest_framework.parsers import MultiPartParser
-from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
+from rest_framework.permissions import SAFE_METHODS, AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 from rest_framework.views import APIView
 
 from apps.tenancy.context import tenant_context
-from apps.tenancy.limits import AnswersPerDay, AnswersPerMinute, PerCaller, UploadsPerDay
+from apps.tenancy.limits import (
+    AnswersPerDay,
+    AnswersPerMinute,
+    PerAddress,
+    PerCaller,
+    UploadsPerDay,
+)
 from apps.tenancy.permissions import CanEditOrReadOnly
 from apps.tenancy.views import OrganisationScopedView
 from rag.answering import ModelUnavailable
@@ -300,7 +306,9 @@ class LanguageModelView(APIView):
 
 
 class SearchQualityView(APIView):
-    throttle_classes = (PerCaller,)
+    # The landing page shows this to visitors. It is all in the public repository too.
+    permission_classes = (AllowAny,)
+    throttle_classes = (PerAddress,)
 
     @extend_schema(tags=["search"], responses=SearchQualitySerializer)
     def get(self, request: Request) -> Response:

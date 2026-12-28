@@ -14,7 +14,7 @@ async function signIn(page: Page, password = PASSWORD) {
 /** Every run makes its own knowledge base, so runs do not get in each other's way. */
 async function createKnowledgeBase(page: Page) {
   const organisationName = page.getByLabel("Organisation name");
-  const add = page.getByRole("button", { name: "New knowledge base" });
+  const add = page.getByRole("button", { name: "New knowledge base" }).first();
   await expect(organisationName.or(add)).toBeVisible();
   if (await organisationName.isVisible()) {
     await organisationName.fill("Browser test");
@@ -22,9 +22,12 @@ async function createKnowledgeBase(page: Page) {
   }
   await add.click();
   const name = `Policies ${Date.now()}`;
-  const sidebar = page.getByRole("navigation", { name: "Knowledge bases" });
-  await sidebar.getByLabel("Knowledge base name").fill(name);
-  await sidebar.getByRole("button", { name: "Create" }).click();
+  const dialog = page.getByRole("dialog", { name: "New knowledge base" });
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByLabel("Description").fill("Made by a browser test.");
+  await dialog.getByRole("button", { name: "Create and add documents" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Add your first documents")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
@@ -39,6 +42,7 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
   page.on("pageerror", (error) => problems.push(error.message));
 
   await page.goto("/");
+  await page.getByRole("link", { name: "Sign in" }).first().click();
   await signIn(page, "wrong password");
   await expect(page.getByRole("alert")).toHaveText("The email or password is not right.");
   await signIn(page);
@@ -83,7 +87,7 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
 
   await page.getByRole("link", { name: "Documents" }).click();
   await page.getByRole("button", { name: "Delete travel-policy.pdf" }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete document" }).click();
   await expect(documents).toHaveCount(1);
 
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -93,8 +97,26 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
   expect(problems).toEqual([]);
 });
 
-test("create an API key, use it, and revoke it", async ({ page, playwright, baseURL }) => {
+test("show visitors what DocuMind does", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Answers you can check, word for word",
+  );
+  await page.getByRole("button", { name: "Can I bring my dog?" }).click();
+  await expect(page.locator(".example")).toContainText("I don't know");
+  // The scores come from the API, which has to allow visitors.
+  await expect(page.locator(".intervals > li")).toHaveCount(5);
+
+  // Dark is the default, and the choice stays after loading the page again.
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Light mode" }).click();
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+});
+
+test("create an API key, use it, and revoke it", async ({ page, playwright, baseURL }) => {
+  await page.goto("/login");
   await signIn(page);
   await createKnowledgeBase(page);
   const orgId = new URL(page.url()).pathname.split("/")[1];
@@ -114,14 +136,14 @@ test("create an API key, use it, and revoke it", async ({ page, playwright, base
   const list = `/api/v1/organisations/${orgId}/knowledge-bases/`;
   expect((await script.get(list)).status()).toBe(200);
   await page.getByRole("button", { name: `Revoke ${name}` }).click();
-  await page.getByRole("button", { name: "Revoke for good" }).click();
+  await page.getByRole("button", { name: "Revoke key" }).click();
   await expect(page.getByRole("row", { name })).toContainText("Revoked");
   expect((await script.get(list)).ok()).toBe(false);
   await script.dispose();
 });
 
 test("show the search quality scores", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/login");
   await signIn(page);
   await createKnowledgeBase(page);
   await page.getByRole("link", { name: "Search quality" }).click();
@@ -134,9 +156,8 @@ test("say so while the AI model is not ready", async ({ page }) => {
   await page.route("**/language-model/", (route) =>
     route.fulfill({ json: { name: "test", ready: false } }),
   );
-  await page.goto("/");
+  await page.goto("/login");
   await signIn(page);
-  await createKnowledgeBase(page);
   await expect(page.locator(".model")).toContainText("Not ready");
 });
 
@@ -170,10 +191,13 @@ test("show an answer with its source, and never as HTML", async ({ page }) => {
       },
     }),
   );
-  await page.goto("/");
+  await page.goto("/login");
   await signIn(page);
   await createKnowledgeBase(page);
-  await page.getByRole("link", { name: "Ask" }).click();
+  await page
+    .getByLabel("Documents to upload")
+    .setInputFiles({ name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("Tea at four.") });
+  await page.getByRole("link", { name: "Ask a question about it" }).click();
   await page.getByLabel("Ask a question about these documents").fill("How much holiday do I get?");
   await page.keyboard.press("Enter");
 

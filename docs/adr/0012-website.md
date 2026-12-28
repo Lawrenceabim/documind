@@ -30,7 +30,11 @@ Sign-in uses **Django's session cookie**. Django's CSRF check compares a header 
 
 Document and model text is only ever added to the page as **text**. As a second layer, a **content security policy** lets the browser run only scripts that come from the site itself.
 
-Two screens show how the system works. **Search quality** reads the saved results of the [retrieval evaluation](0009-retrieval-evaluation.md), which are about public documents only, so any signed-in user may see them. **API keys and usage** uses the endpoints from [ADR 0011](0011-api-keys-and-usage-limits.md).
+Signed-out visitors see a **landing page**. It shows the real search quality scores, so that endpoint is open to everyone. The scores and questions are in this public repository anyway, and they never include an organisation's data.
+
+The site is dark unless a person chooses light. Behind the page, 0s and 1s float and write the date. They are drawn on one canvas at 15 frames per second (40 while the date forms), and hold still while an answer is being written, because the language model needs the processor. They also stop when the browser asks for reduced motion, or with the **Stop motion** button.
+
+Two screens show how the system works. **Search quality** reads the saved results of the [retrieval evaluation](0009-retrieval-evaluation.md), which are about public documents only, so anybody may see them. **API keys and usage** uses the endpoints from [ADR 0011](0011-api-keys-and-usage-limits.md).
 
 An answer can take a minute. While the model writes, the site runs the same search itself and shows the passages. A small endpoint says whether the model server is ready, so that a person does not wait for a model that is still loading. The page never shows an answer before its quotes are checked, so it shows the steps and their times instead of a half-written answer.
 

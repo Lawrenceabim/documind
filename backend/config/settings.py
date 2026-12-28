@@ -170,6 +170,7 @@ CACHES = {
 # Enforced in apps/tenancy/limits.py. A limit of 0 switches that use off.
 USAGE_LIMITS = {
     "requests_per_minute_per_address": env_int("REQUESTS_PER_MINUTE_PER_ADDRESS", default=600),
+    "sign_ins_per_minute_per_account": env_int("SIGN_INS_PER_MINUTE_PER_ACCOUNT", default=10),
     "requests_per_minute": env_int("REQUESTS_PER_MINUTE", default=120),
     "uploads_per_day": env_int("UPLOADS_PER_DAY", default=200),
     "answers_per_minute": env_int("ANSWERS_PER_MINUTE", default=10),

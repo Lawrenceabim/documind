@@ -1,0 +1,55 @@
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import { ApiError } from "./api/client";
+import { checkSessionAfter, useSession } from "./api/queries";
+import { Shell } from "./components/Shell";
+import { Loading, Problem } from "./components/ui";
+import { AskPage } from "./pages/AskPage";
+import { DocumentsPage } from "./pages/DocumentsPage";
+import { LoginPage } from "./pages/LoginPage";
+import { SearchPage } from "./pages/SearchPage";
+
+export function createQueryClient(): QueryClient {
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({ onError: (error) => checkSessionAfter(error, client) }),
+    mutationCache: new MutationCache({ onError: (error) => checkSessionAfter(error, client) }),
+    defaultOptions: {
+      queries: {
+        // Asking again helps when the server is restarting, not when it said no.
+        retry: (failures, error) =>
+          failures < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+      },
+    },
+  });
+  return client;
+}
+
+function RequireSession() {
+  const session = useSession();
+  const { pathname, search } = useLocation();
+  if (session.isPending) return <Loading />;
+  if (session.data?.user) return <Outlet />;
+  if (session.isError) return <Problem error={session.error} />;
+  return <Navigate to="/login" replace state={{ from: pathname + search }} />;
+}
+
+export function App({ client }: { client: QueryClient }) {
+  return (
+    <QueryClientProvider client={client}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route element={<RequireSession />}>
+            <Route path="/:orgId?/:kbId?" element={<Shell />}>
+              <Route index element={<Navigate to="ask" replace />} />
+              <Route path="ask" element={<AskPage />} />
+              <Route path="search" element={<SearchPage />} />
+              <Route path="documents" element={<DocumentsPage />} />
+              <Route path="*" element={<Navigate to="ask" replace />} />
+            </Route>
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}

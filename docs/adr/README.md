@@ -15,5 +15,6 @@ Each ADR records one significant decision: the context, the options considered, 
 | [0009](0009-retrieval-evaluation.md) | Judge search by quotes from the documents, inside the real database | Accepted |
 | [0010](0010-answers-with-checked-citations.md) | Answer with a small local model, and check every quote in code | Accepted |
 | [0011](0011-api-keys-and-usage-limits.md) | Hashed, scoped API keys, and usage limits counted in Redis | Accepted |
+| [0012](0012-website.md) | A React site on the same address as the API, signed in with a session cookie | Accepted |
 
 Template: Context · Options · Decision · Consequences · Revisit when.

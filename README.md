@@ -31,7 +31,7 @@ Hybrid search does not beat semantic search yet. It helps when a question names 
 A modular Django monolith with a Celery worker, one Postgres database doing relational, vector (pgvector) and full-text work, Redis as broker and cache, and files on a shared volume that can move to S3-compatible object storage ([why](docs/adr/0005-file-storage.md)).
 
 ```
-React UI / external apps / eval runner
+React website / external apps / eval runner
                  │  HTTPS (REST, SSE)
                  ▼
      Django + DRF API ──jobs──▶ Celery worker ──▶ model APIs
@@ -40,6 +40,8 @@ React UI / external apps / eval runner
       Postgres + pgvector      Redis · file storage
       (row-level security)
 ```
+
+The [website](docs/adr/0012-website.md) lets people sign in, upload documents, search them and ask questions. It uses the same public API as any other program.
 
 The reasoning behind each major choice is recorded in [docs/adr](docs/adr/).
 

@@ -37,7 +37,7 @@ DocuMind should answer a question from the documents, show where each sentence c
 
 ## How the model was chosen
 
-All were asked the same MADE_UP_COUNT questions about a made-up company, with the same passages and instructions, on 4 CPU cores. "Rejected" means the quote check threw the answer away.
+All were asked the same 36 questions about a made-up company, with the same passages and instructions, on 4 CPU cores. "Rejected" means the quote check threw the answer away.
 
 RESULTS_TABLE
 

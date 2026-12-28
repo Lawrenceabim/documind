@@ -4,6 +4,7 @@ Each class implements `rag.retrieval.Retriever`. Call them inside the tenant's c
 """
 
 import uuid
+from dataclasses import replace
 from typing import Any
 
 from django.db import connection
@@ -122,7 +123,19 @@ class HybridRetriever:
             cursor.execute(sql, params)
             for ranking, *row in cursor.fetchall():
                 rankings[ranking].append(Passage(*row))
-        return fuse([rankings["semantic"], rankings["keyword"]], limit=limit)
+        best = fuse([rankings["semantic"], rankings["keyword"]], limit=limit)
+        ranks = {
+            name: {passage.chunk_id: rank for rank, passage in enumerate(ranking, start=1)}
+            for name, ranking in rankings.items()
+        }
+        return [
+            replace(
+                passage,
+                semantic_rank=ranks["semantic"].get(passage.chunk_id),
+                keyword_rank=ranks["keyword"].get(passage.chunk_id),
+            )
+            for passage in best
+        ]
 
 
 RETRIEVERS: dict[str, type[Retriever]] = {

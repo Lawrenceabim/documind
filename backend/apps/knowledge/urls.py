@@ -10,6 +10,7 @@ from .views import (
     LanguageModelView,
     SearchQualityView,
     SearchView,
+    TopicView,
 )
 
 app_name = "knowledge"
@@ -52,5 +53,10 @@ urlpatterns = [
         "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/answers/",
         AnswerView.as_view(),
         name="answer",
+    ),
+    path(
+        "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/topics/",
+        TopicView.as_view(),
+        name="topic-list",
     ),
 ]

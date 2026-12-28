@@ -214,6 +214,33 @@ def test_text_files_have_no_section_or_page(acme: Tenant, app_role: None, upload
     assert (hit["section_path"], hit["page_start"], hit["page_end"]) == ([], None, None)
 
 
+def test_hybrid_search_says_how_each_search_ranked_a_passage(
+    acme: Tenant, app_role: None, upload: Any
+) -> None:
+    upload(acme, HANDBOOK, "handbook.txt")
+    by_meaning_only = search(acme, "vacation")[0]
+    assert (by_meaning_only["semantic_rank"], by_meaning_only["keyword_rank"]) == (1, None)
+    [first, *_] = search(acme, "holiday")
+    assert (first["semantic_rank"], first["keyword_rank"]) == (1, 1)
+    assert search(acme, "holiday", mode="semantic")[0]["semantic_rank"] is None
+
+
+def test_topics_are_headings_from_this_knowledge_base(
+    acme: Tenant, globex: Tenant, app_role: None, upload: Any
+) -> None:
+    upload(acme, "no headings here", "plain.txt")
+    for file in ("travel-policy.pdf", "customer-faq.md"):
+        upload(acme, (DATA / file).read_bytes(), file)
+    topics = acme.client.get(url(acme, "topic-list")).json()
+    assert {topic["document_name"] for topic in topics} == {"travel-policy.pdf", "customer-faq.md"}
+    assert "Trains and flights" in {topic["heading"] for topic in topics}
+    # The title of the whole document is no use as a topic.
+    assert not any("Sunrise" in topic["heading"] for topic in topics)
+
+    assert globex.client.get(url(globex, "topic-list")).json() == []
+    assert globex.client.get(url(acme, "topic-list")).status_code == 404
+
+
 def test_damaged_pdf_is_marked_failed_with_a_reason(
     acme: Tenant, app_role: None, upload: Any
 ) -> None:

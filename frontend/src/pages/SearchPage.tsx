@@ -55,7 +55,8 @@ export function SearchPage() {
       {search.data && search.data.results.length > 0 && (
         <p className="summary">
           {search.data.results.length} passages in {Math.round(search.data.milliseconds)} ms, best
-          first. Scores only compare within one search.
+          first.
+          {mode === "hybrid" && " The numbers say where each kind of search ranked a passage."}
         </p>
       )}
       {search.isLoading && <Loading>Searching</Loading>}

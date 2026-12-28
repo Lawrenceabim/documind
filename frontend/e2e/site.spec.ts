@@ -75,6 +75,12 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
   await page.goBack();
   await expect(page.locator(".results > li").first()).toContainText("30 days of paid holiday");
 
+  await page.getByRole("link", { name: "Ask" }).click();
+  await page.getByRole("button", { name: "about Hotels?" }).click();
+  await expect(page.getByLabel("Ask a question about these documents")).toHaveValue(
+    "What do these documents say about Hotels?",
+  );
+
   await page.getByRole("link", { name: "Documents" }).click();
   await page.getByRole("button", { name: "Delete travel-policy.pdf" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();

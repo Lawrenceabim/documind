@@ -37,6 +37,7 @@ export function Shell() {
     <div className="shell">
       <aside>
         <NavLink to="/" className="logo">
+          <img src="/icon.svg" alt="" width="28" height="28" />
           DocuMind
         </NavLink>
         <OrganisationPicker organisations={organisations.data} current={organisation} />

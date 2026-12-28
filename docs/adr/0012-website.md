@@ -32,7 +32,9 @@ Document and model text is only ever added to the page as **text**. As a second 
 
 Two screens show how the system works. **Search quality** reads the saved results of the [retrieval evaluation](0009-retrieval-evaluation.md), which are about public documents only, so any signed-in user may see them. **API keys and usage** uses the endpoints from [ADR 0011](0011-api-keys-and-usage-limits.md).
 
-An answer can take a minute. While the model writes, the site runs the same search itself and shows the passages. A small endpoint says whether the model server is ready, so that a person does not wait for a model that is still loading.
+An answer can take a minute. While the model writes, the site runs the same search itself and shows the passages. A small endpoint says whether the model server is ready, so that a person does not wait for a model that is still loading. The page never shows an answer before its quotes are checked, so it shows the steps and their times instead of a half-written answer.
+
+Search results say where each kind of search ranked a passage, such as "meaning #1, words #3". The combined score only makes sense within one search, so it is in the tooltip. Suggested questions come from headings in the documents, not from the model.
 
 API types are generated from the OpenAPI schema. CI makes them again from the current API and type checks the site, so an API change that breaks the site fails the build.
 

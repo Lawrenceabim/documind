@@ -36,8 +36,10 @@ from .serializers import (
     SearchQualitySerializer,
     SearchQuerySerializer,
     SearchResultsSerializer,
+    TopicSerializer,
 )
 from .services import DocumentConflict, add_document, delete_document, update_document
+from .topics import find_topics
 
 logger = logging.getLogger(__name__)
 
@@ -223,6 +225,14 @@ class SearchView(_InKnowledgeBaseView):
             limit=params.validated_data["limit"],
         )
         return Response(SearchResultsSerializer({"results": passages}).data)
+
+
+class TopicView(_InKnowledgeBaseView):
+    @extend_schema(tags=["search"], responses=TopicSerializer(many=True))
+    def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """List a few headings from the newest documents, as ideas for a first question."""
+        topics = find_topics(self.get_knowledge_base())
+        return Response(TopicSerializer(topics, many=True).data)
 
 
 class LanguageModelUnavailable(APIException):

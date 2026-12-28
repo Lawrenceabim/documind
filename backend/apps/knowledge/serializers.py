@@ -127,10 +127,25 @@ class PassageSerializer(serializers.Serializer[Passage]):
     )
     page_end = serializers.IntegerField(allow_null=True)
     score = serializers.FloatField(help_text="Only comparable within one search.")
+    semantic_rank = serializers.IntegerField(
+        allow_null=True,
+        help_text=(
+            "Place among the passages with a similar meaning, counted from 1. Null if it is not "
+            "one of them, or if the search was not `hybrid`."
+        ),
+    )
+    keyword_rank = serializers.IntegerField(
+        allow_null=True, help_text="The same for the passages that share words with the search."
+    )
 
 
 class SearchResultsSerializer(serializers.Serializer[Any]):
     results = PassageSerializer(many=True)
+
+
+class TopicSerializer(serializers.Serializer[Any]):
+    heading = serializers.CharField()
+    document_name = serializers.CharField()
 
 
 class QuestionSerializer(serializers.Serializer[Any]):

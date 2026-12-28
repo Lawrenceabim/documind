@@ -18,6 +18,10 @@ class Passage:
     page_start: int | None
     page_end: int | None
     score: float
+    # Place in the list of each search, counted from 1. Only hybrid search fills these in,
+    # and None means that this search did not find the passage.
+    semantic_rank: int | None = None
+    keyword_rank: int | None = None
 
 
 # How fast points drop with rank in `fuse`. 60 is the value from the original paper.

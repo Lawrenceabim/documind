@@ -52,6 +52,12 @@ export function SearchPage() {
           ))}
         </fieldset>
       </search>
+      {search.data && search.data.results.length > 0 && (
+        <p className="summary">
+          {search.data.results.length} passages in {Math.round(search.data.milliseconds)} ms, best
+          first. Scores only compare within one search.
+        </p>
+      )}
       {search.isLoading && <Loading>Searching</Loading>}
       <Problem error={search.error} />
       {search.data?.results.length === 0 && (
@@ -64,9 +70,13 @@ export function SearchPage() {
         </Empty>
       )}
       <ol className="results">
-        {search.data?.results.map((passage) => (
+        {search.data?.results.map((passage, index) => (
           <li key={passage.chunk_id}>
-            <Source passage={passage} pieces={markWords(passage.text, q)} />
+            <Source
+              passage={passage}
+              pieces={markWords(passage.text, q)}
+              badge={<span className="rank">{index + 1}</span>}
+            />
           </li>
         ))}
       </ol>

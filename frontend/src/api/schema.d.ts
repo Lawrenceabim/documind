@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/language-model/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Say which language model writes the answers, and whether it is ready. */
+        get: operations["v1_language_model_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organisations/": {
         parameters: {
             query?: never;
@@ -343,6 +360,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search-quality/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Show how well each way of searching did on the published test questions.
+         *
+         *     The questions are about public documents. No organisation's data is part of this.
+         */
+        get: operations["v1_search_quality_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -486,6 +524,11 @@ export interface components {
         KnowledgeBaseRequest: {
             name: string;
             description?: string;
+        };
+        LanguageModel: {
+            name: string;
+            /** @description False while it is downloading or starting, or when it is switched off. */
+            ready: boolean;
         };
         LoginRequest: {
             /** Format: email */
@@ -647,6 +690,16 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "editor" | "viewer";
+        SearchQuality: {
+            /** Format: date-time */
+            measured_at: string;
+            /** @description How many results count for each question. */
+            depth: number;
+            documents: string[];
+            embedding_model: string;
+            configs: components["schemas"]["_QualityConfig"][];
+            questions: components["schemas"]["_QualityQuestion"][];
+        };
         SearchResults: {
             results: components["schemas"]["Passage"][];
         };
@@ -672,6 +725,47 @@ export interface components {
              * Format: email
              */
             readonly email: string;
+        };
+        _Difference: {
+            /** Format: double */
+            mean: number;
+            /** Format: double */
+            low: number;
+            /** Format: double */
+            high: number;
+        };
+        _QualityConfig: {
+            name: string;
+            chunker: string;
+            mode: string;
+            is_default: boolean;
+            chunk_count: number;
+            /** Format: double */
+            median_latency_ms: number;
+            metrics: {
+                [key: string]: number;
+            };
+            ndcg_by_kind: {
+                [key: string]: number;
+            };
+            /** @description nDCG@10 minus that of the default, with a 95% interval. Null for the default. */
+            difference: components["schemas"]["_Difference"] | null;
+        };
+        _QualityQuestion: {
+            id: string;
+            kind: string;
+            question: string;
+            answer: string;
+            /** @description One place for each fact. */
+            sources: components["schemas"]["_QualitySource"][];
+            /** @description nDCG@10, in the order of `configs`. */
+            ndcg: number[];
+            /** @description Rank of the first useful passage, in the order of `configs`. Null if none. */
+            first_hit: (number | null)[];
+        };
+        _QualitySource: {
+            document: string;
+            page: number | null;
         };
     };
     responses: never;
@@ -786,6 +880,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    v1_language_model_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageModel"];
                 };
             };
         };
@@ -1300,6 +1413,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Usage"];
+                };
+            };
+        };
+    };
+    v1_search_quality_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchQuality"];
                 };
             };
         };

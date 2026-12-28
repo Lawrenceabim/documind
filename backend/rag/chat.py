@@ -21,6 +21,7 @@ class OpenAiCompatibleModel:
             raise ValueError("The address of the language model must start with http(s)://")
         self.name = name
         self._url = base_url.rstrip("/") + "/chat/completions"
+        self._models_url = base_url.rstrip("/") + "/models"
         self._api_key = api_key
         self._timeout = timeout_seconds
 
@@ -53,3 +54,15 @@ class OpenAiCompatibleModel:
             raise ModelUnavailable(f"The model server answered {error.code}") from error
         except (OSError, http.client.HTTPException, ValueError, LookupError, TypeError) as error:
             raise ModelUnavailable(f"No usable reply from the model server: {error!r}") from error
+
+    def is_ready(self) -> bool:
+        """Whether the server has a model loaded. Quick, so a page can ask often."""
+        request = urllib.request.Request(  # noqa: S310 - checked in __init__
+            self._models_url,
+            headers={"Authorization": f"Bearer {self._api_key}"} if self._api_key else {},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=2):  # noqa: S310
+                return True
+        except (OSError, http.client.HTTPException):
+            return False

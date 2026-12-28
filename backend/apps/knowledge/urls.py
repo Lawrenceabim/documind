@@ -7,12 +7,16 @@ from .views import (
     DocumentVersionListView,
     KnowledgeBaseDetailView,
     KnowledgeBaseListView,
+    LanguageModelView,
+    SearchQualityView,
     SearchView,
 )
 
 app_name = "knowledge"
 
 urlpatterns = [
+    path("language-model/", LanguageModelView.as_view(), name="language-model"),
+    path("search-quality/", SearchQualityView.as_view(), name="search-quality"),
     path(
         "organisations/<uuid:org_id>/knowledge-bases/",
         KnowledgeBaseListView.as_view(),

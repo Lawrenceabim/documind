@@ -30,6 +30,10 @@ Sign-in uses **Django's session cookie**. Django's CSRF check compares a header 
 
 Document and model text is only ever added to the page as **text**. As a second layer, a **content security policy** lets the browser run only scripts that come from the site itself.
 
+Two screens show how the system works. **Search quality** reads the saved results of the [retrieval evaluation](0009-retrieval-evaluation.md), which are about public documents only, so any signed-in user may see them. **API keys and usage** uses the endpoints from [ADR 0011](0011-api-keys-and-usage-limits.md).
+
+An answer can take a minute. While the model writes, the site runs the same search itself and shows the passages. A small endpoint says whether the model server is ready, so that a person does not wait for a model that is still loading.
+
 API types are generated from the OpenAPI schema. CI makes them again from the current API and type checks the site, so an API change that breaks the site fails the build.
 
 ## Consequences
@@ -39,7 +43,8 @@ API types are generated from the OpenAPI schema. CI makes them again from the cu
 - One account can be tried 10 times a minute through the API. Somebody could use this to lock a person out for as long as they keep trying. It uses the counters from [ADR 0011](0011-api-keys-and-usage-limits.md). The Django admin login does not have this limit yet.
 - There is no sign-up, password reset or invitation page. Accounts are made with `createsuperuser` or in the admin.
 - Questions and answers are kept only until the page is closed.
-- The third planned screen, search quality results, is not built yet.
+- The search quality screen shows the last results that were saved in the repository. It does not measure again.
+- Asking a question on the site searches twice: once for the answer and once for the list of passages. The search takes milliseconds and the answer takes seconds.
 
 ## Revisit when
 

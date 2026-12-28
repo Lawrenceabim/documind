@@ -66,12 +66,24 @@ export function formatSize(bytes: number): string {
 export function statusOf(document: Document): { label: string; tone: "ok" | "wait" | "bad" } {
   if (document.status === "failed") {
     return {
-      label: document.searchable_version ? "Update failed, old version kept" : "Failed",
+      label: document.searchable_version ? "Update failed" : "Failed",
       tone: "bad",
     };
   }
   if (document.status === "pending") {
-    return { label: document.searchable_version ? "Updating" : "Getting ready", tone: "wait" };
+    return { label: document.searchable_version ? "Updating" : "Indexing", tone: "wait" };
   }
   return { label: "Ready", tone: "ok" };
+}
+
+export function formatScore(score: number): string {
+  return score.toFixed(score < 0.1 ? 4 : 3);
+}
+
+export function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }

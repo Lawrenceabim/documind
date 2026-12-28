@@ -2,11 +2,13 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { ApiError } from "./api/client";
 import { checkSessionAfter, useSession } from "./api/queries";
-import { Shell } from "./components/Shell";
+import { KnowledgeBaseFrame, Shell } from "./components/Shell";
 import { Loading, Problem } from "./components/ui";
+import { ApiPage } from "./pages/ApiPage";
 import { AskPage } from "./pages/AskPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { LoginPage } from "./pages/LoginPage";
+import { QualityPage } from "./pages/QualityPage";
 import { SearchPage } from "./pages/SearchPage";
 
 export function createQueryClient(): QueryClient {
@@ -40,12 +42,16 @@ export function App({ client }: { client: QueryClient }) {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route element={<RequireSession />}>
-            <Route path="/:orgId?/:kbId?" element={<Shell />}>
-              <Route index element={<Navigate to="ask" replace />} />
-              <Route path="ask" element={<AskPage />} />
-              <Route path="search" element={<SearchPage />} />
-              <Route path="documents" element={<DocumentsPage />} />
-              <Route path="*" element={<Navigate to="ask" replace />} />
+            <Route path="/:orgId?" element={<Shell />}>
+              <Route path="quality" element={<QualityPage />} />
+              <Route path="api" element={<ApiPage />} />
+              <Route path=":kbId?" element={<KnowledgeBaseFrame />}>
+                <Route index element={<Navigate to="ask" replace />} />
+                <Route path="ask" element={<AskPage />} />
+                <Route path="search" element={<SearchPage />} />
+                <Route path="documents" element={<DocumentsPage />} />
+                <Route path="*" element={<Navigate to="ask" replace />} />
+              </Route>
             </Route>
           </Route>
         </Routes>

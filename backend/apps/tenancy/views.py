@@ -28,7 +28,7 @@ from .limits import (
     UploadsPerDay,
     UsageLimit,
 )
-from .models import ApiKey, Membership
+from .models import ApiKey, Membership, Organisation
 from .permissions import IsOwner
 from .serializers import (
     ApiKeySerializer,
@@ -105,6 +105,8 @@ class OrganisationScopedView(UserScopedView):
             self.membership = self._membership_for_key(key) if key else self._get_membership()
             set_current_org(self.membership.organisation_id)
             if key:
+                # Loaded now, because a view may use it after this transaction has ended.
+                self.membership.organisation = Organisation.objects.get(pk=key.organisation_id)
                 self._check_key_scope(key)
                 transaction.on_commit(lambda: record_api_key_use(key))
         super().check_permissions(request)

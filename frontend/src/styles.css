@@ -293,21 +293,6 @@ label {
   margin-bottom: 14px;
 }
 
-.steps {
-  margin-bottom: 14px;
-  padding-left: 1.4em;
-  list-style: decimal;
-}
-
-.steps li {
-  padding-block: 2px;
-}
-
-.steps li::marker {
-  font-family: var(--mono);
-  color: var(--soft);
-}
-
 /* --- Panels and tables --- */
 
 .panel {
@@ -507,10 +492,21 @@ td .status + .quiet {
   overflow-y: auto;
   padding: 16px 12px 12px;
   background: var(--panel);
-  border-right: 1px solid var(--line);
+
+  /* Always dark, and marked with the same highlighter as the quotes. */
+  color-scheme: dark;
+  color: var(--ink);
+  --panel: #00382e;
+  --raised: #0b4a3e;
+  --line: #1d5a4d;
+  --soft: #a5cabf;
+  --accent: #dff27f;
 }
 
 .logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   padding-inline: 8px;
   color: var(--ink);
   font-size: 1.125rem;
@@ -542,7 +538,8 @@ aside li a:hover {
 }
 
 aside li a.active {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: var(--accent);
+  color: #17211e;
   font-weight: 600;
 }
 
@@ -659,20 +656,23 @@ h1 span {
 }
 
 .source-head strong {
-  flex: 1;
+  max-width: 60%;
+  overflow: hidden;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .place {
-  order: 1;
-  width: 100%;
+  flex: 1 1 8rem;
+  overflow: hidden;
   color: var(--soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.facts {
-  display: flex;
-  gap: 14px;
+.match {
+  margin-left: auto;
   font: 0.86em / 1.6 var(--mono);
   color: var(--soft);
   white-space: nowrap;
@@ -762,24 +762,106 @@ h1 span {
   outline-offset: 2px;
 }
 
-.answer-facts {
-  display: grid;
-  gap: 4px;
+/* The steps from question to answer, joined by a line. */
+.trace {
+  margin-top: 12px;
 }
 
-.answer-facts > div {
+.trace li {
+  position: relative;
   display: grid;
-  grid-template-columns: 5rem 1fr;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  padding: 0 0 14px 26px;
 }
 
-.answer-facts dt,
-.elapsed {
+.trace li:last-child {
+  padding-bottom: 0;
+}
+
+.trace li::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  background: var(--panel);
+  border: 2px solid var(--soft);
+  border-radius: 50%;
+}
+
+.trace li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  bottom: -4px;
+  left: 6px;
+  width: 1px;
+  background: var(--soft);
+}
+
+.trace .done::before {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+.trace .failed::before {
+  background: var(--bad);
+  border-color: var(--bad);
+  border-radius: 2px;
+}
+
+.trace .now::before {
+  border-color: var(--line);
+  border-top-color: var(--accent);
+  animation: turn 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trace .now::before {
+    border-color: var(--accent);
+    animation: none;
+  }
+}
+
+.trace-name {
+  font-weight: 500;
+}
+
+.trace-detail {
+  grid-column: 1 / -1;
+  max-width: 60ch;
   color: var(--soft);
 }
 
-.elapsed code {
-  margin-right: 6px;
-  color: var(--ink);
+.start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 0 16px;
+}
+
+.suggestions {
+  margin-inline: -8px;
+}
+
+.suggestions button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 16px;
+  width: 100%;
+  padding-block: 7px;
+  text-align: start;
+  white-space: normal;
+}
+
+.suggestions small {
+  font-size: 0.93em;
+  font-weight: 400;
+  color: var(--soft);
 }
 
 .sources li {
@@ -822,6 +904,23 @@ summary {
 .candidates .passage {
   padding: 0 0 12px 30px;
   margin-top: 0;
+}
+
+.snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 2px 0 2px 30px;
+  color: var(--soft);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.snippet mark {
+  color: var(--ink);
+}
+
+.candidates details[open] .snippet {
+  display: none;
 }
 
 .more {

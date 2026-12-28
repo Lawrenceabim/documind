@@ -1,11 +1,18 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router";
 import { type Answer, type Exchange, useExchanges } from "../api/answers";
-import { type Passage, useDocuments, useLanguageModel } from "../api/queries";
+import {
+  type Passage,
+  type Topic,
+  useDocuments,
+  useLanguageModel,
+  useTopics,
+} from "../api/queries";
 import type { Place } from "../components/Shell";
 import { Source, SourceHead } from "../components/Source";
-import { Empty, Loading, Problem, Status } from "../components/ui";
-import { markQuote, splitCitations } from "../lib/text";
+import { Trace, TracePlan } from "../components/Trace";
+import { Empty, Marked, Problem, Section, Status } from "../components/ui";
+import { markQuote, markWords, questionAbout, snippetOf, splitCitations } from "../lib/text";
 
 export function AskPage() {
   const { path } = useOutletContext<Place>();
@@ -13,6 +20,17 @@ export function AskPage() {
   const documents = useDocuments(path);
   const model = useLanguageModel();
   const hasNone = documents.data?.pages[0]?.results.length === 0;
+  const topics = useTopics(path).data ?? [];
+  const asked = new Set(exchanges.map((exchange) => exchange.question));
+  const open = topics.filter(({ heading }) => !asked.has(questionAbout(heading)));
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  // Only fills in the question. An answer takes a while, so there is time to change it first.
+  function suggest(question: string) {
+    if (!input.current) return;
+    input.current.value = question;
+    input.current.focus();
+  }
 
   return (
     <section>
@@ -30,6 +48,7 @@ export function AskPage() {
         <label htmlFor="question">Ask a question about these documents</label>
         <div className="field-row">
           <textarea
+            ref={input}
             id="question"
             name="question"
             rows={1}
@@ -55,18 +74,25 @@ export function AskPage() {
         </Empty>
       )}
       {!hasNone && exchanges.length === 0 && (
-        <Empty title="How an answer is made">
-          <ol className="steps">
-            <li>Search picks the 8 passages that match the question best.</li>
-            <li>The language model writes an answer and copies the words that prove it.</li>
-            <li>Code checks that each quote is really in its passage. If one is not, no answer.</li>
-          </ol>
-          <p>Questions and answers are not stored. They are gone when you close the page.</p>
-        </Empty>
+        <div className="start">
+          {open.length > 0 && (
+            <Section title="Start with one of these" note="Taken from headings in your documents.">
+              <Suggestions topics={open} onPick={suggest} />
+            </Section>
+          )}
+          <Section title="How an answer is made" note="Questions and answers are not stored.">
+            <TracePlan />
+          </Section>
+        </div>
       )}
       {exchanges.map((exchange) => (
         <ExchangeView key={exchange.id} exchange={exchange} />
       ))}
+      {exchanges.length > 0 && open.length > 0 && (
+        <Section title="Ask next">
+          <Suggestions topics={open.slice(0, 4)} onPick={suggest} />
+        </Section>
+      )}
     </section>
   );
 }
@@ -85,7 +111,7 @@ function ModelNotReady({ name }: { name: string }) {
 }
 
 function ExchangeView({ exchange }: { exchange: Exchange }) {
-  const { question, askedAt, finishedAt, answer, error, passages } = exchange;
+  const { question, answer, error, passages } = exchange;
   const id = useId();
   const [shown, setShown] = useState<number>();
   const sourceId = (number: number) => `${id}-source-${number}`;
@@ -104,13 +130,8 @@ function ExchangeView({ exchange }: { exchange: Exchange }) {
         <div aria-live="polite">
           {answer && <AnswerText answer={answer} shown={shown} onShow={show} />}
           <Problem error={error} />
-          {!answer && !error && <Loading>{passages ? "Writing" : "Searching"}</Loading>}
         </div>
-        {answer && finishedAt ? (
-          <AnswerFacts answer={answer} seconds={(finishedAt - askedAt) / 1000} />
-        ) : (
-          !error && <Elapsed since={askedAt} />
-        )}
+        <Trace exchange={exchange} />
       </div>
       <div className="exchange-sources">
         {answer && answer.citations.length > 0 && (
@@ -166,87 +187,75 @@ function AnswerText({ answer, shown, onShow }: AnswerTextProps) {
   );
 }
 
-const REASONS = {
-  nothing_found: "Search found nothing, so the model was not asked",
-  not_in_passages: "The model read the passages and found no answer",
-  failed_checks: "A quote was not in its passage, so the answer was thrown away",
-};
-
-function AnswerFacts({ answer, seconds }: { answer: Answer; seconds: number }) {
-  const quotes = answer.citations.length;
-  return (
-    <dl className="answer-facts">
-      <div>
-        <dt>{answer.answered ? "Check" : "Reason"}</dt>
-        <dd>
-          {answer.no_answer_reason ? (
-            REASONS[answer.no_answer_reason]
-          ) : (
-            <Status tone="ok">
-              {quotes === 1 ? "Quote found in its passage" : `All ${quotes} quotes found`}
-            </Status>
-          )}
-        </dd>
-      </div>
-      <div>
-        <dt>Model</dt>
-        <dd>
-          <code>{answer.model}</code>
-        </dd>
-      </div>
-      <div>
-        <dt>Time</dt>
-        <dd>
-          <code>{seconds.toFixed(1)} s</code>
-        </dd>
-      </div>
-    </dl>
-  );
-}
-
-function Elapsed({ since }: { since: number }) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  // Hidden from screen readers, which would otherwise read out every second.
-  return (
-    <p className="elapsed" aria-hidden="true">
-      <code>{Math.max(0, Math.round((now - since) / 1000))} s</code> The model runs on this
-      computer. Most answers take 10 to 60 seconds, and questions take turns.
-    </p>
-  );
-}
+const FIRST = 3;
 
 /** What the model reads. It is there while the answer is being written, and as evidence after. */
 function Candidates({ exchange, passages }: { exchange: Exchange; passages: Passage[] }) {
-  const { answer, error } = exchange;
-  const title = !answer && !error ? "The model is reading these passages" : "Passages from search";
-  const list = (
-    <ol className="candidates">
+  const { answer, error, question } = exchange;
+  // Next to real sources, the rest is only background.
+  if (answer?.answered) {
+    return (
+      <details className="more">
+        <summary>All {passages.length} passages from search</summary>
+        <CandidateList passages={passages} question={question} />
+      </details>
+    );
+  }
+  const rest = passages.length - FIRST;
+  return (
+    <>
+      <h3>{!answer && !error ? "The model is reading these passages" : "Closest passages"}</h3>
+      <CandidateList passages={passages.slice(0, FIRST)} question={question} />
+      {rest > 0 && (
+        <details className="more">
+          <summary>{rest} more</summary>
+          <CandidateList passages={passages.slice(FIRST)} question={question} start={FIRST} />
+        </details>
+      )}
+    </>
+  );
+}
+
+type CandidateListProps = { passages: Passage[]; question: string; start?: number };
+
+function CandidateList({ passages, question, start = 0 }: CandidateListProps) {
+  return (
+    <ol className="candidates" start={start + 1}>
       {passages.map((passage, index) => (
         <li key={passage.chunk_id}>
           <details>
             <summary>
-              <SourceHead passage={passage} badge={<span className="rank">{index + 1}</span>} />
+              <SourceHead
+                passage={passage}
+                badge={<span className="rank">{start + index + 1}</span>}
+              />
+              <span className="snippet">
+                <Marked pieces={snippetOf(passage, question)} />
+              </span>
             </summary>
-            <p className="passage">{passage.text}</p>
+            <p className="passage">
+              <Marked pieces={markWords(passage.text, question)} />
+            </p>
           </details>
         </li>
       ))}
     </ol>
   );
-  // Next to real sources, the rest is only background.
-  return answer?.answered ? (
-    <details className="more">
-      <summary>All {passages.length} passages from search</summary>
-      {list}
-    </details>
-  ) : (
-    <>
-      <h3>{title}</h3>
-      {list}
-    </>
+}
+
+type SuggestionsProps = { topics: Topic[]; onPick: (question: string) => void };
+
+function Suggestions({ topics, onPick }: SuggestionsProps) {
+  return (
+    <ul className="suggestions">
+      {topics.map(({ heading, document_name }) => (
+        <li key={`${document_name} ${heading}`}>
+          <button type="button" className="quiet" onClick={() => onPick(questionAbout(heading))}>
+            <span>{questionAbout(heading)}</span>
+            <small>{document_name}</small>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -326,6 +326,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/topics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List a few headings from the newest documents, as ideas for a first question. */
+        get: operations["v1_organisations_knowledge_bases_topics_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organisations/{org_id}/members/": {
         parameters: {
             query?: never;
@@ -679,6 +696,10 @@ export interface components {
              * @description Only comparable within one search.
              */
             score: number;
+            /** @description Place among the passages with a similar meaning, counted from 1. Null if it is not one of them, or if the search was not `hybrid`. */
+            semantic_rank: number | null;
+            /** @description The same for the passages that share words with the search. */
+            keyword_rank: number | null;
         };
         QuestionRequest: {
             question: string;
@@ -706,6 +727,10 @@ export interface components {
         Session: {
             /** @description Null when nobody is signed in. */
             user: components["schemas"]["User"] | null;
+        };
+        Topic: {
+            heading: string;
+            document_name: string;
         };
         Usage: {
             uploads: components["schemas"]["UsageCount"];
@@ -1368,6 +1393,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+        };
+    };
+    v1_organisations_knowledge_bases_topics_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Topic"][];
                 };
             };
         };

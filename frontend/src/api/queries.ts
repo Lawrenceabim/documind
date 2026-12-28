@@ -12,6 +12,7 @@ export type Organisation = components["schemas"]["Organisation"];
 export type KnowledgeBase = components["schemas"]["KnowledgeBase"];
 export type Document = components["schemas"]["Document"];
 export type Passage = components["schemas"]["Passage"];
+export type Topic = components["schemas"]["Topic"];
 export type DocumentVersion = components["schemas"]["DocumentVersion"];
 export type ApiKey = components["schemas"]["ApiKey"];
 export type NewApiKey = components["schemas"]["NewApiKeyRequest"];
@@ -228,6 +229,19 @@ export async function runSearch(
     }),
   );
   return { results, milliseconds: performance.now() - start };
+}
+
+/** Headings from the documents, to suggest a first question. */
+export function useTopics(path: KbPath) {
+  return useQuery({
+    queryKey: ["topics", path.org_id, path.kb_id],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/topics/", {
+          params: { path },
+        }),
+      ),
+  });
 }
 
 export function useSearchQuality() {

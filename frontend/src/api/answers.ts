@@ -14,6 +14,7 @@ export type Exchange = {
   finishedAt?: number;
   /** What the model gets to read. Search takes milliseconds, so this is there long before the answer. */
   passages?: Passage[];
+  searchMs?: number;
   answer?: Answer;
   error?: string;
 };
@@ -44,7 +45,9 @@ export function useExchanges(path: KbPath) {
     onMutate: (exchange) => {
       change((exchanges) => [exchange, ...exchanges]);
       runSearch(path, { q: exchange.question, mode: "hybrid", limit: PASSAGES })
-        .then(({ results }) => finish(exchange.id, { passages: results }))
+        .then(({ results, milliseconds }) =>
+          finish(exchange.id, { passages: results, searchMs: milliseconds }),
+        )
         .catch(() => {}); // only extra information, and the answer reports its own problems
     },
     onSuccess: (answer, { id }) => finish(id, { answer, finishedAt: Date.now() }),

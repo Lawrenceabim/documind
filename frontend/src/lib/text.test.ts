@@ -1,6 +1,14 @@
 import { describe, expect, test } from "vitest";
 import type { Passage } from "../api/queries";
-import { markQuote, markWords, placeOf, splitCitations } from "./text";
+import {
+  markQuote,
+  markWords,
+  matchOf,
+  placeOf,
+  questionAbout,
+  snippetOf,
+  splitCitations,
+} from "./text";
 
 const marked = (pieces: { text: string; marked: boolean }[]) =>
   pieces.filter((piece) => piece.marked).map((piece) => piece.text);
@@ -50,4 +58,36 @@ test("placeOf names the pages and the section when the file has them", () => {
   expect(at(2, 3, [])).toBe("Pages 2 to 3");
   expect(at(null, null, ["Prices"])).toBe("Prices");
   expect(at(null, null, [])).toBe("");
+});
+
+describe("snippetOf", () => {
+  const passage = (text: string) => ({ text, section_path: ["Hotels"] }) as Passage;
+
+  test("leaves out the heading and marks the words", () => {
+    const pieces = snippetOf(passage("## Hotels\n\nThe limit is 140 euros."), "limit");
+    expect(joined(pieces)).toBe("The limit is 140 euros.");
+    expect(marked(pieces)).toEqual(["limit"]);
+  });
+
+  test("starts close to a match that is far into the passage", () => {
+    const pieces = snippetOf(passage(`${"Something else. ".repeat(30)}The limit is 140.`), "limit");
+    expect(joined(pieces)).toMatch(/^… /);
+    expect(joined(pieces).length).toBeLessThan(100);
+  });
+
+  test("keeps a passage without a match, or with only a heading", () => {
+    expect(joined(snippetOf(passage("Long. ".repeat(50)), "x"))).toHaveLength(299);
+    expect(joined(snippetOf(passage("Hotels"), "x"))).toBe("Hotels");
+  });
+});
+
+test("matchOf names only the searches that found the passage", () => {
+  expect(matchOf({ semantic_rank: 1, keyword_rank: 3 } as Passage)).toBe("meaning #1, words #3");
+  expect(matchOf({ semantic_rank: null, keyword_rank: 2 } as Passage)).toBe("words #2");
+  expect(matchOf({ semantic_rank: null, keyword_rank: null } as Passage)).toBe("");
+});
+
+test("questionAbout keeps a heading that is a question", () => {
+  expect(questionAbout("Can I change my order?")).toBe("Can I change my order?");
+  expect(questionAbout("Hotels")).toBe("What do these documents say about Hotels?");
 });

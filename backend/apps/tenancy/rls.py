@@ -8,6 +8,8 @@ from django.db.migrations import RunSQL
 CURRENT_ORG = "NULLIF(current_setting('app.current_org_id', true), '')::uuid"
 CURRENT_USER = "NULLIF(current_setting('app.current_user_id', true), '')::uuid"
 
+CURRENT_KEY_HASH = "NULLIF(current_setting('app.current_key_hash', true), '')"
+
 
 def enable_rls(table: str, org_column: str = "organisation_id") -> RunSQL:
     """Limit reads and writes on a table to the current organisation.

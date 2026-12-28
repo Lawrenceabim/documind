@@ -8,6 +8,7 @@ import json
 import pathlib
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -83,4 +84,36 @@ assert source["quote"] in source["passage"]["text"], source
 unknown = call_json(kb + "answers/", {"question": "How many days of parental leave do I get?"})
 assert (unknown["answered"], unknown["citations"]) == (False, []), unknown
 print("Asked:", holiday["answer"], "/", source["quote"], "/", unknown["answer"])
+
+# A program with an API key and no cookies.
+keys = f"/api/v1/organisations/{org['id']}/api-keys/"
+key = call_json(keys, {"name": "Smoke test", "access": "read"})
+
+
+def status_with_key(path: str, method: str = "GET") -> int:
+    headers = {"Authorization": f"Bearer {key['key']}"}
+    request = urllib.request.Request(BASE + path, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status
+    except urllib.error.HTTPError as error:
+        return error.code
+
+
+assert status_with_key(kb + "search/?q=goods") == 200
+assert status_with_key(f"{kb}documents/{policy}/", "DELETE") == 403
+assert call_json(keys)["results"][0]["last_used_at"]
+csrf = {c.name: c.value or "" for c in cookies}["csrftoken"]
+revoke = urllib.request.Request(
+    f"{BASE}{keys}{key['id']}/",
+    headers={"X-CSRFToken": csrf, "Referer": BASE},
+    method="DELETE",
+)
+opener.open(revoke, timeout=10).close()
+assert status_with_key(kb + "search/?q=goods") == 401
+
+usage = call_json(f"/api/v1/organisations/{org['id']}/usage/")
+assert usage["uploads"]["used"] == 7, usage
+assert usage["answers"]["used"] == 2, usage
+
 print("Uploaded, indexed and found:", results[0]["text"], "/", hotel["section_path"])

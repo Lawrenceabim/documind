@@ -4,7 +4,7 @@
 
 DocuMind ingests PDF, DOCX, TXT and Markdown documents into knowledge bases, retrieves relevant passages with hybrid (semantic + keyword) search, and answers questions with verifiable, page-level citations. It says so when the documents do not contain the answer.
 
-> Status: **Phase 3b, grounded answers.** Upload a PDF, Word, Markdown or text file, search it by meaning and by keyword, and ask questions about it. Each sentence of an answer comes with an exact quote from the documents, which code checks before anyone sees it. If the documents do not contain the answer, DocuMind says so. The models run locally, so documents stay on your machine. Organisations are isolated from each other in the database. [Search](#search-quality-so-far) and [answers](docs/adr/0010-answers-with-checked-citations.md#how-the-model-was-chosen) are measured on test questions. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
+> Status: **Phase 3b, grounded answers.** Upload a PDF, Word, Markdown or text file, search it by meaning and by keyword, and ask questions about it. Each sentence of an answer comes with an exact quote from the documents, which code checks before anyone sees it. If the documents do not contain the answer, DocuMind says so. The models run locally, so documents stay on your machine. Programs can use the API with [their own keys](docs/api-keys.md), and usage limits stop any one caller from overloading it. Organisations are isolated from each other in the database. [Search](#search-quality-so-far) and [answers](docs/adr/0010-answers-with-checked-citations.md#how-the-model-was-chosen) are measured on test questions. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
 
 ## Why another RAG project?
 

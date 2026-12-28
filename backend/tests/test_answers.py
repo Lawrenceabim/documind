@@ -25,6 +25,7 @@ from rag.chat import OpenAiCompatibleModel
 from rag.retrieval import Passage
 
 from .conftest import REFUNDS, Tenant, add_member, client_for, url
+from .test_api_keys import make_key, with_key
 
 HOLIDAY = "Every employee gets **28 days**\nof paid holiday. It isn\u2019t paid out."
 
@@ -213,6 +214,22 @@ def test_viewers_can_ask_and_strangers_cannot(
     assert post(acme, client=client_for(viewer)).status_code == 200
     assert post(acme, client=globex.client).status_code == 404
     assert post(acme, client=type(acme.client)()).status_code == 403
+
+
+@pytest.mark.django_db
+def test_a_read_key_can_ask_until_the_limit(
+    acme: Tenant, upload: Any, use: Any, settings: Any, request: pytest.FixtureRequest
+) -> None:
+    upload(acme)
+    client = with_key(make_key(acme)[1])
+    model = use(FakeModel((1, "within 30 days", "You have 30 days.")))
+    settings.USAGE_LIMITS = {**settings.USAGE_LIMITS, "answers_per_day": 1}
+    request.getfixturevalue("app_role")
+
+    assert post(acme, client=client).json()["answered"]
+    refused = post(acme, client=client)
+    assert (refused.status_code, len(model.prompts)) == (429, 1)
+    assert "answers for today" in refused.json()["detail"]
 
 
 @pytest.mark.django_db

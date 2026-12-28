@@ -126,6 +126,9 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.NewestFirstPagination",
+    # Proxies in front of the API. Without this, DRF believes any X-Forwarded-For header,
+    # so a caller could invent a new address for each request.
+    "NUM_PROXIES": env_int("TRUSTED_PROXIES", default=0),
 }
 
 SPECTACULAR_SETTINGS = {
@@ -150,6 +153,29 @@ CELERY_RESULT_BACKEND = None
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+
+# --- Usage limits -----------------------------------------------------------
+
+# Counters live in Redis, so every API process shares them. The cache uses the same Redis
+# database as Celery's queue: never call cache.clear(), which would delete queued tasks.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+        "KEY_PREFIX": "documind",
+        "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 1},
+    }
+}
+
+# Enforced in apps/tenancy/limits.py. A limit of 0 switches that use off.
+USAGE_LIMITS = {
+    "requests_per_minute_per_address": env_int("REQUESTS_PER_MINUTE_PER_ADDRESS", default=600),
+    "requests_per_minute": env_int("REQUESTS_PER_MINUTE", default=120),
+    "uploads_per_day": env_int("UPLOADS_PER_DAY", default=200),
+    "answers_per_minute": env_int("ANSWERS_PER_MINUTE", default=10),
+    "answers_per_day": env_int("ANSWERS_PER_DAY", default=200),
+    "new_organisations_per_day": env_int("NEW_ORGANISATIONS_PER_DAY", default=10),
+}
 
 # --- Security hardening outside debug ---------------------------------------
 

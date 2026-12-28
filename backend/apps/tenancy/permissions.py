@@ -10,6 +10,13 @@ if TYPE_CHECKING:
     from .views import OrganisationScopedView
 
 
+class IsOwner(BasePermission):
+    message = "Only owners of this organisation can do this."
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        return cast("OrganisationScopedView", view).membership.role == Role.OWNER
+
+
 class CanEditOrReadOnly(BasePermission):
     """Any member can read. Only owners and editors can write."""
 

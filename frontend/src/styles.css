@@ -1,21 +1,22 @@
 :root {
   color-scheme: dark;
-  --page: light-dark(#f3f5f4, #0f1312);
-  --panel: light-dark(#ffffff, #161b1a);
-  --raised: light-dark(#ebefed, #1f2624);
-  --ink: light-dark(#17211e, #e2e9e6);
-  --soft: light-dark(#56655f, #95a39d);
-  --line: light-dark(#d3dbd7, #2a3330);
+  --page: light-dark(#f3f5f4, #06231c);
+  --panel: light-dark(#ffffff, #0b2f26);
+  --raised: light-dark(#ebefed, #143d32);
+  --ink: light-dark(#17211e, #eaf4ef);
+  --soft: light-dark(#56655f, #9fc0b5);
+  --line: light-dark(#d3dbd7, #21493d);
   --accent: light-dark(#00634f, #5cc9a7);
-  --on-accent: light-dark(#ffffff, #0f1312);
-  --highlight: light-dark(#e0f484, #53641c);
-  --ok: light-dark(#1f7a43, #57c281);
+  --on-accent: light-dark(#ffffff, #06231c);
+  --highlight: light-dark(#e0f484, #dff27f);
+  --on-highlight: #17211e;
+  --ok: light-dark(#1f7a43, #63d391);
   --wait: light-dark(#8a5a00, #e0ad4a);
   --bad: light-dark(#b32d1c, #ff8b78);
   --bit: light-dark(#5f8f82, #dff27f);
-  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --mono: "Red Hat Mono Variable", ui-monospace, Consolas, monospace;
   font:
-    14px / 1.5 "IBM Plex Sans Variable",
+    14px / 1.5 "Schibsted Grotesk Variable",
     system-ui,
     sans-serif;
   background: var(--page);
@@ -85,7 +86,7 @@ pre {
 mark {
   padding: 0.12em 0;
   background: var(--highlight);
-  color: inherit;
+  color: var(--on-highlight);
   box-decoration-break: clone;
 }
 
@@ -506,6 +507,7 @@ td .status + .quiet {
 
 .example-questions button[aria-pressed="true"] {
   background: var(--highlight);
+  color: var(--on-highlight);
 }
 
 /* Both examples are as high, so the page does not jump. */
@@ -1269,10 +1271,6 @@ summary {
   -webkit-line-clamp: 2;
 }
 
-.snippet mark {
-  color: var(--ink);
-}
-
 .candidates details[open] .snippet {
   display: none;
 }
@@ -1363,7 +1361,7 @@ summary {
 
 .drop.over {
   background: var(--highlight);
-  color: var(--ink);
+  color: var(--on-highlight);
 }
 
 .notices li {

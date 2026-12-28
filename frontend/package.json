@@ -11,8 +11,8 @@
     "api-types": "cd ../backend && uv run python manage.py spectacular --settings config.settings_test --file ../frontend/openapi.yml && cd ../frontend && openapi-typescript openapi.yml --output src/api/schema.d.ts"
   },
   "dependencies": {
-    "@fontsource-variable/ibm-plex-sans": "^6.0.1",
-    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource-variable/red-hat-mono": "^6.0.0",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.1",
     "@tanstack/react-query": "^5.109.0",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",

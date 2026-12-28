@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DocuMind retrieval run",
+  "description": "The results of one evaluation. New fields may be added within a format version, so readers should ignore fields they do not know. Explained in docs/evaluation.md.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "documind.retrieval-run"
+    },
+    "format_version": {
+      "const": 1
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "golden_set": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "description": "Of the golden set file."
+        },
+        "question_count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "sha256",
+        "question_count"
+      ]
+    },
+    "corpus": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Of the file."
+          }
+        },
+        "required": [
+          "document",
+          "sha256"
+        ]
+      },
+      "minItems": 1
+    },
+    "depth": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many results were requested per question."
+    },
+    "configs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Unique within the run."
+          },
+          "chunker": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "description": "Its other fields are settings, which differ per chunker."
+          },
+          "retriever": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "enum": [
+                  "hybrid",
+                  "semantic",
+                  "keyword"
+                ]
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "description": "Its other fields are settings, which differ per mode."
+          },
+          "chunk_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "metrics": {
+            "$ref": "#/$defs/metrics"
+          },
+          "metrics_by_kind": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/metrics"
+            }
+          },
+          "median_latency_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question_id": {
+                  "type": "string",
+                  "description": "Refers to the golden set."
+                },
+                "metrics": {
+                  "$ref": "#/$defs/metrics"
+                },
+                "latency_ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "passages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "document": {
+                        "type": "string"
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Place of the chunk in the document, counted from 0. Differs between chunkers."
+                      },
+                      "page_start": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1
+                      },
+                      "page_end": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1
+                      },
+                      "score": {
+                        "type": "number",
+                        "description": "Only comparable within one question and config."
+                      },
+                      "facts": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "description": "Which of the question's facts the passage states, counted from 0. Empty if it is not relevant."
+                      }
+                    },
+                    "required": [
+                      "document",
+                      "position",
+                      "page_start",
+                      "page_end",
+                      "score",
+                      "facts"
+                    ]
+                  },
+                  "description": "Best first."
+                }
+              },
+              "required": [
+                "question_id",
+                "metrics",
+                "latency_ms",
+                "passages"
+              ]
+            }
+          }
+        },
+        "required": [
+          "name",
+          "chunker",
+          "retriever",
+          "chunk_count",
+          "metrics",
+          "metrics_by_kind",
+          "median_latency_ms",
+          "results"
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "format",
+    "format_version",
+    "created_at",
+    "golden_set",
+    "corpus",
+    "depth",
+    "configs"
+  ],
+  "$defs": {
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "precision@5": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recall@5": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recall@10": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "mrr@10": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ndcg@10": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "precision@5",
+        "recall@5",
+        "recall@10",
+        "mrr@10",
+        "ndcg@10"
+      ]
+    }
+  }
+}

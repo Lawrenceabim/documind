@@ -20,6 +20,10 @@ class Passage:
     score: float
 
 
+# How fast points drop with rank in `fuse`. 60 is the value from the original paper.
+RRF_K = 60
+
+
 class Retriever(Protocol):
     def search(
         self, *, org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str, limit: int
@@ -28,7 +32,7 @@ class Retriever(Protocol):
         ...
 
 
-def fuse(rankings: Sequence[Sequence[Passage]], *, limit: int, k: int = 60) -> list[Passage]:
+def fuse(rankings: Sequence[Sequence[Passage]], *, limit: int, k: int = RRF_K) -> list[Passage]:
     """Merge ranked lists with Reciprocal Rank Fusion.
 
     A passage earns 1 / (k + rank) from each list it is in. Only ranks count,

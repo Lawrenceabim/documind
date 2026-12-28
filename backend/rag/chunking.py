@@ -1,8 +1,7 @@
 """Splits text into passages small enough to search and quote."""
 
 import re
-from bisect import bisect_right
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import NamedTuple, Protocol
 
@@ -25,6 +24,7 @@ class Chunk:
     """A passage, and where a reader can find it in the original file."""
 
     text: str
+    start: int  # where the text starts in the parsed document
     section_path: tuple[str, ...]  # headings above it, outermost first
     page_start: int | None  # counted from 1; None when the format has no pages
     page_end: int | None
@@ -33,15 +33,13 @@ class Chunk:
 def chunk_document(document: ParsedDocument, chunker: Chunker) -> list[Chunk]:
     """Split a document so that no chunk crosses into another section."""
 
-    def page(offset: int) -> int | None:
-        return bisect_right(document.page_starts, offset) or None
-
     return [
         Chunk(
             text=document.text[start + span.start : start + span.end],
+            start=start + span.start,
             section_path=path,
-            page_start=page(start + span.start),
-            page_end=page(start + span.end - 1),
+            page_start=document.page_at(start + span.start),
+            page_end=document.page_at(start + span.end - 1),
         )
         for start, end, path in _sections(document)
         for span in chunker.split(document.text[start:end])
@@ -161,3 +159,46 @@ class ParagraphChunker:
         """A short single line that does not end like a sentence."""
         line = paragraph.strip()
         return len(line) < 80 and "\n" not in line and not line.endswith((".", "!", "?"))
+
+
+@dataclass(frozen=True)
+class TokenWindowChunker:
+    """Chunks of a fixed number of tokens, wherever paragraphs and sentences end.
+
+    This is the common baseline to compare `ParagraphChunker` with. Tokens are the word
+    pieces that the embedding model reads, so a chunk fills the model's input without
+    being cut off. Words stay whole, and neighbouring chunks overlap.
+    """
+
+    # Returns how many tokens each word has. It must be the embedding model's count.
+    count_tokens: Callable[[Sequence[str]], list[int]]
+    max_tokens: int = 254  # the model reads 256, and adds one at each end
+    overlap: int = 50
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.overlap < self.max_tokens // 2:
+            raise ValueError("overlap must be at least 0 and less than half of max_tokens")
+
+    def split(self, text: str) -> list[Span]:
+        # Cutting text without spaces every 50 characters keeps each piece far below
+        # max_tokens, because a character is at most one token.
+        words = [Span(*match.span()) for match in re.finditer(r"\S{1,50}", text)]
+        tokens = self.count_tokens([text[word.start : word.end] for word in words])
+        chunks: list[Span] = []
+        first = 0
+        while first < len(words):
+            end, size = first, 0
+            while end < len(words) and size + tokens[end] <= self.max_tokens:
+                size += tokens[end]
+                end += 1
+            end = max(end, first + 1)  # always move on, even if one piece is over the limit
+            chunks.append(Span(words[first].start, words[end - 1].end))
+            if end == len(words):
+                break
+            # Step back over the words that the next chunk repeats.
+            following, repeated = end, 0
+            while following - 1 > first and repeated + tokens[following - 1] <= self.overlap:
+                following -= 1
+                repeated += tokens[following]
+            first = following
+        return chunks

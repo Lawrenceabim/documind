@@ -4,16 +4,27 @@
 
 DocuMind ingests PDF, DOCX, TXT and Markdown documents into knowledge bases, retrieves relevant passages with hybrid (semantic + keyword) search, and answers questions with verifiable, page-level citations. It says so when the documents do not contain the answer.
 
-> Status: **Phase 3a, retrieval core.** Upload a PDF, Word, Markdown or text file to a knowledge base and search it by meaning and by keyword. Results say which page and section they came from. Organisations are isolated from each other in the database. The embedding model runs locally, so documents stay on your machine. Uploading the same file twice changes nothing, and a changed file replaces the old one without a gap in search. A second way of splitting text and retrieval metrics come next. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
+> Status: **Phase 3a, retrieval core.** Upload a PDF, Word, Markdown or text file to a knowledge base and search it by meaning and by keyword. Results say which page and section they came from. Organisations are isolated from each other in the database. The embedding model runs locally, so documents stay on your machine. Uploading the same file twice changes nothing, and a changed file replaces the old one without a gap in search. Search quality is [measured](#search-quality-so-far) on 63 test questions. Choosing the way of splitting text per knowledge base comes next. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
 
 ## Why another RAG project?
 
 "Chat with your PDF" is a solved demo. DocuMind focuses on the parts most RAG apps hand-wave:
 
-- **Retrieval you can measure.** A built-in evaluation harness reports Precision@K, Recall@K, MRR and nDCG for each retrieval configuration, and CI fails on regressions.
+- **Retrieval you can measure.** A built-in evaluation harness reports Precision@K, Recall@K, MRR and nDCG for each retrieval configuration. CI will fail on regressions once that check is added.
 - **Citations you can verify.** Every citation must point to a passage the model was actually given; invalid citations are rejected, not rendered.
 - **Isolation you can prove.** Organisations are isolated by Postgres row-level security underneath the application checks, and a dedicated leak-test suite runs on every pull request.
 - **Honest about prompt injection.** Retrieved text is treated as untrusted data, and the answer path has no tools or side effects, so a successful injection has little to gain.
+
+## Search quality so far
+
+Average nDCG@10 on 63 questions about the GDPR, NIS2 and two NIST publications. 1 is perfect.
+
+| Text split by | Hybrid | Semantic | Keyword |
+| --- | --- | --- | --- |
+| Paragraph (the default) | 0.583 | 0.601 | 0.467 |
+| Fixed window of 254 tokens | 0.630 | 0.665 | 0.501 |
+
+Hybrid search does not beat semantic search yet. It helps when a question names an article or identifier, and hurts when a question uses everyday words. An AI wrote the questions and no person has checked them yet. [Full results, method and limits](docs/evaluation.md).
 
 ## Planned architecture
 
@@ -47,4 +58,4 @@ The reasoning behind each major choice is recorded in [docs/adr](docs/adr/).
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The test documents in `backend/evaluation/corpus` have [their own terms](backend/evaluation/corpus-sources.md).

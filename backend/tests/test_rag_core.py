@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from rag.chunking import Chunker, OverlappingChunker, ParagraphChunker
+from rag.chunking import Chunker, OverlappingChunker, ParagraphChunker, TokenWindowChunker
 from rag.embedding import MiniLmEmbedder
 from rag.retrieval import Passage, fuse
 
@@ -23,7 +23,8 @@ def split(chunker: Chunker, text: str) -> list[str]:
 
 def test_core_does_not_import_django() -> None:
     code = (
-        "import sys, rag.chunking, rag.embedding, rag.parsing.sandbox, rag.retrieval; "
+        "import sys, rag.chunking, rag.embedding, rag.evaluation, rag.parsing.sandbox, "
+        "rag.retrieval; "
         "sys.exit(any(m.split('.')[0] in ('django', 'apps') for m in sys.modules))"
     )
     assert subprocess.run([sys.executable, "-c", code], cwd=BACKEND).returncode == 0  # noqa: S603
@@ -74,6 +75,33 @@ def test_paragraph_chunks_fit_the_limit_and_lose_no_words(separator: str) -> Non
 
     assert all(len(chunk) <= 200 for chunk in chunks)
     assert list(dict.fromkeys(" ".join(chunks).split())) == words
+
+
+def test_token_windows_fill_the_model_input_and_lose_no_words() -> None:
+    embedder = MiniLmEmbedder(BACKEND / "models")
+    words = [f"pseudonymisation{i}," for i in range(500)]
+    chunks = split(TokenWindowChunker(embedder.count_tokens), " ".join(words))
+    sizes = embedder.count_tokens(chunks)
+
+    assert max(sizes) <= 254  # the model adds two and reads 256
+    assert min(sizes[:-1]) > 230
+    assert list(dict.fromkeys(" ".join(chunks).split())) == words
+    assert all(set(a.split()) & set(b.split()) for a, b in pairwise(chunks))
+
+
+def test_token_windows_split_text_without_spaces() -> None:
+    chunker = TokenWindowChunker(lambda words: [len(word) for word in words])
+    chunks = split(chunker, "." * 1000)
+    assert max(map(len, chunks)) <= 254
+    assert sum(map(len, chunks)) >= 1000
+
+
+def test_token_windows_always_end() -> None:
+    chunker = TokenWindowChunker(lambda words: [1000] * len(words))
+    assert split(chunker, "a b c") == ["a", "b", "c"]
+    assert split(chunker, "  ") == []
+    with pytest.raises(ValueError, match="overlap"):
+        TokenWindowChunker(len, max_tokens=100, overlap=50)  # type: ignore[arg-type]
 
 
 def test_embeddings_are_unit_length_and_do_not_depend_on_the_batch() -> None:

@@ -27,8 +27,8 @@ WORKDIR /app
 RUN groupadd --system app && useradd --system --gid app --home /app app
 
 # A new Docker volume copies the ownership of the folder it is mounted on, so this
-# is what lets the unprivileged user write uploads.
-RUN mkdir -p /data/files && chown -R app:app /data
+# is what lets the unprivileged user write uploads and the language model.
+RUN mkdir -p /data/files /models && chown -R app:app /data /models
 ENV FILE_STORAGE_ROOT=/data/files
 
 COPY --from=build /opt/venv /opt/venv

@@ -45,7 +45,7 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class _Index:
+class Index:
     """The documents, split in one way."""
 
     chunks: dict[str, list[Chunk]]  # by document name
@@ -85,7 +85,7 @@ def evaluate(golden_set: GoldenSet, corpus: Path) -> dict[str, Any]:
     configs = []
     for chunker_name, (chunker, settings) in chunkers().items():
         # Before the transaction starts, because this is the slow part.
-        index = _build_index(documents, chunker)
+        index = build_index(documents, chunker)
         logger.info("Split the documents with %s", chunker_name)
         relevant = {
             question_id: _relevant_chunks(index, evidence)
@@ -94,7 +94,7 @@ def evaluate(golden_set: GoldenSet, corpus: Path) -> dict[str, Any]:
         with transaction.atomic():
             org_id, knowledge_base_id = uuid.uuid4(), uuid.uuid4()
             with tenant_context(org_id):
-                _store(index, org_id, knowledge_base_id)
+                store_index(index, org_id, knowledge_base_id)
                 for mode in RETRIEVERS:
                     results = [
                         _ask(question, mode, org_id, knowledge_base_id, relevant[question.id])
@@ -131,16 +131,16 @@ def evaluate(golden_set: GoldenSet, corpus: Path) -> dict[str, Any]:
     }
 
 
-def _build_index(documents: dict[str, ParsedDocument], chunker: Chunker) -> _Index:
+def build_index(documents: dict[str, ParsedDocument], chunker: Chunker) -> Index:
     chunks = {name: chunk_document(document, chunker) for name, document in documents.items()}
     embedder = get_embedder()
-    return _Index(
+    return Index(
         chunks, {name: embedder.embed([c.text for c in cs]) for name, cs in chunks.items()}
     )
 
 
 def _relevant_chunks(
-    index: _Index, facts: Sequence[Sequence[tuple[str, tuple[int, int]]]]
+    index: Index, facts: Sequence[Sequence[tuple[str, tuple[int, int]]]]
 ) -> dict[tuple[str, int], set[int]]:
     """Which facts each relevant chunk states. The key is its document and position."""
     relevant: dict[tuple[str, int], set[int]] = {}
@@ -151,7 +151,7 @@ def _relevant_chunks(
     return relevant
 
 
-def _store(index: _Index, org_id: uuid.UUID, knowledge_base_id: uuid.UUID) -> None:
+def store_index(index: Index, org_id: uuid.UUID, knowledge_base_id: uuid.UUID) -> None:
     organisation = Organisation(id=org_id, name="Evaluation")
     organisation.save(force_insert=True)
     knowledge_base = KnowledgeBase.objects.create(

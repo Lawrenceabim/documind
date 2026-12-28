@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 from django.core.files.uploadedfile import UploadedFile
@@ -12,21 +13,28 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 
+from apps.tenancy.context import tenant_context
 from apps.tenancy.permissions import CanEditOrReadOnly
 from apps.tenancy.views import OrganisationScopedView
+from rag.answering import ModelUnavailable
 
+from .answers import answer_question, find_passages
 from .models import Document, DocumentVersion, KnowledgeBase
 from .retrieval import RETRIEVERS
 from .serializers import (
+    AnswerSerializer,
     ConflictSerializer,
     DocumentSerializer,
     DocumentUploadSerializer,
     DocumentVersionSerializer,
     KnowledgeBaseSerializer,
+    QuestionSerializer,
     SearchQuerySerializer,
     SearchResultsSerializer,
 )
 from .services import DocumentConflict, add_document, delete_document, update_document
+
+logger = logging.getLogger(__name__)
 
 
 class _KnowledgeBaseView(OrganisationScopedView, generics.GenericAPIView[KnowledgeBase]):
@@ -206,3 +214,49 @@ class SearchView(_InKnowledgeBaseView):
             limit=params.validated_data["limit"],
         )
         return Response(SearchResultsSerializer({"results": passages}).data)
+
+
+class LanguageModelUnavailable(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = (
+        "The language model is not ready. It may still be downloading or starting. Search works "
+        "without it."
+    )
+
+
+class AnswerView(OrganisationScopedView):
+    # Asking changes nothing, so viewers may do it too.
+    permission_classes = (IsAuthenticated,)
+    # The model takes many seconds. An open transaction would keep a database
+    # connection busy and hold back clean-up in Postgres for all that time.
+    one_transaction = False
+
+    @extend_schema(
+        tags=["answers"],
+        request=QuestionSerializer,
+        responses={
+            200: AnswerSerializer,
+            503: OpenApiResponse(description="The language model is not running or not ready."),
+        },
+    )
+    def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Answer a question from the documents, with the exact words that support it.
+
+        Takes from a few seconds to a minute on a computer without a graphics card. If the
+        documents do not contain the answer, `answered` is false.
+        """
+        params = QuestionSerializer(data=request.data)
+        params.is_valid(raise_exception=True)
+        question = params.validated_data["question"]
+        organisation = self.membership.organisation
+        with tenant_context(organisation.id):
+            knowledge_base = get_object_or_404(
+                KnowledgeBase.objects.for_org(organisation), pk=self.kwargs["kb_id"]
+            )
+            passages = find_passages(knowledge_base, question)
+        try:
+            answer = answer_question(question, passages)
+        except ModelUnavailable as error:
+            logger.warning("Could not answer a question: %s", error)
+            raise LanguageModelUnavailable from error
+        return Response(AnswerSerializer(answer).data)

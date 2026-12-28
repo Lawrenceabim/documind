@@ -70,6 +70,11 @@ jobs:
           docker compose exec -T -e DJANGO_SUPERUSER_PASSWORD=smoke-test-only api \
             python manage.py createsuperuser --noinput --email smoke@example.com
           python3 .github/scripts/smoke_test.py smoke@example.com smoke-test-only
+      - name: Ask questions, with the real language model
+        run: |
+          docker compose run --rm llm-download
+          docker compose up --wait --wait-timeout 300 llm
+          python3 .github/scripts/smoke_test_answers.py smoke@example.com smoke-test-only
       - name: Measure search quality
         run: docker compose exec -T api python manage.py evaluate_retrieval
       - name: Show logs

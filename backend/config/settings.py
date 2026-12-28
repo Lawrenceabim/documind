@@ -106,6 +106,15 @@ MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_BYTES", default=25 * 1024 * 1024)
 # Filled by `python -m rag.model_download`. The Docker image already contains it.
 EMBEDDING_MODEL_DIR = env_str("EMBEDDING_MODEL_DIR", default=str(BASE_DIR / "models"))
 
+# --- Language model ----------------------------------------------------------
+
+# Any server with the OpenAI-style chat API. Docker Compose runs one locally, so
+# passages stay on the machine (ADR 0010).
+LLM_BASE_URL = env_str("LLM_BASE_URL", default="http://localhost:8080/v1")
+LLM_MODEL = env_str("LLM_MODEL", default="qwen3.5-4b")
+LLM_API_KEY = env_str("LLM_API_KEY", default="")
+LLM_TIMEOUT_SECONDS = env_int("LLM_TIMEOUT_SECONDS", default=180)
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Django REST framework and OpenAPI -------------------------------------

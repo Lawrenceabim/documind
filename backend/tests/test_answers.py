@@ -278,6 +278,11 @@ def server() -> Iterator[Any]:
             self.end_headers()
             self.wfile.write(self.body)
 
+        def do_GET(self) -> None:
+            type(self).seen = (self.path, self.headers["Authorization"])
+            self.send_response(self.status)
+            self.end_headers()
+
         def log_message(self, *args: Any) -> None: ...
 
     http = HTTPServer(("127.0.0.1", 0), Handler)
@@ -307,6 +312,15 @@ def test_model_client_reports_unusable_replies(server: Any, status: int, body: b
     server.status, server.body = status, body
     with pytest.raises(ModelUnavailable):
         OpenAiCompatibleModel(base_url=server.url, name="m").complete(system="", user="", schema={})
+
+
+def test_model_is_ready_when_its_server_says_so(server: Any) -> None:
+    model = OpenAiCompatibleModel(base_url=server.url, name="m", api_key="k")
+    assert model.is_ready()
+    assert server.seen == ("/v1/models", "Bearer k")
+    server.status = 503  # loading
+    assert not model.is_ready()
+    assert not OpenAiCompatibleModel(base_url="http://127.0.0.1:1/v1", name="m").is_ready()
 
 
 def test_model_address_must_be_http() -> None:

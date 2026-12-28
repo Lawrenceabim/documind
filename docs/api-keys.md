@@ -4,7 +4,9 @@ An API key lets a script or another app use DocuMind without a person signing in
 
 ## Create a key
 
-Only owners can do this. Sign in at http://localhost:8000/admin/, open http://localhost:8000/api/docs/ and run `POST /organisations/{org_id}/api-keys/`:
+Only owners can do this. Sign in at http://localhost:3000/, open **API keys and usage**, and choose a name and what the key may do.
+
+With the API it is `POST /organisations/{org_id}/api-keys/`:
 
 ```json
 { "name": "My script", "access": "read" }
@@ -15,7 +17,7 @@ Only owners can do this. Sign in at http://localhost:8000/admin/, open http://lo
 | `access` | `read` can list, search and ask questions. `write` can also create knowledge bases, and upload, update and delete documents. |
 | `knowledge_base` | Optional. The id of the only knowledge base the key may use. |
 
-Copy the `key` from the response. It is shown only once. If you lose it, revoke it and create another.
+Copy the key. It is shown only once. If you lose it, revoke it and create another.
 
 No key can list members or manage keys, whatever its access.
 
@@ -45,7 +47,7 @@ In the docs page, click **Authorize** and paste the key. While it is set, it is 
 
 ## Revoke a key
 
-`DELETE /organisations/{org_id}/api-keys/{key_id}/`. It stops working at once and stays in the list with a `revoked_at` date. `last_used_at` helps to find keys nobody uses.
+Choose **Revoke** next to it on the website, or send `DELETE /organisations/{org_id}/api-keys/{key_id}/`. It stops working at once and stays in the list with a `revoked_at` date. `last_used_at` helps to find keys nobody uses.
 
 ## Limits
 

@@ -1,10 +1,16 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useOutletContext } from "react-router";
 import { ApiError } from "../api/client";
-import { type Document, useDeleteDocument, useDocuments, useUpload } from "../api/queries";
+import {
+  type Document,
+  useDeleteDocument,
+  useDocuments,
+  useUpload,
+  useVersions,
+} from "../api/queries";
 import type { Place } from "../components/Shell";
-import { Empty, Loading, Problem } from "../components/ui";
-import { formatSize, statusOf } from "../lib/text";
+import { Empty, Loading, Problem, Status } from "../components/ui";
+import { formatDate, formatSize, statusOf } from "../lib/text";
 
 // The API checks these again. Checking here saves waiting for a large file to be refused.
 const FILE_TYPES = ".pdf,.docx,.md,.txt";
@@ -100,16 +106,31 @@ export function DocumentsPage() {
         </Empty>
       )}
       {list.length > 0 && (
-        <ul className="documents">
-          {list.map((document) => (
-            <DocumentRow
-              key={document.id}
-              document={document}
-              canEdit={canEdit}
-              onReplace={(file) => send(file, document.id)}
-            />
-          ))}
-        </ul>
+        <div className="table-wrap">
+          <table className="documents">
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th>Status</th>
+                <th>Version</th>
+                <th className="number">Passages</th>
+                <th className="number">Size</th>
+                <th>Added</th>
+                {canEdit && <th aria-label="Actions" />}
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((document) => (
+                <DocumentRow
+                  key={document.id}
+                  document={document}
+                  canEdit={canEdit}
+                  onReplace={(file) => send(file, document.id)}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {documents.hasNextPage && (
         <button type="button" className="quiet" onClick={() => documents.fetchNextPage()}>
@@ -166,74 +187,144 @@ function DocumentRow({ document, canEdit, onReplace }: RowProps) {
   const remove = useDeleteDocument(path);
   const [confirming, setConfirming] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const status = statusOf(document);
-  const details = [
-    formatSize(document.size_bytes),
-    document.chunk_count > 0 &&
-      `${document.chunk_count} ${document.chunk_count === 1 ? "passage" : "passages"}`,
-    document.version > 1 && `version ${document.version}`,
-    `added ${new Date(document.created_at).toLocaleDateString()}`,
-  ];
+  const searchable = document.searchable_version;
   return (
-    <li>
-      <div className="document-name">
-        <strong>{document.name}</strong>
-        <span>{details.filter(Boolean).join(", ")}</span>
-        {document.error && <span className="bad">{document.error}</span>}
-        <Problem error={remove.error} />
-      </div>
-      <span className={`status ${status.tone}`}>{status.label}</span>
-      {canEdit && (
-        <div className="actions">
-          {confirming ? (
-            <>
-              <span>Delete it for everyone?</span>
-              <button
-                type="button"
-                className="danger"
-                disabled={remove.isPending}
-                onClick={() => remove.mutate(document.id)}
-              >
-                Delete
-              </button>
-              <button type="button" className="quiet" onClick={() => setConfirming(false)}>
-                Keep
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="quiet"
-                aria-label={`Replace ${document.name}`}
-                onClick={() => input.current?.click()}
-              >
-                Replace
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                aria-label={`Delete ${document.name}`}
-                onClick={() => setConfirming(true)}
-              >
-                Delete
-              </button>
-            </>
+    <Fragment>
+      <tr>
+        <td>
+          <strong>{document.name}</strong>
+          {document.error && <p className="bad">{document.error}</p>}
+          <Problem error={remove.error} />
+        </td>
+        <td>
+          <Status tone={status.tone}>{status.label}</Status>
+        </td>
+        <td>
+          <button
+            type="button"
+            className="quiet version"
+            aria-expanded={open}
+            aria-label={`Versions of ${document.name}`}
+            onClick={() => setOpen(!open)}
+          >
+            v{document.version}
+          </button>
+          {searchable !== null && searchable !== document.version && (
+            <p>search uses v{searchable}</p>
           )}
-          <input
-            ref={input}
-            type="file"
-            aria-label={`New version of ${document.name}`}
-            accept={FILE_TYPES}
-            hidden
-            onChange={({ target }) => {
-              const file = target.files?.[0];
-              if (file) onReplace(file);
-              target.value = "";
-            }}
-          />
-        </div>
+        </td>
+        <td className="number">{document.chunk_count}</td>
+        <td className="number">{formatSize(document.size_bytes)}</td>
+        <td>{formatDate(document.created_at)}</td>
+        {canEdit && (
+          <td>
+            <div className="actions">
+              {confirming ? (
+                <>
+                  <span>Delete it for everyone?</span>
+                  <button
+                    type="button"
+                    className="danger"
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate(document.id)}
+                  >
+                    Delete
+                  </button>
+                  <button type="button" className="quiet" onClick={() => setConfirming(false)}>
+                    Keep
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="quiet"
+                    aria-label={`Replace ${document.name}`}
+                    onClick={() => input.current?.click()}
+                  >
+                    Replace
+                  </button>
+                  <button
+                    type="button"
+                    className="quiet"
+                    aria-label={`Delete ${document.name}`}
+                    onClick={() => setConfirming(true)}
+                  >
+                    Delete
+                  </button>
+                </>
+              )}
+              <input
+                ref={input}
+                type="file"
+                aria-label={`New version of ${document.name}`}
+                accept={FILE_TYPES}
+                hidden
+                onChange={({ target }) => {
+                  const file = target.files?.[0];
+                  if (file) onReplace(file);
+                  target.value = "";
+                }}
+              />
+            </div>
+          </td>
+        )}
+      </tr>
+      {open && (
+        <tr className="versions">
+          <td colSpan={canEdit ? 7 : 6}>
+            <Versions document={document} />
+          </td>
+        </tr>
       )}
-    </li>
+    </Fragment>
   );
 }
+
+function Versions({ document }: { document: Document }) {
+  const { path } = useOutletContext<Place>();
+  const versions = useVersions(path, document.id, `${document.version} ${document.status}`);
+  if (versions.isPending) return <Loading />;
+  if (versions.isError) return <Problem error={versions.error} />;
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Version</th>
+          <th>File</th>
+          <th>Status</th>
+          <th className="number">Passages</th>
+          <th className="number">Size</th>
+          <th>SHA-256</th>
+          <th>Uploaded</th>
+        </tr>
+      </thead>
+      <tbody>
+        {versions.data.map((version) => (
+          <tr key={version.number}>
+            <td>
+              <code>v{version.number}</code>
+            </td>
+            <td>{version.name}</td>
+            <td>{VERSION_STATUS[version.status]}</td>
+            <td className="number">{version.chunk_count}</td>
+            <td className="number">{formatSize(version.size_bytes)}</td>
+            <td>
+              <code title={version.sha256}>{version.sha256.slice(0, 12)}</code>
+            </td>
+            <td>{new Date(version.created_at).toLocaleString()}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const VERSION_STATUS = {
+  pending: "Indexing",
+  ready: "Used by search",
+  failed: "Failed",
+  replaced: "Replaced",
+};

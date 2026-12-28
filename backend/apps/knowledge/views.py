@@ -12,15 +12,17 @@ from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
+from rest_framework.views import APIView
 
 from apps.tenancy.context import tenant_context
-from apps.tenancy.limits import AnswersPerDay, AnswersPerMinute, UploadsPerDay
+from apps.tenancy.limits import AnswersPerDay, AnswersPerMinute, PerCaller, UploadsPerDay
 from apps.tenancy.permissions import CanEditOrReadOnly
 from apps.tenancy.views import OrganisationScopedView
 from rag.answering import ModelUnavailable
 
-from .answers import answer_question, find_passages
+from .answers import answer_question, find_passages, get_chat_model
 from .models import Document, DocumentVersion, KnowledgeBase
+from .quality import search_quality
 from .retrieval import RETRIEVERS
 from .serializers import (
     AnswerSerializer,
@@ -29,7 +31,9 @@ from .serializers import (
     DocumentUploadSerializer,
     DocumentVersionSerializer,
     KnowledgeBaseSerializer,
+    LanguageModelSerializer,
     QuestionSerializer,
+    SearchQualitySerializer,
     SearchQuerySerializer,
     SearchResultsSerializer,
 )
@@ -271,3 +275,27 @@ class AnswerView(OrganisationScopedView):
             logger.warning("Could not answer a question: %s", error)
             raise LanguageModelUnavailable from error
         return Response(AnswerSerializer(answer).data)
+
+
+class LanguageModelView(APIView):
+    throttle_classes = (PerCaller,)
+
+    @extend_schema(tags=["answers"], responses=LanguageModelSerializer)
+    def get(self, request: Request) -> Response:
+        """Say which language model writes the answers, and whether it is ready."""
+        model = get_chat_model()
+        return Response(
+            LanguageModelSerializer({"name": model.name, "ready": model.is_ready()}).data
+        )
+
+
+class SearchQualityView(APIView):
+    throttle_classes = (PerCaller,)
+
+    @extend_schema(tags=["search"], responses=SearchQualitySerializer)
+    def get(self, request: Request) -> Response:
+        """Show how well each way of searching did on the published test questions.
+
+        The questions are about public documents. No organisation's data is part of this.
+        """
+        return Response(SearchQualitySerializer(search_quality()).data)

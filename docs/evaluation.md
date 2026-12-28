@@ -14,6 +14,8 @@ It takes about a minute or two and prints the tables below. It works in a tempor
 
 ## Results, 26 December 2026
 
+The website shows these too, with every question, under **Search quality**. It reads `evaluation/baseline.json`.
+
 nDCG@10 is the main score. 1 is perfect.
 
 | Chunker / search | Chunks | Precision@5 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 |

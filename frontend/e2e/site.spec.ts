@@ -46,7 +46,7 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
 
   const chooser = page.getByLabel("Documents to upload");
   await chooser.setInputFiles([`${SAMPLES}/travel-policy.pdf`, `${SAMPLES}/company-handbook.txt`]);
-  const documents = page.locator(".documents > li");
+  const documents = page.locator(".documents > tbody > tr");
   await expect(documents).toHaveCount(2);
   await expect(documents.getByText("Ready", { exact: true })).toHaveCount(2, { timeout: 30_000 });
 
@@ -57,9 +57,13 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
     buffer: Buffer.from("Everyone gets 30 days of paid holiday each year."),
   });
   await page.getByRole("button", { name: "Replace it" }).click();
-  await expect(documents.filter({ hasText: "version 2" })).toContainText("Ready");
+  await expect(documents.filter({ hasText: "v2" })).toContainText("Ready");
+  await page.getByRole("button", { name: "Versions of company-handbook.txt" }).click();
+  const versions = page.locator(".versions tbody tr");
+  await expect(versions).toHaveText([/^v2.*Used by search/, /^v1.*Replaced/]);
+  await page.getByRole("button", { name: "Versions of company-handbook.txt" }).click();
 
-  await page.getByRole("link", { name: "Search" }).click();
+  await page.getByRole("link", { name: "Search", exact: true }).click();
   await page
     .getByLabel("Find passages in these documents")
     .fill("How many days of holiday do I get?");
@@ -81,6 +85,53 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
   await page.goBack();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test("create an API key, use it, and revoke it", async ({ page, playwright, baseURL }) => {
+  await page.goto("/");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  const orgId = new URL(page.url()).pathname.split("/")[1];
+  await page.getByRole("link", { name: "API keys and usage" }).click();
+  const name = `Script ${Date.now()}`;
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Create key" }).click();
+  const key = await page.getByLabel("New API key").inputValue();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("body")).not.toContainText(key);
+
+  // A separate client, so that the key is what lets it in, not the browser's sign-in.
+  const script = await playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: { Authorization: `Bearer ${key}` },
+  });
+  const list = `/api/v1/organisations/${orgId}/knowledge-bases/`;
+  expect((await script.get(list)).status()).toBe(200);
+  await page.getByRole("button", { name: `Revoke ${name}` }).click();
+  await page.getByRole("button", { name: "Revoke for good" }).click();
+  await expect(page.getByRole("row", { name })).toContainText("Revoked");
+  expect((await script.get(list)).ok()).toBe(false);
+  await script.dispose();
+});
+
+test("show the search quality scores", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  await page.getByRole("link", { name: "Search quality" }).click();
+  await expect(page.locator(".scores tbody tr").filter({ hasText: "in use" })).toHaveCount(1);
+  await page.getByRole("button", { name: "What is EU-CyCLONe?" }).click();
+  await expect(page.locator(".versions")).toContainText("Found in");
+});
+
+test("say so while the AI model is not ready", async ({ page }) => {
+  await page.route("**/language-model/", (route) =>
+    route.fulfill({ json: { name: "test", ready: false } }),
+  );
+  await page.goto("/");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  await expect(page.locator(".model")).toContainText("Not ready");
 });
 
 test("show an answer with its source, and never as HTML", async ({ page }) => {

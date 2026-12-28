@@ -71,6 +71,17 @@ def test_each_statement_gets_a_citation_with_the_words_of_the_document() -> None
     assert (first.passage.text, second.passage.text) == (HOLIDAY, REFUNDS)
 
 
+def test_the_quote_decides_which_passage_is_cited() -> None:
+    [citation] = ask(FakeModel((1, "gets 28 days", "28.")), REFUNDS, HOLIDAY).citations
+    assert citation.passage.text == HOLIDAY
+
+
+def test_a_repeated_statement_is_shown_once() -> None:
+    model = FakeModel((1, "gets 28 days", "You get 28."), (2, "gets 28 days", "You get 28."))
+    answer = ask(model, HOLIDAY, HOLIDAY)
+    assert (answer.text, len(answer.citations)) == ("You get 28. [1]", 1)
+
+
 def test_typographic_apostrophes_do_not_matter() -> None:
     assert ask(FakeModel((1, "It isn't paid out", "It is not.")), HOLIDAY).citations
 
@@ -80,7 +91,7 @@ def test_typographic_apostrophes_do_not_matter() -> None:
     [
         (1, "gets 30 days", "You get 30 days."),  # not in the passage
         (1, "28 days of holiday", "You get 28 days."),  # left out a word
-        (2, "gets 28 days", "You get 28 days."),  # in another passage
+        (1, "Every employee ... of paid holiday", "You get 28 days."),
         (3, "gets 28 days", "You get 28 days."),  # no such passage
         (0, "gets 28 days", "You get 28 days."),
         (-1, "gets 28 days", "You get 28 days."),
@@ -91,7 +102,7 @@ def test_typographic_apostrophes_do_not_matter() -> None:
     ],
 )
 def test_one_bad_citation_rejects_the_whole_answer(statement: tuple[int, str, str]) -> None:
-    good = (1, "gets 28 days", "You get 28 days.")
+    good = (1, "paid holiday", "Holiday is paid.")
     answer = ask(FakeModel(good, statement), HOLIDAY, REFUNDS)
     assert answer == Answer("", [], NoAnswerReason.FAILED_CHECKS)
 

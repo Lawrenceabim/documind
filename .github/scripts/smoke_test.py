@@ -1,4 +1,4 @@
-"""Upload a file to a running stack and search it, like a person using the docs page.
+"""Upload files to a running stack, search them and ask questions, like a person would.
 
 Usage: python smoke_test.py EMAIL PASSWORD. Needs only the standard library.
 """
@@ -20,7 +20,7 @@ def call(path: str, body: bytes | None = None, content_type: str = "application/
     headers = {"Content-Type": content_type, "Referer": BASE}
     headers |= {"X-CSRFToken": c.value or "" for c in cookies if c.name == "csrftoken"}
     request = urllib.request.Request(BASE + path, data=body, headers=headers)
-    with opener.open(request, timeout=10) as response:
+    with opener.open(request, timeout=200) as response:
         return response.read()
 
 
@@ -73,4 +73,14 @@ for name in ("travel-policy.pdf", "barista-guide.docx", "customer-faq.md"):
     upload(name, (samples / name).read_bytes())
 hotel = call_json(kb + "search/?q=" + urllib.parse.quote("hotel limit in Paris"))["results"][0]
 assert (hotel["document_name"], hotel["page_start"]) == ("travel-policy.pdf", 2), hotel
+
+upload("company-handbook.txt", (samples / "company-handbook.txt").read_bytes())
+holiday = call_json(kb + "answers/", {"question": "How many days of holiday do I get?"})
+assert holiday["answered"] and "28" in holiday["answer"], holiday
+[source, *_] = holiday["citations"]
+assert source["passage"]["document_name"] == "company-handbook.txt", source
+assert source["quote"] in source["passage"]["text"], source
+unknown = call_json(kb + "answers/", {"question": "How many days of parental leave do I get?"})
+assert (unknown["answered"], unknown["citations"]) == (False, []), unknown
+print("Asked:", holiday["answer"], "/", source["quote"], "/", unknown["answer"])
 print("Uploaded, indexed and found:", results[0]["text"], "/", hotel["section_path"])

@@ -65,16 +65,15 @@ jobs:
           curl --fail --silent --show-error http://localhost:8000/api/docs/ | grep swagger-ui
           curl --fail --silent --show-error --output /dev/null http://localhost:8000/static/drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-bundle.js
           curl --fail --silent --show-error http://localhost:8000/api/v1/health/ready/
-      - name: Upload a file and search it
+      - name: Start the language model
+        run: |
+          docker compose run --rm llm-download
+          docker compose up --wait --wait-timeout 300 llm
+      - name: Upload files, search them and ask questions
         run: |
           docker compose exec -T -e DJANGO_SUPERUSER_PASSWORD=smoke-test-only api \
             python manage.py createsuperuser --noinput --email smoke@example.com
           python3 .github/scripts/smoke_test.py smoke@example.com smoke-test-only
-      - name: Ask questions, with the real language model
-        run: |
-          docker compose run --rm llm-download
-          docker compose up --wait --wait-timeout 300 llm
-          python3 .github/scripts/smoke_test_answers.py smoke@example.com smoke-test-only
       - name: Measure search quality
         run: docker compose exec -T api python manage.py evaluate_retrieval
       - name: Show logs

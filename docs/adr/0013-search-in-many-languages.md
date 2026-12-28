@@ -56,7 +56,20 @@ With the new model, giving both searches the same weight made hybrid search clea
 | **0.1** | 0.760 | 0.609 | 0.745 |
 | 0 (meaning only) | 0.803 | 0.631 | 0.766 |
 
-Meaning alone scores highest on these questions. Keyword search was kept at a low weight because the test documents are laws and guides. They have few part numbers, names or codes, which a model for meaning handles badly. This is a judgement, not a measured gain. The weight was chosen on the same questions that it is reported on.
+Meaning alone scores highest on these questions. Keyword search was kept at a low weight because the test documents are laws and guides. They have few part numbers, names or codes, which a model for meaning handles badly. This is a judgement, not a measured gain. The weight was chosen on the same questions that it is reported on. This table was made with a similarity cut-off of 0.25, so the final numbers differ a little.
+
+## Answers
+
+The language model is unchanged. Its instructions now say to answer in the language of the question and never to translate a quote. `manage.py evaluate_answers` with the final version:
+
+| Questions / documents | With an answer | Without an answer |
+| --- | --- | --- |
+| German / German GDPR and NIS2 | 10 of 12 right, 2 wrong | 8 of 8 refused |
+| German / English, made-up company | 12 of 12 right | 8 of 8 refused |
+| English / English, made-up company | 19 of 20 right, 1 wrong (before: 20) | 13 of 16 refused (before: 14) |
+| English / English GDPR, NIS2 and NIST | 11 of 12 right, 1 "I don't know" (before: 8) | 10 of 10 refused (before: 10) |
+
+Both wrong German answers quote the document correctly but pick the wrong line: the date from which NIS2 applies instead of the date to adopt it, and the fine for essential entities instead of important ones.
 
 ## Consequences
 

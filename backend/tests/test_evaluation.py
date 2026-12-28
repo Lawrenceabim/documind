@@ -253,7 +253,11 @@ def test_bundled_golden_sets_fit_the_documents(golden_set_name: str, corpus: str
                         find_quote(document, quote)
 
 
-def test_published_baseline_is_a_valid_run_of_the_bundled_golden_set() -> None:
-    run = json.loads((EVALUATION / "baseline.json").read_text(encoding="utf-8"))
+@pytest.mark.parametrize("suffix", ["", "-de", "-de-en"])
+def test_published_baselines_are_valid_runs_of_the_bundled_golden_sets(suffix: str) -> None:
+    run = json.loads((EVALUATION / f"baseline{suffix}.json").read_text(encoding="utf-8"))
     validate(run, "retrieval-run")
-    assert run["golden_set"]["sha256"] == load_golden_set(EVALUATION / "golden-set.json").sha256
+    assert (
+        run["golden_set"]["sha256"]
+        == load_golden_set(EVALUATION / f"golden-set{suffix}.json").sha256
+    )

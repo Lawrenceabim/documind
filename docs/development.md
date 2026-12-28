@@ -62,7 +62,7 @@ The worker does not reload code by itself. After changing a task, or anything it
 docker compose exec api python manage.py evaluate_retrieval
 ```
 
-This does not touch your documents. [evaluation.md](evaluation.md) explains the results. Run it before and after changing how text is parsed, split, embedded or ranked. If a change is kept, save the new run as `backend/evaluation/baseline.json` and update the tables.
+This does not touch your documents. [evaluation.md](evaluation.md) explains the results. Run it before and after changing how text is parsed, split, embedded or ranked. If a change is kept, save the new runs as `backend/evaluation/baseline.json`, `baseline-de.json` and `baseline-de-en.json`, and update the tables.
 
 For German, name the questions and the documents:
 

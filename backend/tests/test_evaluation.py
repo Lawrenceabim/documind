@@ -231,13 +231,21 @@ def test_malformed_golden_set_is_refused(tmp_path: Path, content: str) -> None:
 # --- The files in the repository ----------------------------------------------
 
 
-def test_bundled_golden_set_fits_the_documents() -> None:
+@pytest.mark.parametrize(
+    ("golden_set_name", "corpus"),
+    [
+        ("golden-set.json", "corpus"),
+        ("golden-set-de.json", "corpus-de"),
+        ("golden-set-de-en.json", "corpus"),
+    ],
+)
+def test_bundled_golden_sets_fit_the_documents(golden_set_name: str, corpus: str) -> None:
     """Fails if an edit breaks a quote, or a parser update changes the text."""
-    path = EVALUATION / "golden-set.json"
+    path = EVALUATION / golden_set_name
     validate(json.loads(path.read_text(encoding="utf-8")), "golden-set")
     golden_set = load_golden_set(path)
     for name in golden_set.documents:
-        document = parser_for(name).parse((EVALUATION / "corpus" / name).read_bytes())
+        document = parser_for(name).parse((EVALUATION / corpus / name).read_bytes())
         for question in golden_set.questions:
             for fact in question.facts:
                 for quote in fact:

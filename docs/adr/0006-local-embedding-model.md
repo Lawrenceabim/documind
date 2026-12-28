@@ -1,6 +1,6 @@
 # ADR 0006: Embed text with a small local model
 
-- Status: Accepted
+- Status: Accepted. [ADR 0013](0013-search-in-many-languages.md) replaces the model.
 - Date: 2026-12-26
 
 ## Context

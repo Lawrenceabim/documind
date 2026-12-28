@@ -85,6 +85,15 @@ unknown = call_json(kb + "answers/", {"question": "How many days of parental lea
 assert (unknown["answered"], unknown["citations"]) == (False, []), unknown
 print("Asked:", holiday["answer"], "/", source["quote"], "/", unknown["answer"])
 
+german = "Beschädigte Ware kann innerhalb von 30 Tagen zurückgegeben werden."
+upload("rueckgabe.txt", german.encode())
+question = "Wie lange kann ich kaputte Sachen umtauschen?"
+umtausch = call_json(kb + "search/?q=" + urllib.parse.quote(question))["results"][0]
+assert umtausch["document_name"] == "rueckgabe.txt", umtausch
+antwort = call_json(kb + "answers/", {"question": question})
+assert antwort["answered"] and "30 Tage" in antwort["answer"], antwort
+print("Gefragt:", antwort["answer"])
+
 # A program with an API key and no cookies.
 keys = f"/api/v1/organisations/{org['id']}/api-keys/"
 key = call_json(keys, {"name": "Smoke test", "access": "read"})
@@ -113,7 +122,7 @@ opener.open(revoke, timeout=10).close()
 assert status_with_key(kb + "search/?q=goods") == 401
 
 usage = call_json(f"/api/v1/organisations/{org['id']}/usage/")
-assert usage["uploads"]["used"] == 7, usage
-assert usage["answers"]["used"] == 2, usage
+assert usage["uploads"]["used"] == 8, usage
+assert usage["answers"]["used"] == 3, usage
 
 print("Uploaded, indexed and found:", results[0]["text"], "/", hotel["section_path"])

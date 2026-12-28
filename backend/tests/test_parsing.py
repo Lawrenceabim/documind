@@ -40,6 +40,7 @@ def make_pdf(*pages: str, bookmarks: tuple[tuple[str, int], ...] = (), password:
             NameObject("/Type"): NameObject("/Font"),
             NameObject("/Subtype"): NameObject("/Type1"),
             NameObject("/BaseFont"): NameObject("/Helvetica"),
+            NameObject("/Encoding"): NameObject("/WinAnsiEncoding"),
         }
     )
     for text in pages:
@@ -176,6 +177,13 @@ def test_empty_pages_still_count() -> None:
         ("", 2, 2, "Text."),
         ("", 4, 4, "More."),
     ]
+
+
+def test_words_broken_at_the_end_of_a_pdf_line_are_joined() -> None:
+    # \255 is a soft hyphen in the PDF's own notation.
+    pdf = make_pdf("unterneh\\255\nmerische Freiheit und IT-\nSicherheit")
+    text = parser_for("a.pdf").parse(pdf).text
+    assert text == "unternehmerische Freiheit und IT-\nSicherheit"
 
 
 def test_pdf_with_broken_bookmarks_keeps_its_text() -> None:

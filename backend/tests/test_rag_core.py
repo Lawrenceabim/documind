@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from rag.chunking import Chunker, OverlappingChunker, ParagraphChunker, TokenWindowChunker
-from rag.embedding import MiniLmEmbedder
+from rag.embedding import GemmaEmbedder
 from rag.retrieval import Passage, fuse
 
 BACKEND = Path(__file__).resolve().parent.parent
@@ -107,13 +107,13 @@ def test_paragraph_chunks_fit_the_limit_and_lose_no_words(separator: str) -> Non
 
 
 def test_token_windows_fill_the_model_input_and_lose_no_words() -> None:
-    embedder = MiniLmEmbedder(BACKEND / "models")
+    embedder = GemmaEmbedder(BACKEND / "models")
     words = [f"pseudonymisation{i}," for i in range(500)]
     chunks = split(TokenWindowChunker(embedder.count_tokens), " ".join(words))
     sizes = embedder.count_tokens(chunks)
 
-    assert max(sizes) <= 254  # the model adds two and reads 256
-    assert min(sizes[:-1]) > 230
+    assert max(sizes) <= 254
+    assert min(sizes[:-1]) > 200  # words count a little more alone than in a sentence
     assert list(dict.fromkeys(" ".join(chunks).split())) == words
     assert all(set(a.split()) & set(b.split()) for a, b in pairwise(chunks))
 
@@ -134,14 +134,16 @@ def test_token_windows_always_end() -> None:
 
 
 def test_embeddings_are_unit_length_and_do_not_depend_on_the_batch() -> None:
-    embedder = MiniLmEmbedder(BACKEND / "models")
+    embedder = GemmaEmbedder(BACKEND / "models")
     texts = ["holiday", "a much longer text about something else entirely " * 40]
-    together = embedder.embed(texts)
+    together = embedder.embed_passages(texts)
 
     assert [len(vector) for vector in together] == [embedder.dimensions] * 2
     assert all(math.isclose(math.hypot(*vector), 1, rel_tol=1e-5) for vector in together)
-    assert embedder.embed(texts[:1])[0] == pytest.approx(together[0], abs=1e-5)
-    assert embedder.embed([]) == []
+    # Not exactly equal, because the compressed model rounds differently in each batch.
+    alone = embedder.embed_passages(texts[:1])[0]
+    assert math.sumprod(alone, together[0]) == pytest.approx(1, abs=0.001)
+    assert embedder.embed_passages([]) == []
 
 
 def test_model_runtime_telemetry_is_off_before_it_loads() -> None:
@@ -161,15 +163,15 @@ def test_model_runtime_telemetry_is_off_before_it_loads() -> None:
 
 def test_missing_model_says_how_to_get_it(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match=r"rag\.model_download"):
-        MiniLmEmbedder(tmp_path).embed(["x"])
+        GemmaEmbedder(tmp_path).embed_question("x")
 
 
 def test_fusion_prefers_passages_found_by_both_searches() -> None:
     a, b, c = (
         Passage(uuid.uuid4(), uuid.uuid4(), "a.txt", 0, "", [], None, None, 0.5) for _ in range(3)
     )
-    fused = fuse([[a, b], [c, b]], limit=10)
+    fused = fuse([(1, [a, b]), (1, [c, b])], limit=10)
 
     assert [p.chunk_id for p in fused] == [b.chunk_id, a.chunk_id, c.chunk_id]
     assert fused[0].score == pytest.approx(2 / 62)
-    assert len(fuse([[a, b], [c, b]], limit=1)) == 1
+    assert len(fuse([(1, [a, b]), (1, [c, b])], limit=1)) == 1

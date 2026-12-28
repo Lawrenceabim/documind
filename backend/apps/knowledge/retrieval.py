@@ -11,18 +11,26 @@ from django.db import connection
 from rag.retrieval import Passage, Retriever, fuse
 
 from .embedder import get_embedder
+from .keywords import ANY_LANGUAGE, CONFIGS
 
 # plainto_tsquery normalises the words ("refunds" finds "refund") and joins them with
 # AND. A question rarely has all its words in one passage, so match any of them and
 # let the ranking put passages with more of them first.
+# The words are normalised once per language, and each passage is compared with the version
+# for its own language. So nobody has to say which language a question is in, and one
+# knowledge base can hold documents in several.
 _KEYWORD_SEARCH = """
     WITH q AS (
-        SELECT replace(plainto_tsquery('english', %(query)s)::text, ' & ', ' | ')::tsquery AS query
+        SELECT config,
+               replace(plainto_tsquery(config, %(query)s)::text, ' & ', ' | ')::tsquery AS query
+        FROM unnest(%(configs)s::regconfig[]) AS config
     )
     SELECT c.id, c.document_id, d.name, c.position, c.text,
            c.section_path, c.page_start, c.page_end,
            ts_rank(c.search_vector, q.query) AS score
-    FROM q, knowledge_chunk c JOIN knowledge_document d ON d.id = c.document_id
+    FROM q
+    JOIN knowledge_chunk c ON c.search_config = q.config
+    JOIN knowledge_document d ON d.id = c.document_id
     WHERE c.organisation_id = %(org_id)s
       AND c.knowledge_base_id = %(knowledge_base_id)s
       AND c.search_vector @@ q.query
@@ -34,19 +42,27 @@ _KEYWORD_SEARCH = """
 _SEMANTIC_SEARCH = """
     SELECT c.id, c.document_id, d.name, c.position, c.text,
            c.section_path, c.page_start, c.page_end,
-           1 - (c.embedding <=> %(embedding)s::vector) AS score
+           1 - (c.embedding <=> %(embedding)s::halfvec) AS score
     FROM knowledge_chunk c JOIN knowledge_document d ON d.id = c.document_id
     WHERE c.organisation_id = %(org_id)s
       AND c.knowledge_base_id = %(knowledge_base_id)s
-      AND c.embedding <=> %(embedding)s::vector <= %(max_distance)s
+      AND c.embedding <=> %(embedding)s::halfvec <= %(max_distance)s
     ORDER BY score DESC, c.document_id, c.position
     LIMIT %(limit)s
 """
 
 # Every passage is at some distance from every question, so without a cut-off a
-# search for nonsense would return the whole knowledge base. On a sample handbook,
-# unrelated questions scored up to 0.11 and most related ones 0.2 to 0.5.
-MIN_SIMILARITY = 0.15
+# search for nonsense would return the whole knowledge base. Unrelated questions scored up
+# to 0.27 and most of them below 0.2. The best right passage scored above 0.2 for all 152
+# test questions, sometimes only just, so a higher cut-off would lose answers.
+MIN_SIMILARITY = 0.2
+
+_SEARCH_CONFIGS = sorted({*CONFIGS.values(), ANY_LANGUAGE})
+
+# How much a rank in the keyword list counts, compared with one in the semantic list. Low,
+# because keyword search also matches unimportant words. So it decides between passages that
+# are about equally close in meaning, and finds exact words when nothing is close.
+KEYWORD_WEIGHT = 0.1
 
 # How many passages each search contributes before they are combined.
 CANDIDATES = 50
@@ -68,6 +84,7 @@ class KeywordRetriever:
             _KEYWORD_SEARCH,
             {
                 "query": query,
+                "configs": _SEARCH_CONFIGS,
                 "org_id": org_id,
                 "knowledge_base_id": knowledge_base_id,
                 "limit": limit,
@@ -81,7 +98,7 @@ class SemanticRetriever:
     def search(
         self, *, org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str, limit: int
     ) -> list[Passage]:
-        [embedding] = get_embedder().embed([query])
+        embedding = get_embedder().embed_question(query)
         return _run(
             _SEMANTIC_SEARCH,
             {
@@ -100,7 +117,7 @@ class HybridRetriever:
     def search(
         self, *, org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str, limit: int
     ) -> list[Passage]:
-        [embedding] = get_embedder().embed([query])
+        embedding = get_embedder().embed_question(query)
         # One statement, so both searches see the same moment. As two, a document
         # updated in between would give old passages from one and new from the other.
         sql = f"""
@@ -111,6 +128,7 @@ class HybridRetriever:
         """  # noqa: S608 - built from constants
         params: dict[str, Any] = {
             "query": query,
+            "configs": _SEARCH_CONFIGS,
             "embedding": str(embedding),
             "max_distance": 1 - MIN_SIMILARITY,
             "org_id": org_id,
@@ -122,7 +140,7 @@ class HybridRetriever:
             cursor.execute(sql, params)
             for ranking, *row in cursor.fetchall():
                 rankings[ranking].append(Passage(*row))
-        return fuse([rankings["semantic"], rankings["keyword"]], limit=limit)
+        return fuse([(1, rankings["semantic"]), (KEYWORD_WEIGHT, rankings["keyword"])], limit=limit)
 
 
 RETRIEVERS: dict[str, type[Retriever]] = {

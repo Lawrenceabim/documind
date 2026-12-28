@@ -17,6 +17,11 @@ _LIGATURES = str.maketrans(
     {"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st"}
 )
 
+# A soft hyphen marks where a word was broken at the end of a line. German PDFs are full of
+# them, and "unterneh-" and "merische" find nothing. Other hyphens stay, because they can
+# belong to the word: "risk-based", "IT-Sicherheit".
+_BROKEN_WORD = re.compile(r"\u00ad\s*\n\s*|\u00ad")
+
 
 class PdfParser:
     def parse(self, data: bytes) -> ParsedDocument:
@@ -33,6 +38,7 @@ class PdfParser:
         for number, page in enumerate(reader.pages):
             text = page.extract_text().translate(_LIGATURES)
             text = "\n".join(line.rstrip() for line in text.splitlines()).strip()
+            text = _BROKEN_WORD.sub("", text)
             builder.start_page()
             # A paragraph can run on from the page before.
             _add_page(builder, text, bookmarks[number], "\n\n" if ends_sentence else "\n")

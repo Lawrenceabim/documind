@@ -11,7 +11,7 @@ from apps.tenancy.rls import CURRENT_KEY_HASH, enable_rls
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("knowledge", "0008_remove_document_file_fields"),
+        ("knowledge", "0001_initial"),
         ("tenancy", "0002_row_level_security"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

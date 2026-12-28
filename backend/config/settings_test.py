@@ -9,3 +9,6 @@ os.environ.setdefault("CELERY_TASK_ALWAYS_EAGER", "true")  # run tasks inline, n
 from .settings import *  # noqa: F403
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast tests only
+
+# Counters in memory, so the tests need no Redis.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

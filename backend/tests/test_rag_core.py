@@ -68,6 +68,35 @@ def test_paragraph_chunker_keeps_topics_apart_and_headings_with_their_text() -> 
     ]
 
 
+def test_long_paragraph_is_cut_between_sentences_not_at_line_ends() -> None:
+    # As in a PDF, where every line ends in a line break and there are no blank lines.
+    sentence = "The controller shall keep a record of\nall processing and show it on request."
+    chunks = split(ParagraphChunker(), "\n".join([sentence] * 20))
+    assert len(chunks) > 1
+    assert all(chunk.startswith("The controller") for chunk in chunks)
+    assert all(chunk.endswith("on request.") for chunk in chunks)
+
+
+def test_list_is_cut_between_items() -> None:
+    items = "\n".join(f"({letter})  the right to do\nsomething useful;" for letter in "abcdefgh")
+    chunks = split(OverlappingChunker(max_chars=120, overlap=20), items)
+    assert all(chunk.startswith("(") and chunk.endswith(";") for chunk in chunks)
+
+
+def test_dot_of_an_abbreviation_does_not_end_a_sentence() -> None:
+    text = "This takes approx. five days and " + "goes on and " * 5 + "on. Then it stops there."
+    chunks = split(OverlappingChunker(max_chars=110, overlap=10), text)
+    assert chunks[-1] == "Then it stops there."
+
+
+def test_only_a_sentence_that_had_to_be_cut_is_repeated() -> None:
+    chunker = OverlappingChunker(max_chars=100, overlap=30)
+    text = " ".join(["First sentence, which is long enough to fill it."] * 4)
+    assert " ".join(split(chunker, text)) == text
+    cut = split(chunker, "word " * 60)
+    assert sum(map(len, cut)) > 300
+
+
 @pytest.mark.parametrize("separator", [" ", "\n", "\n\n"])
 def test_paragraph_chunks_fit_the_limit_and_lose_no_words(separator: str) -> None:
     words = [f"word{i}" for i in range(2000)]

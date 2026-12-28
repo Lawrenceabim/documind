@@ -74,12 +74,17 @@ def _trim(text: str, start: int, end: int) -> Span | None:
     return Span(start, end) if start < end else None
 
 
+# The gap after a sentence, or after an item of a list. A small letter after it means that
+# the dot belongs to an abbreviation, as in "approx. five".
+_SENTENCE_GAP = re.compile(r"(?<=[.!?;:])[\"'’”)\]]*\s+(?![a-z\s])")  # noqa: RUF001 - curly quotes
+
+
 @dataclass(frozen=True)
 class OverlappingChunker:
-    """Fixed-size chunks that end at a natural break where there is one.
+    """Chunks of limited size that end at a natural break where there is one.
 
-    Neighbouring chunks overlap, so a sentence cut at a boundary is still whole
-    in one of them. Sizes are in characters.
+    Neighbouring chunks overlap where that repeats whole sentences, or where a sentence
+    had to be cut. Sizes are in characters.
     """
 
     max_chars: int = 1000
@@ -99,7 +104,7 @@ class OverlappingChunker:
                 chunks.append(chunk)
             if end == len(text):
                 break
-            start = self._start_of_word(text, end - self.overlap, end)
+            start = self._start_of_next(text, end)
         return chunks
 
     def _end_of_chunk(self, text: str, start: int) -> int:
@@ -107,20 +112,33 @@ class OverlappingChunker:
         if limit >= len(text):
             return len(text)
         earliest = start + self.max_chars // 2
-        for separator in ("\n\n", "\n", ". ", " "):
+        paragraph = text.rfind("\n\n", earliest, limit)
+        if paragraph != -1:
+            return paragraph + 2
+        if sentences := self._sentence_starts(text, earliest, limit):
+            return sentences[-1]
+        for separator in ("\n", " "):
             position = text.rfind(separator, earliest, limit)
             if position != -1:
-                return position + len(separator)
+                return position + 1
         return limit
 
-    def _start_of_word(self, text: str, start: int, end: int) -> int:
-        """Move forward to a word boundary, unless there is none before `end`."""
-        if start == 0 or text[start - 1].isspace():
-            return start
-        for position in range(start, end):
+    def _start_of_next(self, text: str, end: int) -> int:
+        """Go back to repeat some text, but do not start inside a sentence without need."""
+        earliest = end - self.overlap
+        if sentences := self._sentence_starts(text, earliest, end):
+            return sentences[0]  # `end` itself if no other sentence starts here
+        if earliest == 0 or text[earliest - 1].isspace():
+            return earliest
+        for position in range(earliest, end):
             if text[position].isspace():
                 return position + 1
-        return start
+        return earliest
+
+    def _sentence_starts(self, text: str, start: int, end: int) -> list[int]:
+        # One character more on each side, because the pattern looks around the gap.
+        gaps = _SENTENCE_GAP.finditer(text, max(start - 1, 0), min(end + 1, len(text)))
+        return [gap.end() for gap in gaps if start <= gap.end() <= end]
 
 
 @dataclass(frozen=True)

@@ -24,7 +24,7 @@ _chunker = ParagraphChunker()
 
 # Raise this when parsing, chunking or the embedding model changes. Starting the stack
 # then re-indexes existing documents.
-INDEX_VERSION = 1
+INDEX_VERSION = 2
 
 _Status = DocumentVersion.Status
 

@@ -18,6 +18,7 @@ class Passage:
     page_start: int | None
     page_end: int | None
     score: float
+    context: str = ""  # headings, and what the page's header and footer say
     # Place in the list of each search, counted from 1. Only hybrid search fills these in,
     # and None means that this search did not find the passage.
     semantic_rank: int | None = None

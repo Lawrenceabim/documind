@@ -32,10 +32,17 @@ class ParsedDocument:
     text: str
     headings: tuple[Heading, ...] = ()
     page_starts: tuple[int, ...] = ()  # empty when the format has no fixed pages
+    # What the header and footer of each page say, such as the sender of a letter.
+    page_labels: tuple[str, ...] = ()
 
     def page_at(self, offset: int) -> int | None:
         """The page of a position in the text, counted from 1."""
         return bisect_right(self.page_starts, offset) or None
+
+    def label_at(self, offset: int) -> str:
+        """The page label at a position in the text. Empty if there is none."""
+        page = self.page_at(offset)
+        return self.page_labels[page - 1] if page and self.page_labels else ""
 
 
 class Parser(Protocol):
@@ -50,10 +57,12 @@ class DocumentBuilder:
         self._length = 0
         self._headings: list[Heading] = []
         self._page_starts: list[int] = []
+        self._page_labels: list[str] = []
         self._after_heading = False
 
-    def start_page(self) -> None:
+    def start_page(self, label: str = "") -> None:
         self._page_starts.append(self._length)
+        self._page_labels.append(_clean(label))
 
     def add(self, text: str, *, separator: str = "\n\n") -> None:
         """Add text. The separator goes before it, except at the start or after a heading."""
@@ -77,7 +86,12 @@ class DocumentBuilder:
     def build(self, *, if_empty: str = "The file contains no text.") -> ParsedDocument:
         if not self._parts:
             raise ParseError(if_empty)
-        return ParsedDocument("".join(self._parts), tuple(self._headings), tuple(self._page_starts))
+        return ParsedDocument(
+            "".join(self._parts),
+            tuple(self._headings),
+            tuple(self._page_starts),
+            tuple(self._page_labels),
+        )
 
     def _append(self, text: str, separator: str) -> None:
         if self._parts:

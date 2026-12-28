@@ -101,7 +101,7 @@ def _prompt(question: str, passages: Sequence[Passage]) -> str:
                 {
                     "passage": number,
                     "document": passage.document_name,
-                    "section": " > ".join(passage.section_path),
+                    "context": passage.context,
                     "text": passage.text,
                 }
                 for number, passage in enumerate(passages, start=1)

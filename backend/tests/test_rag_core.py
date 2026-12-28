@@ -83,6 +83,13 @@ def test_list_is_cut_between_items() -> None:
     assert all(chunk.startswith("(") and chunk.endswith(";") for chunk in chunks)
 
 
+def test_label_stays_with_its_value() -> None:
+    lines = [f"Number of item {i}: {i} pieces" for i in range(40)]
+    chunks = split(OverlappingChunker(max_chars=200, overlap=40), "\n".join(lines))
+    assert len(chunks) > 1
+    assert {line for chunk in chunks for line in chunk.split("\n")} == set(lines)
+
+
 def test_dot_of_an_abbreviation_does_not_end_a_sentence() -> None:
     text = "This takes approx. five days and " + "goes on and " * 5 + "on. Then it stops there."
     chunks = split(OverlappingChunker(max_chars=110, overlap=10), text)
@@ -136,14 +143,14 @@ def test_token_windows_always_end() -> None:
 def test_embeddings_are_unit_length_and_do_not_depend_on_the_batch() -> None:
     embedder = GemmaEmbedder(BACKEND / "models")
     texts = ["holiday", "a much longer text about something else entirely " * 40]
-    together = embedder.embed_passages(texts)
+    together = embedder.embed_passages(texts, ["", ""])
 
     assert [len(vector) for vector in together] == [embedder.dimensions] * 2
     assert all(math.isclose(math.hypot(*vector), 1, rel_tol=1e-5) for vector in together)
     # Not exactly equal, because the compressed model rounds differently in each batch.
-    alone = embedder.embed_passages(texts[:1])[0]
+    alone = embedder.embed_passages(texts[:1], [""])[0]
     assert math.sumprod(alone, together[0]) == pytest.approx(1, abs=0.001)
-    assert embedder.embed_passages([]) == []
+    assert embedder.embed_passages([], []) == []
 
 
 def test_model_runtime_telemetry_is_off_before_it_loads() -> None:

@@ -12,7 +12,7 @@ Only owners can do this. Sign in at http://localhost:8000/admin/, open http://lo
 
 | Field | Meaning |
 | --- | --- |
-| `access` | `read` can list and search. `write` can also create knowledge bases, and upload, update and delete documents. |
+| `access` | `read` can list, search and ask questions. `write` can also create knowledge bases, and upload, update and delete documents. |
 | `knowledge_base` | Optional. The id of the only knowledge base the key may use. |
 
 Copy the `key` from the response. It is shown only once. If you lose it, revoke it and create another.
@@ -32,6 +32,10 @@ $base = "http://localhost:8000/api/v1/organisations/$org/knowledge-bases/$kb"
 # Search
 $found = Invoke-RestMethod "$base/search/?q=refund" -Headers @{ Authorization = "Bearer $key" }
 $found.results | Select-Object document_name, text
+
+# Ask
+$body = @{ question = "How do I get a refund?" } | ConvertTo-Json
+Invoke-RestMethod "$base/answers/" -Method Post -Body $body -ContentType "application/json" -Headers @{ Authorization = "Bearer $key" } | ConvertTo-Json -Depth 5
 
 # Upload (needs a write key)
 curl.exe -H "Authorization: Bearer $key" -F "file=@backend/tests/data/travel-policy.pdf" "$base/documents/"
@@ -64,4 +68,4 @@ Over a limit, the API answers `429` with a `detail` message and a `Retry-After` 
 | 403 | The key is valid but may not do this. |
 | 404 | The address is outside what the key can see, or does not exist. |
 | 429 | A limit was reached. |
-| 503 | Redis is down, so uploads and answers are refused until limits can be counted. |
+| 503 | Redis is down, so uploads and answers are refused until limits can be counted. Or, for answers, the language model is not ready. |

@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from typing import Any, ClassVar, cast
 
@@ -45,17 +46,28 @@ class UserScopedView(APIView):
     """Runs the whole request in one transaction, as the signed-in user.
 
     The database then shows only that user's memberships and organisations.
+
+    A view that waits for something slow sets `one_transaction` to False. Signing in and
+    the permission checks then get a short transaction of their own, and the view must
+    use `tenant_context` for its queries.
     """
 
+    one_transaction = True
     throttle_classes: tuple[type[BaseThrottle], ...] = (PerCaller,)
 
     def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
+        if not self.one_transaction:
+            return super().dispatch(request, *args, **kwargs)
         with transaction.atomic():
             response = super().dispatch(request, *args, **kwargs)
             # DRF turns errors into responses, so undo partial writes explicitly.
             if getattr(response, "exception", False):
                 transaction.set_rollback(True)
             return response
+
+    def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:
+        with nullcontext() if self.one_transaction else transaction.atomic():
+            super().initial(request, *args, **kwargs)
 
     def perform_authentication(self, request: Request) -> None:
         self._check_limit(PerAddress(), request)

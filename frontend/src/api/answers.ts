@@ -1,16 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, api, unwrap } from "./client";
-import type { KbPath, Passage } from "./queries";
+import { api, unwrap } from "./client";
+import type { KbPath } from "./queries";
+import type { components } from "./schema";
 
-// Written by hand until the answers endpoint is on main. Then they come from schema.d.ts.
-export type Citation = { number: number; quote: string; passage: Passage };
-export type Answer = {
-  answered: boolean;
-  answer: string;
-  citations: Citation[];
-  no_answer_reason: string | null;
-  model: string;
-};
+export type Answer = components["schemas"]["Answer"];
+export type Citation = components["schemas"]["Citation"];
 
 /** A question asked since the page was loaded. The API does not store them. */
 export type Exchange = {
@@ -52,23 +46,11 @@ export function useExchanges(path: KbPath) {
   };
 }
 
-type AnswerCall = (
-  path: string,
-  init: object,
-) => Promise<{ data?: Answer; error?: unknown; response: Response }>;
-
 async function requestAnswer(path: KbPath, question: string): Promise<Answer> {
-  try {
-    return await unwrap(
-      (api.POST as unknown as AnswerCall)(
-        "/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/answers/",
-        { params: { path }, body: { question } },
-      ),
-    );
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) {
-      throw new ApiError("This version of DocuMind cannot answer questions yet.", 404);
-    }
-    throw error;
-  }
+  return unwrap(
+    api.POST("/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/answers/", {
+      params: { path },
+      body: { question },
+    }),
+  );
 }

@@ -202,6 +202,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/answers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Answer a question from the documents, with the exact words that support it.
+         *
+         *     Takes from a few seconds to a minute on a computer without a graphics card. If the
+         *     documents do not contain the answer, `answered` is false.
+         */
+        post: operations["v1_organisations_knowledge_bases_answers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/documents/": {
         parameters: {
             query?: never;
@@ -331,6 +353,23 @@ export interface components {
          * @enum {string}
          */
         AccessEnum: "read" | "write";
+        Answer: {
+            /** @description False if the documents do not say. */
+            answered: boolean;
+            /** @description Every sentence ends with its citation, such as [1]. */
+            answer: string;
+            citations: components["schemas"]["Citation"][];
+            /**
+             * @description `nothing_found`: search found no passages. `not_in_passages`: the passages it found do not answer the question. `failed_checks`: the model gave an answer whose citations were not valid, so it was thrown away.
+             *
+             *     * `nothing_found` - nothing_found
+             *     * `not_in_passages` - not_in_passages
+             *     * `failed_checks` - failed_checks
+             */
+            no_answer_reason: (components["schemas"]["NoAnswerReasonEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description The language model that wrote the answer. */
+            model: string;
+        };
         ApiKey: {
             /** Format: uuid */
             readonly id: string;
@@ -347,6 +386,13 @@ export interface components {
             readonly last_used_at: string | null;
             /** Format: date-time */
             readonly revoked_at: string | null;
+        };
+        Citation: {
+            /** @description The [number] in the answer that this supports. */
+            number: number;
+            /** @description The exact words in the document, checked by code. */
+            quote: string;
+            passage: components["schemas"]["Passage"];
         };
         Conflict: {
             detail: string;
@@ -464,6 +510,15 @@ export interface components {
              */
             knowledge_base?: string | null;
         };
+        /**
+         * @description * `nothing_found` - nothing_found
+         *     * `not_in_passages` - not_in_passages
+         *     * `failed_checks` - failed_checks
+         * @enum {string}
+         */
+        NoAnswerReasonEnum: "nothing_found" | "not_in_passages" | "failed_checks";
+        /** @enum {unknown} */
+        NullEnum: null;
         /** @description An organisation as the signed-in user sees it, including their own role. */
         Organisation: {
             /** Format: uuid */
@@ -581,6 +636,9 @@ export interface components {
              * @description Only comparable within one search.
              */
             score: number;
+        };
+        QuestionRequest: {
+            question: string;
         };
         /**
          * @description * `owner` - Owner
@@ -942,6 +1000,41 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["KnowledgeBase"];
                 };
+            };
+        };
+    };
+    v1_organisations_knowledge_bases_answers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["QuestionRequest"];
+                "multipart/form-data": components["schemas"]["QuestionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
+                };
+            };
+            /** @description The language model is not running or not ready. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

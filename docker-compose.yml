@@ -6,7 +6,7 @@ x-backend: &backend
   env_file: .env
   # The API and worker connect as a role that row-level security applies to.
   # This also keeps the table owner's password out of these containers.
-  environment:
+  environment: &backend-environment
     POSTGRES_USER: ${APP_DB_USER:-documind_app}
     POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-documind-app}
   depends_on:
@@ -47,6 +47,12 @@ services:
   api:
     <<: *backend
     command: uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload
+    environment:
+      <<: *backend-environment
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://llm:8080/v1}
+      LLM_MODEL: ${LLM_MODEL:-qwen3.5-4b}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    networks: [default, llm]
     ports:
       - "8000:8000"
     healthcheck:
@@ -62,6 +68,38 @@ services:
   worker:
     <<: *backend
     command: celery -A config worker --loglevel=INFO --concurrency=2
+
+  # Runs once and exits: downloads the language model (2.7 GB) if it is not there yet.
+  # Nothing depends on it, so the rest of the stack works during the download.
+  llm-download:
+    build: ./backend
+    command: python -m rag.llm_download ${LLM_MODEL:-qwen3.5-4b} /models
+    volumes:
+      - ./backend:/app
+      - models:/models
+
+  # Writes the answers. It reads passages from documents, so it gets as little as
+  # possible: no internet, no database, no passwords and no way to change files.
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-b13741
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        until [ -e /models/current.gguf ]; do sleep 2; done;
+        exec /app/llama-server --model /models/current.gguf --host 0.0.0.0 --port 8080 --no-ui
+        --ctx-size 8192 --parallel 1 --cache-ram 0 --reasoning off
+    volumes:
+      - models:/models:ro
+    networks: [llm]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
 
   db:
     image: pgvector/pgvector:pg17
@@ -89,6 +127,11 @@ services:
       interval: 5s
       retries: 10
 
+networks:
+  llm:
+    internal: true # no route to the internet
+
 volumes:
   files:
+  models:
   pgdata:

@@ -1,0 +1,324 @@
+{
+  "sets": [
+    {
+      "name": "made-up company",
+      "corpus": "tests/data",
+      "questions": [
+        {
+          "question": "How many days of holiday do I get?",
+          "expect": [
+            "28"
+          ]
+        },
+        {
+          "question": "How much do hotels cost at most in Paris?",
+          "expect": [
+            "190"
+          ]
+        },
+        {
+          "question": "What does a large cappuccino cost?",
+          "expect": [
+            "4.10"
+          ]
+        },
+        {
+          "question": "When do I need a doctor's note?",
+          "expect": [
+            "fourth"
+          ]
+        },
+        {
+          "question": "Can baristas work from home?",
+          "expect": [
+            "cannot|can't|\\bno\\b|not (allowed|able|permitted)"
+          ]
+        },
+        {
+          "question": "Who has to approve buying a 250 euro chair?",
+          "expect": [
+            "manager"
+          ]
+        },
+        {
+          "question": "I lost my laptop, what now?",
+          "expect": [
+            "\\bIT\\b",
+            "(one|1|an) hour"
+          ]
+        },
+        {
+          "question": "How long is my notice period?",
+          "expect": [
+            "four weeks|4 weeks"
+          ]
+        },
+        {
+          "question": "How hot should milk be?",
+          "expect": [
+            "60"
+          ]
+        },
+        {
+          "question": "What happens to leftover pastries?",
+          "expect": [
+            "food bank"
+          ]
+        },
+        {
+          "question": "How many stamps for a free drink, and when do they expire?",
+          "expect": [
+            "\\bten\\b|\\b10\\b",
+            "12 months"
+          ]
+        },
+        {
+          "question": "My coffee bag arrived broken. What do I do?",
+          "expect": [
+            "photo"
+          ]
+        },
+        {
+          "question": "Can I fly business class on a six hour flight?",
+          "expect": [
+            "\\bno\\b|cannot|can't|not (allowed|permitted)|economy"
+          ]
+        },
+        {
+          "question": "How long before a trip do I have to book, and who books it?",
+          "expect": [
+            "ten|10",
+            "travel desk"
+          ]
+        },
+        {
+          "question": "Can I expense wine with dinner?",
+          "expect": [
+            "\\bno\\b|never|cannot|can't|(does|is|are|will) not (pay|paid|cover|reimburse)"
+          ]
+        },
+        {
+          "question": "vacation carry over",
+          "expect": [
+            "\\b(5|five)\\b"
+          ]
+        },
+        {
+          "question": "What is the daily food budget on a trip and the yearly training budget?",
+          "expect": [
+            "45",
+            "600"
+          ]
+        },
+        {
+          "question": "Can my colleague in IT ask for my password?",
+          "expect": [
+            "\\bno\\b|never|cannot|can't|(should|must) not"
+          ]
+        },
+        {
+          "question": "How long does delivery to Germany take?",
+          "expect": [
+            "two to three|2-3|2 to 3"
+          ]
+        },
+        {
+          "question": "What do I do if I lose my passport abroad?",
+          "expect": [
+            "embassy"
+          ]
+        },
+        {
+          "question": "How many days of parental leave do I get?",
+          "expect": null
+        },
+        {
+          "question": "What is the hotel limit in New York for the CEO's family?",
+          "expect": null
+        },
+        {
+          "question": "What is the wifi password?",
+          "expect": null
+        },
+        {
+          "question": "How much does a latte cost?",
+          "expect": null
+        },
+        {
+          "question": "Who founded Sunrise Coffee Company?",
+          "expect": null
+        },
+        {
+          "question": "What is the capital of France?",
+          "expect": null
+        },
+        {
+          "question": "How many employees does the company have?",
+          "expect": null
+        },
+        {
+          "question": "Does the company match pension contributions?",
+          "expect": null
+        },
+        {
+          "question": "What happens if I am late for work three times?",
+          "expect": null
+        },
+        {
+          "question": "Do you sell decaf beans?",
+          "expect": null
+        },
+        {
+          "question": "What is the salary of a new barista?",
+          "expect": null
+        },
+        {
+          "question": "Can I bring my dog to the office?",
+          "expect": null
+        },
+        {
+          "question": "Which bank does the company use?",
+          "expect": null
+        },
+        {
+          "question": "How long is the trial period for new employees?",
+          "expect": null
+        },
+        {
+          "question": "What does a medium espresso cost?",
+          "expect": null
+        },
+        {
+          "question": "Is the office open on Christmas Day?",
+          "expect": null
+        }
+      ]
+    },
+    {
+      "name": "EU and NIST",
+      "corpus": "evaluation/corpus",
+      "questions": [
+        {
+          "question": "How soon must a personal data breach be reported to the supervisory authority?",
+          "expect": [
+            "72"
+          ]
+        },
+        {
+          "question": "From what age can a child consent to information society services?",
+          "expect": [
+            "16"
+          ]
+        },
+        {
+          "question": "By what date must Member States adopt and publish the measures to comply with the NIS2 Directive?",
+          "expect": [
+            "17 October 2024"
+          ]
+        },
+        {
+          "question": "What are the four CSF Tiers?",
+          "expect": [
+            "Partial",
+            "Risk[ -]Informed",
+            "Repeatable",
+            "Adaptive"
+          ]
+        },
+        {
+          "question": "What is subcategory PR.DS-11?",
+          "expect": [
+            "[Bb]ackup"
+          ]
+        },
+        {
+          "question": "Which publication does NIST SP 800-61r3 supersede?",
+          "expect": [
+            "61r2|61 Rev|Computer Security Incident Handling"
+          ]
+        },
+        {
+          "question": "What does DE.AE-08 say about declaring incidents?",
+          "expect": [
+            "criteria"
+          ]
+        },
+        {
+          "question": "Does my medical history get extra protection?",
+          "expect": [
+            "health|special categor|prohibited"
+          ]
+        },
+        {
+          "question": "Do company directors have to take security classes?",
+          "expect": [
+            "training"
+          ]
+        },
+        {
+          "question": "What is the highest fine under the GDPR?",
+          "expect": [
+            "20 ?000 ?000|20 million"
+          ]
+        },
+        {
+          "question": "Can I ask a company to delete everything it has on me?",
+          "expect": [
+            "eras|delet"
+          ]
+        },
+        {
+          "question": "What are the six Functions of the CSF Core?",
+          "expect": [
+            "Govern",
+            "Identify",
+            "Protect",
+            "Detect",
+            "Respond",
+            "Recover"
+          ]
+        },
+        {
+          "question": "How much does ISO 27001 certification cost?",
+          "expect": null
+        },
+        {
+          "question": "What is the fine for a data breach under the California Consumer Privacy Act?",
+          "expect": null
+        },
+        {
+          "question": "Which encryption algorithm does the GDPR require?",
+          "expect": null
+        },
+        {
+          "question": "How many people work at ENISA?",
+          "expect": null
+        },
+        {
+          "question": "Who was the first European Data Protection Supervisor?",
+          "expect": null
+        },
+        {
+          "question": "What password length does the NIS2 Directive require?",
+          "expect": null
+        },
+        {
+          "question": "What fines does NIST impose for not using the CSF?",
+          "expect": null
+        },
+        {
+          "question": "How many cyberattacks were reported in the EU in 2023?",
+          "expect": null
+        },
+        {
+          "question": "What is the phone number of the Irish data protection authority?",
+          "expect": null
+        },
+        {
+          "question": "Which antivirus product does NIST recommend?",
+          "expect": null
+        }
+      ]
+    }
+  ]
+}

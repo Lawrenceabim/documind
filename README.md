@@ -4,14 +4,14 @@
 
 DocuMind ingests PDF, DOCX, TXT and Markdown documents into knowledge bases, retrieves relevant passages with hybrid (semantic + keyword) search, and answers questions with verifiable, page-level citations. It says so when the documents do not contain the answer.
 
-> Status: **Phase 3a, retrieval core.** Upload a PDF, Word, Markdown or text file to a knowledge base and search it by meaning and by keyword. Results say which page and section they came from. Organisations are isolated from each other in the database. The embedding model runs locally, so documents stay on your machine. Uploading the same file twice changes nothing, and a changed file replaces the old one without a gap in search. Programs can use the API with [their own keys](docs/api-keys.md), and usage limits stop any one caller from overloading it. Search quality is [measured](#search-quality-so-far) on 63 test questions. Choosing the way of splitting text per knowledge base comes next. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
+> Status: **Phase 3b, grounded answers.** Upload a PDF, Word, Markdown or text file, search it by meaning and by keyword, and ask questions about it. Each sentence of an answer comes with an exact quote from the documents, which code checks before anyone sees it. If the documents do not contain the answer, DocuMind says so. The models run locally, so documents stay on your machine. Programs can use the API with [their own keys](docs/api-keys.md), and usage limits stop any one caller from overloading it. Organisations are isolated from each other in the database. [Search](#search-quality-so-far) and [answers](docs/adr/0010-answers-with-checked-citations.md#how-the-model-was-chosen) are measured on test questions. See the [roadmap](#roadmap) and [how to run it](docs/development.md).
 
 ## Why another RAG project?
 
 "Chat with your PDF" is a solved demo. DocuMind focuses on the parts most RAG apps hand-wave:
 
 - **Retrieval you can measure.** A built-in evaluation harness reports Precision@K, Recall@K, MRR and nDCG for each retrieval configuration. CI will fail on regressions once that check is added.
-- **Citations you can verify.** Every citation must point to a passage the model was actually given; invalid citations are rejected, not rendered.
+- **Citations you can verify.** The model has to quote the words that support each statement. Code looks the quote up in the passage, and an answer with a quote that is not there is thrown away, not shown.
 - **Isolation you can prove.** Organisations are isolated by Postgres row-level security underneath the application checks, and a dedicated leak-test suite runs on every pull request.
 - **Honest about prompt injection.** Retrieved text is treated as untrusted data, and the answer path has no tools or side effects, so a successful injection has little to gain.
 

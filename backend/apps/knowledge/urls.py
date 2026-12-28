@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    AnswerView,
     DocumentDetailView,
     DocumentListView,
     DocumentVersionListView,
@@ -42,5 +43,10 @@ urlpatterns = [
         "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/search/",
         SearchView.as_view(),
         name="search",
+    ),
+    path(
+        "organisations/<uuid:org_id>/knowledge-bases/<uuid:kb_id>/answers/",
+        AnswerView.as_view(),
+        name="answer",
     ),
 ]

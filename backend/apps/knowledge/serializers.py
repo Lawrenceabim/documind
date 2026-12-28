@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.files.uploadedfile import UploadedFile
 from rest_framework import serializers
 
+from rag.answering import NoAnswerReason
 from rag.parsing import SUPPORTED_EXTENSIONS, content_matches, is_supported
 from rag.retrieval import Passage
 
@@ -130,3 +131,29 @@ class PassageSerializer(serializers.Serializer[Passage]):
 
 class SearchResultsSerializer(serializers.Serializer[Any]):
     results = PassageSerializer(many=True)
+
+
+class QuestionSerializer(serializers.Serializer[Any]):
+    question = serializers.CharField(max_length=1000)
+
+
+class CitationSerializer(serializers.Serializer[Any]):
+    number = serializers.IntegerField(help_text="The [number] in the answer that this supports.")
+    quote = serializers.CharField(help_text="The exact words in the document, checked by code.")
+    passage = PassageSerializer()
+
+
+class AnswerSerializer(serializers.Serializer[Any]):
+    answered = serializers.BooleanField(help_text="False if the documents do not say.")
+    answer = serializers.CharField(help_text="Every sentence ends with its citation, such as [1].")
+    citations = CitationSerializer(many=True)
+    no_answer_reason = serializers.ChoiceField(
+        choices=[reason.value for reason in NoAnswerReason],
+        allow_null=True,
+        help_text=(
+            "`nothing_found`: search found no passages. `not_in_passages`: the passages it found "
+            "do not answer the question. `failed_checks`: the model gave an answer whose "
+            "citations were not valid, so it was thrown away."
+        ),
+    )
+    model = serializers.CharField(help_text="The language model that wrote the answer.")

@@ -12,7 +12,7 @@ cp .env.example .env          # Windows: copy .env.example .env
 docker compose up --build
 ```
 
-The first run downloads the images and the embedding model, and takes a few minutes. It is ready when the log shows `Uvicorn running on http://0.0.0.0:8000`. The `migrate` container exiting with code 0 is expected: it prepares the database once and stops.
+The first run downloads the images and the embedding model, and takes a few minutes. The language model for answers (2.7 GB) downloads in the background after that. The app is ready when the log shows `Uvicorn running on http://0.0.0.0:8000`. The `migrate` container exiting with code 0 is expected: it prepares the database once and stops.
 
 | Service | URL |
 | --- | --- |
@@ -36,12 +36,15 @@ To try the API directly, stay signed in and use "Try it out" in the interactive 
 2. `POST .../knowledge-bases/` with that `org_id`. The `id` in the response is the `kb_id`.
 3. `POST .../documents/` with both ids and a `.pdf`, `.docx`, `.md` or `.txt` file of up to 25 MB. There are small samples in `backend/tests/data/`.
 4. `GET .../search/` with both ids and a question in `q`. It searches by meaning and by keyword. Set `mode` to `semantic` or `keyword` to see one of them alone. Each result has a `section_path`, and for PDF files a `page_start` and `page_end`.
+5. `POST .../answers/` with both ids and `{"question": "How many days of holiday do I get?"}`. Each `[1]` in the answer belongs to the citation with that number, which has the exact quote and its passage. If the documents do not contain the answer, `answered` is false. Expect 10 to 60 seconds.
 
 Uploading the same file again returns the existing document (200 instead of 201). To replace a document with a changed file, use `POST .../documents/{document_id}/versions/`. Search uses the old version until the new one is ready. While `searchable_version` is lower than `version`, the newest upload is still being indexed or has failed ([ADR 0008](adr/0008-duplicates-and-versions.md)).
 
 To call the API from a script instead, create an API key ([guide](api-keys.md)).
 
 Indexing runs in the worker and usually takes about a second. If search finds nothing, check the document's `status` with `GET .../documents/`. A `failed` document says why in `error`.
+
+If `answers/` returns 503, the language model is still downloading or loading. `docker compose logs llm-download llm` shows how far it is. A download that broke off continues when you start the stack again.
 
 If a page does not open, look at `docker compose ps --all` and `docker compose logs migrate api`. If your database is older than the custom user model, migrations stop with `InconsistentMigrationHistory`. Reset it with `docker compose down --volumes`, which deletes your local data.
 
@@ -60,6 +63,27 @@ docker compose exec api python manage.py evaluate_retrieval
 ```
 
 This does not touch your documents. [evaluation.md](evaluation.md) explains the results. Run it before and after changing how text is parsed, split, embedded or ranked. If a change is kept, save the new run as `backend/evaluation/baseline.json` and update the tables.
+
+## Choose the language model
+
+`LLM_MODEL` in `.env` picks the model ([ADR 0010](adr/0010-answers-with-checked-citations.md)). Run `docker compose up --build` after changing it.
+
+| `LLM_MODEL` | Download | Free memory needed | |
+| --- | --- | --- | --- |
+| `qwen3.5-4b` | 2.7 GB | about 4 GB | The default |
+| `qwen3.5-2b` | 1.3 GB | about 2 GB | Faster, but answers more questions it should refuse |
+
+On Windows, Docker Desktop can use half of the computer's memory by default. If the `llm` container stops with exit code 137, it ran out of memory: use the smaller model.
+
+To use another server with the OpenAI-style chat API, set `LLM_BASE_URL`, `LLM_MODEL` and, if it needs one, `LLM_API_KEY`. A hosted service then receives your questions and the passages that search finds. The `llm-download` container will say that it does not know the model, which does no harm.
+
+## Measure answers
+
+```bash
+docker compose exec api python manage.py evaluate_answers
+```
+
+This asks the language model the questions in `backend/evaluation/answer-questions.json` about the sample documents, and prints every answer with its quotes. It does not touch your documents, and takes about 15 minutes. Add `--set "made-up company"` for the short documents only.
 
 ## Run checks without Docker
 
@@ -111,9 +135,9 @@ backend/
   apps/core/       Health checks and shared plumbing
   apps/accounts/   Users, who sign in by email
   apps/tenancy/    Organisations, memberships, roles, API keys, usage limits and row-level security
-  apps/knowledge/  Knowledge bases, documents, indexing and search
+  apps/knowledge/  Knowledge bases, documents, indexing, search and answers
   evaluation/      Test questions, documents and the published baseline
-  rag/             Parsing, chunking, embedding, rank fusion and metrics, without Django
+  rag/             Parsing, chunking, embedding, rank fusion, answering and metrics, without Django
   tests/           pytest suite
 frontend/
   src/api/         Calls to the API, and types generated from its schema
@@ -121,5 +145,5 @@ frontend/
   src/components/  The frame around the pages, and shared parts
   e2e/             Test in a real browser
   nginx.conf       Serves the built site and passes /api/ to the API
-docker-compose.yml   Website, API, worker, one-off migrate step, Postgres + pgvector, Redis
+docker-compose.yml   Website, API, worker, language model, one-off migrate step, Postgres + pgvector, Redis
 ```

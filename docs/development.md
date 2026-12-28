@@ -16,18 +16,21 @@ The first run downloads the images and the embedding model, and takes a few minu
 
 | Service | URL |
 | --- | --- |
+| Website | http://localhost:3000/ |
 | API liveness | http://localhost:8000/api/v1/health/live/ |
 | API readiness (checks Postgres and Redis) | http://localhost:8000/api/v1/health/ready/ |
 | Interactive API docs | http://localhost:8000/api/docs/ |
 | Admin (user accounts) | http://localhost:8000/admin/ |
 
-To try the API, create an account in a second terminal:
+Create an account in a second terminal:
 
 ```bash
 docker compose exec api python manage.py createsuperuser
 ```
 
-Sign in at http://localhost:8000/admin/, then use "Try it out" in the interactive docs:
+Sign in with it at http://localhost:3000/. The site asks for an organisation and a knowledge base first, then you can upload documents, search them and ask questions.
+
+To try the API directly, stay signed in and use "Try it out" in the interactive docs:
 
 1. `POST /organisations/` and copy the `id` from the response. This is the `org_id`.
 2. `POST .../knowledge-bases/` with that `org_id`. The `id` in the response is the `kb_id`.
@@ -71,6 +74,23 @@ uv run pytest
 
 Tests use `config.settings_test`, which supplies a throwaway secret key. The normal settings refuse to start without `DJANGO_SECRET_KEY` unless `DJANGO_DEBUG=true`.
 
+## Work on the website
+
+With the stack running and Node 22 or newer:
+
+```bash
+cd frontend
+npm ci
+npm run dev          # http://localhost:5173, updates as you edit
+npm run check        # lint, format and types
+npm test             # small tests without a browser
+npm run api-types    # after changing the API; needs uv
+```
+
+`npm run dev` uses the API on port 8000. The site on port 3000 is a finished build, so it changes only after `docker compose up --build`.
+
+`npm run test:browser` signs in, uploads and searches in a real browser. It needs `npx playwright install chromium` once, and an account in `SITE_EMAIL` and `SITE_PASSWORD`. It leaves its knowledge bases behind, so use a test account.
+
 ## Adding a tenant-owned table
 
 1. Inherit from `TenantOwnedModel` and use `TenantQuerySet` as the manager.
@@ -92,5 +112,11 @@ backend/
   evaluation/      Test questions, documents and the published baseline
   rag/             Parsing, chunking, embedding, rank fusion and metrics, without Django
   tests/           pytest suite
-docker-compose.yml   API, worker, one-off migrate step, Postgres + pgvector, Redis
+frontend/
+  src/api/         Calls to the API, and types generated from its schema
+  src/pages/       Sign in, documents, search and ask
+  src/components/  The frame around the pages, and shared parts
+  e2e/             Test in a real browser
+  nginx.conf       Serves the built site and passes /api/ to the API
+docker-compose.yml   Website, API, worker, one-off migrate step, Postgres + pgvector, Redis
 ```

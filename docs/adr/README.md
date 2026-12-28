@@ -13,5 +13,6 @@ Each ADR records one significant decision: the context, the options considered, 
 | [0007](0007-parsing-untrusted-files.md) | Parse uploads with memory-safe libraries in a separate, limited process | Accepted |
 | [0008](0008-duplicates-and-versions.md) | Find duplicates by file hash, and update documents through explicit versions | Accepted |
 | [0009](0009-retrieval-evaluation.md) | Judge search by quotes from the documents, inside the real database | Accepted |
+| [0012](0012-website.md) | A React site on the same address as the API, signed in with a session cookie | Accepted |
 
 Template: Context · Options · Decision · Consequences · Revisit when.

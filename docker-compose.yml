@@ -19,6 +19,15 @@ x-backend: &backend
     - files:/data/files # uploads, shared by the API and the worker
 
 services:
+  # The website. It also passes /api/ on to the API, so the browser needs one address.
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3000:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
   # Runs once and exits: applies migrations as the table owner, creates the app
   # role, then queues documents that need indexing again.
   migrate:

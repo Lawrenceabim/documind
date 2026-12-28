@@ -37,17 +37,40 @@ DocuMind should answer a question from the documents, show where each sentence c
 
 ## How the model was chosen
 
-All were asked the same 36 questions about a made-up company, with the same passages and instructions, on 4 CPU cores. "Rejected" means the quote check threw the answer away.
+Five free models were asked the same 36 questions about a made-up company, with the same passages and instructions, on 4 CPU cores. "Rejected" means the quote check threw the answer away.
 
-RESULTS_TABLE
+| Model | 20 with an answer: right | 16 without an answer: refused | Rejected | Median time |
+| --- | --- | --- | --- | --- |
+| **Qwen3.5 4B** | 19 | **15** | 0 | 11 s |
+| Qwen3.5 2B | 19 | 11 | 0 | 7 s |
+| Gemma 4 E2B | 20 | 6 | 0 | 6 s |
+| Granite 4.0 Micro 3B | 16 | 11 | 2 | 11 s |
+| Llama 3.2 3B | 14 | 1 | 10 | 12 s |
 
-Small differences here mean little. Refusing is what separates them: ADD_TEXT
+Small differences here mean little. Refusing is what separates them. Asked for the length of the trial period, which no document mentions, Qwen3.5 2B answered with the notice period and quoted it correctly.
+
+The instructions were written with Qwen3.5 4B, so another model might do better with its own. "Right" was checked with word patterns, which can be fooled: Qwen3.5 2B counts as right on one question that it answered with "it is unclear". Claude, an AI model, wrote the questions, and no person has checked them.
+
+## How well it works
+
+`manage.py evaluate_answers` asks the final version 58 questions:
+
+| Documents | With an answer | Without an answer |
+| --- | --- | --- |
+| Made-up company, 4 short files | 20 of 20 right | 14 of 16 refused |
+| GDPR, NIS2 and two NIST publications | 8 of 12 right, 1 wrong, 3 "I don't know" | 10 of 10 refused |
+
+- **The three answers it should not have given up on** were lost in search. The passage with the answer was not among the 8, or was cut in the wrong place.
+- **The wrong one** gave the date from which NIS2 applies instead of the date by which countries must adopt it.
+- **The two it should have refused:** it gave the price of a large espresso for a medium one, and wrote a sentence to say that a salary is not specified.
+
+The instructions were changed once after a first run on the same questions, in which three good answers were rejected because the model shortened its quotes. Fresh questions may therefore score lower.
 
 ## Consequences
 
-- The quote check proves that the words are in the document. It does not prove that the statement follows from them. RESULT_LIMIT
+- The quote check proves that the words are in the document. It does not prove that the statement follows from them. The espresso price above is an example: the quote is real, the conclusion is not.
 - A document can still lie. If someone uploads one with false facts, the answer repeats them, with that document as the source. An instruction hidden in a document can spoil an answer, but it cannot reach other data or do anything else.
-- An answer takes TIMES on 4 CPU cores. Questions take turns.
+- An answer takes about 10 to 60 seconds on 4 CPU cores. Questions take turns.
 - The model is a 2.7 GB download on first start, and needs about 4 GB of free memory. `LLM_MODEL=qwen3.5-2b` halves both, and answers more questions it should refuse. Upload and search work without either.
 - Answers are not stored, and neither questions nor passages are written to DocuMind's log.
 - An answer can only be as good as search. If the right passage is not among the 8, the honest result is "I don't know".

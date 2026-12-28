@@ -36,11 +36,11 @@ API types are generated from the OpenAPI schema. CI makes them again from the cu
 
 - The site can do nothing that the API does not allow. It hides buttons from viewers for convenience, and the API is what refuses them.
 - A wrong password, an unknown email and a disabled account give the same answer. The answer for an unknown email takes about as long, because Django hashes the password anyway.
-- One account can be tried 10 times a minute through the API. Somebody could use this to lock a person out for as long as they keep trying. The counter is in the memory of one process, so it needs a shared cache when there are more. The Django admin login does not have this limit yet.
+- One account can be tried 10 times a minute through the API. Somebody could use this to lock a person out for as long as they keep trying. It uses the counters from [ADR 0011](0011-api-keys-and-usage-limits.md). The Django admin login does not have this limit yet.
 - There is no sign-up, password reset or invitation page. Accounts are made with `createsuperuser` or in the admin.
 - Questions and answers are kept only until the page is closed.
 - The third planned screen, search quality results, is not built yet.
 
 ## Revisit when
 
-The site is put on the internet, which needs HTTPS, a limit on the admin login and a shared cache.
+The site is put on the internet, which needs HTTPS and a limit on the admin login. nginx must then be the only way in, with `TRUSTED_PROXIES=1`. Until then, the API sees everyone who uses the site as one address.

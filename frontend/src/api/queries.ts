@@ -52,9 +52,9 @@ export function useLogout() {
   });
 }
 
-/** After a 403, find out whether the session has ended. The site then shows the login page. */
+/** After a 401 or 403, find out whether the session has ended. The site then shows the login page. */
 export function checkSessionAfter(error: Error, client: QueryClient) {
-  if (error instanceof ApiError && error.status === 403) {
+  if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
     client.invalidateQueries({ queryKey: SESSION });
   }
 }

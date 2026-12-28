@@ -1,7 +1,6 @@
 from typing import Any
 
 import pytest
-from django.core.cache import cache
 from django.urls import reverse
 from rest_framework.test import APIClient
 
@@ -15,7 +14,6 @@ PASSWORD = "s3cret-passphrase"  # noqa: S105
 
 @pytest.fixture(autouse=True)
 def user(app_role: None) -> User:
-    cache.clear()  # the login limit is counted here
     return User.objects.create_user(EMAIL, PASSWORD)
 
 
@@ -75,5 +73,5 @@ def test_password_guessing_is_slowed_down_per_account(browser: APIClient) -> Non
 
     blocked = sign_in(browser)
     assert blocked.status_code == 429
-    assert int(blocked["Retry-After"]) > 0
+    assert blocked.json()["detail"].startswith("Too many tries. The limit is 10 per minute.")
     assert sign_in(browser, email="other@example.com").status_code == 400

@@ -1,0 +1,67 @@
+# API keys and usage limits
+
+An API key lets a script or another app use DocuMind without a person signing in. [ADR 0011](adr/0011-api-keys-and-usage-limits.md) explains the design.
+
+## Create a key
+
+Only owners can do this. Sign in at http://localhost:8000/admin/, open http://localhost:8000/api/docs/ and run `POST /organisations/{org_id}/api-keys/`:
+
+```json
+{ "name": "My script", "access": "read" }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `access` | `read` can list and search. `write` can also create knowledge bases, and upload, update and delete documents. |
+| `knowledge_base` | Optional. The id of the only knowledge base the key may use. |
+
+Copy the `key` from the response. It is shown only once. If you lose it, revoke it and create another.
+
+No key can list members or manage keys, whatever its access.
+
+## Use it
+
+In PowerShell:
+
+```powershell
+$key = "documind_..."
+$org = "your org_id"
+$kb = "your kb_id"
+$base = "http://localhost:8000/api/v1/organisations/$org/knowledge-bases/$kb"
+
+# Search
+$found = Invoke-RestMethod "$base/search/?q=refund" -Headers @{ Authorization = "Bearer $key" }
+$found.results | Select-Object document_name, text
+
+# Upload (needs a write key)
+curl.exe -H "Authorization: Bearer $key" -F "file=@backend/tests/data/travel-policy.pdf" "$base/documents/"
+```
+
+In the docs page, click **Authorize** and paste the key. While it is set, it is used instead of your sign-in, so remember to log out of it there.
+
+## Revoke a key
+
+`DELETE /organisations/{org_id}/api-keys/{key_id}/`. It stops working at once and stays in the list with a `revoked_at` date. `last_used_at` helps to find keys nobody uses.
+
+## Limits
+
+| Setting in `.env` | Default | Counted per |
+| --- | --- | --- |
+| `REQUESTS_PER_MINUTE` | 120 | API key or person |
+| `REQUESTS_PER_MINUTE_PER_ADDRESS` | 600 | IP address |
+| `UPLOADS_PER_DAY` | 200 | Organisation |
+| `ANSWERS_PER_MINUTE` | 10 | API key or person |
+| `ANSWERS_PER_DAY` | 200 | Organisation |
+| `NEW_ORGANISATIONS_PER_DAY` | 10 | Person |
+
+Days start at midnight UTC. A limit of 0 switches that use off. After editing `.env`, run `docker compose up -d`.
+
+Over a limit, the API answers `429` with a `detail` message and a `Retry-After` header in seconds. `GET /organisations/{org_id}/usage/` shows what an organisation has used today.
+
+| Status | Meaning |
+| --- | --- |
+| 401 | The key is wrong or revoked. |
+| 403 | The key is valid but may not do this. |
+| 404 | The address is outside what the key can see, or does not exist. |
+| 429 | A limit was reached. |
+| 503 | Redis is down, so uploads and answers are refused until limits can be counted. |

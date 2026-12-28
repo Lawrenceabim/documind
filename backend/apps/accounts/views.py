@@ -1,10 +1,12 @@
+from typing import NoReturn
+
 from django.contrib.auth import authenticate, login, logout
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import Throttled, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -12,7 +14,7 @@ from rest_framework.views import APIView
 
 from .models import User
 from .serializers import LoginSerializer, SessionSerializer
-from .throttling import LoginThrottle
+from .throttling import SignInsPerMinute
 
 
 def _session(user: User | None) -> Response:
@@ -33,7 +35,10 @@ class SessionView(APIView):
 @extend_schema(tags=["sign in"])
 class LoginView(APIView):
     permission_classes = (AllowAny,)
-    throttle_classes = (LoginThrottle,)
+    throttle_classes = (SignInsPerMinute,)
+
+    def throttled(self, request: Request, wait: float) -> NoReturn:
+        raise Throttled(wait, SignInsPerMinute().text())
 
     @extend_schema(request=LoginSerializer, responses=SessionSerializer)
     def post(self, request: Request) -> Response:

@@ -39,6 +39,8 @@ To try the API directly, stay signed in and use "Try it out" in the interactive 
 
 Uploading the same file again returns the existing document (200 instead of 201). To replace a document with a changed file, use `POST .../documents/{document_id}/versions/`. Search uses the old version until the new one is ready. While `searchable_version` is lower than `version`, the newest upload is still being indexed or has failed ([ADR 0008](adr/0008-duplicates-and-versions.md)).
 
+To call the API from a script instead, create an API key ([guide](api-keys.md)).
+
 Indexing runs in the worker and usually takes about a second. If search finds nothing, check the document's `status` with `GET .../documents/`. A `failed` document says why in `error`.
 
 If a page does not open, look at `docker compose ps --all` and `docker compose logs migrate api`. If your database is older than the custom user model, migrations stop with `InconsistentMigrationHistory`. Reset it with `docker compose down --volumes`, which deletes your local data.
@@ -95,7 +97,8 @@ npm run api-types    # after changing the API; needs uv
 
 1. Inherit from `TenantOwnedModel` and use `TenantQuerySet` as the manager.
 2. Add `enable_rls("<table>")` from `apps.tenancy.rls` to a migration. The test suite fails without it.
-3. Build the endpoint on `OrganisationScopedView`, and filter with `for_org(...)`.
+3. Build the endpoint on `OrganisationScopedView`, and filter with `for_org(...)`. API keys are refused unless the view sets `allows_api_keys = True`.
+   To limit a costly endpoint, extend its `throttle_classes` ([ADR 0011](adr/0011-api-keys-and-usage-limits.md)).
 4. In a Celery task, wrap the queries in `tenant_context(organisation_id)`.
 
 Migrations run as the table owner, which row-level security does not apply to, so data migrations see every tenant. The API and worker connect as `APP_DB_USER`. If the API is ever connected as the owner, the readiness endpoint reports `unsafe role` and returns 503.
@@ -107,7 +110,7 @@ backend/
   config/          Django project: settings, URLs, ASGI, Celery app
   apps/core/       Health checks and shared plumbing
   apps/accounts/   Users, who sign in by email
-  apps/tenancy/    Organisations, memberships, roles and row-level security
+  apps/tenancy/    Organisations, memberships, roles, API keys, usage limits and row-level security
   apps/knowledge/  Knowledge bases, documents, indexing and search
   evaluation/      Test questions, documents and the published baseline
   rag/             Parsing, chunking, embedding, rank fusion and metrics, without Django

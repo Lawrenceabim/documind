@@ -19,12 +19,6 @@ test("messageFrom has an answer for a page that is not JSON", () => {
   );
 });
 
-test("messageFrom says how long to wait", () => {
-  expect(messageFrom({ detail: "Throttled." }, response(429, { "Retry-After": "42" }))).toContain(
-    "42 seconds",
-  );
-});
-
 test("unwrap throws an ApiError when the API is down or says no", async () => {
   await expect(unwrap(Promise.reject(new TypeError("Failed to fetch")))).rejects.toMatchObject({
     status: 0,

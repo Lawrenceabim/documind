@@ -1,6 +1,6 @@
 """Tells Postgres which user and organisation the current transaction acts for.
 
-Row-level security policies compare rows with two session settings. They are set
+Row-level security policies compare rows with these session settings. They are set
 with SET LOCAL semantics, so they vanish when the transaction ends. A pooled
 connection therefore can never carry one request's tenant into the next.
 """
@@ -13,6 +13,7 @@ from django.db import connection, transaction
 
 ORG_SETTING = "app.current_org_id"
 USER_SETTING = "app.current_user_id"
+KEY_HASH_SETTING = "app.current_key_hash"
 
 
 def _set_local(name: str, value: uuid.UUID | str | None) -> None:
@@ -38,6 +39,11 @@ def set_current_user(user_id: uuid.UUID) -> None:
 def set_current_org(org_id: uuid.UUID) -> None:
     """Grant this transaction access to one organisation. Check membership first."""
     _set_local(ORG_SETTING, org_id)
+
+
+def set_current_key_hash(key_hash: str) -> None:
+    """Let this transaction read the one API key with this hash, before its tenant is known."""
+    _set_local(KEY_HASH_SETTING, key_hash)
 
 
 @contextmanager

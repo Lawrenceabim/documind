@@ -52,12 +52,6 @@ export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
 
 /** The API answers {"detail": "..."} or {"field": ["...", "..."]}. */
 export function messageFrom(body: unknown, response: Response): string {
-  if (response.status === 429) {
-    const seconds = Number(response.headers.get("Retry-After"));
-    return seconds > 0
-      ? `Too many tries. Wait ${seconds} seconds and try again.`
-      : "Too many tries. Wait a minute and try again.";
-  }
   if (typeof body === "object" && body !== null) {
     const messages = Object.values("detail" in body ? { detail: body.detail } : body)
       .flat()

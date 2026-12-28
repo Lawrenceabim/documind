@@ -127,10 +127,25 @@ class PassageSerializer(serializers.Serializer[Passage]):
     )
     page_end = serializers.IntegerField(allow_null=True)
     score = serializers.FloatField(help_text="Only comparable within one search.")
+    semantic_rank = serializers.IntegerField(
+        allow_null=True,
+        help_text=(
+            "Place among the passages with a similar meaning, counted from 1. Null if it is not "
+            "one of them, or if the search was not `hybrid`."
+        ),
+    )
+    keyword_rank = serializers.IntegerField(
+        allow_null=True, help_text="The same for the passages that share words with the search."
+    )
 
 
 class SearchResultsSerializer(serializers.Serializer[Any]):
     results = PassageSerializer(many=True)
+
+
+class TopicSerializer(serializers.Serializer[Any]):
+    heading = serializers.CharField()
+    document_name = serializers.CharField()
 
 
 class QuestionSerializer(serializers.Serializer[Any]):
@@ -157,3 +172,60 @@ class AnswerSerializer(serializers.Serializer[Any]):
         ),
     )
     model = serializers.CharField(help_text="The language model that wrote the answer.")
+
+
+class LanguageModelSerializer(serializers.Serializer[Any]):
+    name = serializers.CharField()
+    ready = serializers.BooleanField(
+        help_text="False while it is downloading or starting, or when it is switched off."
+    )
+
+
+class _DifferenceSerializer(serializers.Serializer[Any]):
+    mean = serializers.FloatField()
+    low = serializers.FloatField()
+    high = serializers.FloatField()
+
+
+class _QualityConfigSerializer(serializers.Serializer[Any]):
+    name = serializers.CharField()
+    chunker = serializers.CharField()
+    mode = serializers.CharField()
+    is_default = serializers.BooleanField()
+    chunk_count = serializers.IntegerField()
+    median_latency_ms = serializers.FloatField()
+    metrics = serializers.DictField(child=serializers.FloatField())
+    ndcg_by_kind = serializers.DictField(child=serializers.FloatField())
+    difference = _DifferenceSerializer(
+        allow_null=True,
+        help_text="nDCG@10 minus that of the default, with a 95% interval. Null for the default.",
+    )
+
+
+class _QualitySourceSerializer(serializers.Serializer[Any]):
+    document = serializers.CharField()
+    page = serializers.IntegerField(allow_null=True)
+
+
+class _QualityQuestionSerializer(serializers.Serializer[Any]):
+    id = serializers.CharField()
+    kind = serializers.CharField()
+    question = serializers.CharField()
+    answer = serializers.CharField()
+    sources = _QualitySourceSerializer(many=True, help_text="One place for each fact.")
+    ndcg = serializers.ListField(
+        child=serializers.FloatField(), help_text="nDCG@10, in the order of `configs`."
+    )
+    first_hit = serializers.ListField(
+        child=serializers.IntegerField(allow_null=True),
+        help_text="Rank of the first useful passage, in the order of `configs`. Null if none.",
+    )
+
+
+class SearchQualitySerializer(serializers.Serializer[Any]):
+    measured_at = serializers.DateTimeField()
+    depth = serializers.IntegerField(help_text="How many results count for each question.")
+    documents = serializers.ListField(child=serializers.CharField())
+    embedding_model = serializers.CharField()
+    configs = _QualityConfigSerializer(many=True)
+    questions = _QualityQuestionSerializer(many=True)

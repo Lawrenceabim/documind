@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "./client";
-import type { KbPath } from "./queries";
+import { type KbPath, type Passage, runSearch } from "./queries";
 import type { components } from "./schema";
 
 export type Answer = components["schemas"]["Answer"];
@@ -11,9 +11,16 @@ export type Exchange = {
   id: number;
   question: string;
   askedAt: number;
+  finishedAt?: number;
+  /** What the model gets to read. Search takes milliseconds, so this is there long before the answer. */
+  passages?: Passage[];
+  searchMs?: number;
   answer?: Answer;
   error?: string;
 };
+
+// The API gives the model the same number of passages from the same search.
+const PASSAGES = 8;
 
 let nextId = 1;
 
@@ -35,9 +42,19 @@ export function useExchanges(path: KbPath) {
 
   const ask = useMutation({
     mutationFn: ({ question }: Exchange) => requestAnswer(path, question),
-    onMutate: (exchange) => change((exchanges) => [exchange, ...exchanges]),
-    onSuccess: (answer, { id }) => finish(id, { answer }),
-    onError: (error, { id }) => finish(id, { error: error.message }),
+    onMutate: (exchange) => {
+      change((exchanges) => [exchange, ...exchanges]);
+      runSearch(path, { q: exchange.question, mode: "hybrid", limit: PASSAGES })
+        .then(({ results, milliseconds }) =>
+          finish(exchange.id, { passages: results, searchMs: milliseconds }),
+        )
+        .catch(() => {}); // only extra information, and the answer reports its own problems
+    },
+    onSuccess: (answer, { id }) => finish(id, { answer, finishedAt: Date.now() }),
+    onError: (error, { id }) => {
+      finish(id, { error: error.message, finishedAt: Date.now() });
+      client.invalidateQueries({ queryKey: ["language-model"] });
+    },
   });
 
   return {

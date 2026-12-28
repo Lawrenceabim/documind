@@ -12,20 +12,24 @@ export function LoginPage() {
   return (
     <div className="login">
       <section className="login-picture" aria-hidden="true">
-        <div className="sheet">
-          <i />
-          <i />
-          <p>
-            In London, Paris and Zurich <mark>the limit is 190 euros</mark>.
+        <figure>
+          <p className="login-question">What is the hotel limit in Zurich?</p>
+          <p className="login-answer">
+            190 euros a night. <span className="cite">1</span>
           </p>
-          <i />
-          <i />
-          <span>Travel policy, page 2</span>
-        </div>
+          <div className="login-source">
+            <span>travel-policy.pdf</span>
+            <span>Page 2, Hotels</span>
+            <p>
+              The company pays up to 140 euros a night for a hotel, breakfast included. In London,
+              Paris and <mark>Zurich the limit is 190 euros.</mark>
+            </p>
+          </div>
+        </figure>
       </section>
       <main>
-        <p className="logo">DocuMind</p>
-        <h1>Answers from your documents, with the source</h1>
+        <h1>Sign in to DocuMind</h1>
+        <p>Every answer points to the exact words that support it.</p>
         <form
           action={(form) =>
             login.mutate({

@@ -66,12 +66,52 @@ export function formatSize(bytes: number): string {
 export function statusOf(document: Document): { label: string; tone: "ok" | "wait" | "bad" } {
   if (document.status === "failed") {
     return {
-      label: document.searchable_version ? "Update failed, old version kept" : "Failed",
+      label: document.searchable_version ? "Update failed" : "Failed",
       tone: "bad",
     };
   }
   if (document.status === "pending") {
-    return { label: document.searchable_version ? "Updating" : "Getting ready", tone: "wait" };
+    return { label: document.searchable_version ? "Updating" : "Indexing", tone: "wait" };
   }
   return { label: "Ready", tone: "ok" };
+}
+
+/** The page and nearest heading, for lists where the whole path is too long. */
+export function shortPlaceOf(passage: Passage): string {
+  return placeOf({ ...passage, section_path: passage.section_path.slice(-1) });
+}
+
+/** How hybrid search found a passage, such as "meaning #1, words #3". Empty for other searches. */
+export function matchOf({ semantic_rank: meaning, keyword_rank: words }: Passage): string {
+  return [meaning && `meaning #${meaning}`, words && `words #${words}`].filter(Boolean).join(", ");
+}
+
+const LEAD = 60;
+
+/** The part of a passage that says why it was found: no headings, and close to the first match. */
+export function snippetOf(passage: Passage, query: string): Piece[] {
+  const lines = passage.text.split("\n").map((line) => line.trim());
+  // In Markdown files a heading still has its # signs.
+  const isHeading = (line = "") =>
+    line === "" || passage.section_path.includes(line.replace(/^#+\s*/, ""));
+  while (lines.length > 1 && isHeading(lines[0])) lines.shift();
+  const text = lines.join(" ");
+  const first = markWords(text, query)[0];
+  const before = first && !first.marked && first.text.length < text.length ? first.text : "";
+  if (before.length <= 2 * LEAD) return markWords(text, query);
+  const start = text.indexOf(" ", before.length - LEAD) + 1;
+  return markWords(`… ${text.slice(start)}`, query);
+}
+
+/** A question about a heading. Some headings already are one. */
+export function questionAbout(heading: string): string {
+  return heading.endsWith("?") ? heading : `What do these documents say about ${heading}?`;
+}
+
+export function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }

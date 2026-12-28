@@ -12,6 +12,11 @@ export type Organisation = components["schemas"]["Organisation"];
 export type KnowledgeBase = components["schemas"]["KnowledgeBase"];
 export type Document = components["schemas"]["Document"];
 export type Passage = components["schemas"]["Passage"];
+export type Topic = components["schemas"]["Topic"];
+export type DocumentVersion = components["schemas"]["DocumentVersion"];
+export type ApiKey = components["schemas"]["ApiKey"];
+export type NewApiKey = components["schemas"]["NewApiKeyRequest"];
+export type SearchQuality = components["schemas"]["SearchQuality"];
 export type SearchMode = "hybrid" | "semantic" | "keyword";
 
 /** Where a knowledge base lives. Every tenant endpoint needs both ids. */
@@ -188,17 +193,112 @@ export function useDeleteDocument(path: KbPath) {
   });
 }
 
+/** Every upload of one document, newest first. `latest` makes a new upload load the list again. */
+export function useVersions(path: KbPath, document_id: string, latest: string) {
+  return useQuery({
+    queryKey: ["versions", document_id, latest],
+    queryFn: () =>
+      allPages((cursor) =>
+        unwrap(
+          api.GET(`${DOCUMENTS}{document_id}/versions/`, {
+            params: { path: { ...path, document_id }, query: { cursor } },
+          }),
+        ),
+      ),
+  });
+}
+
 // --- Search -------------------------------------------------------------------
 
 export function useSearch(path: KbPath, q: string, mode: SearchMode) {
   return useQuery({
     queryKey: ["search", path.org_id, path.kb_id, q, mode],
+    queryFn: () => runSearch(path, { q, mode }),
+    enabled: q !== "",
+  });
+}
+
+export async function runSearch(
+  path: KbPath,
+  query: { q: string; mode: SearchMode; limit?: number },
+): Promise<{ results: Passage[]; milliseconds: number }> {
+  const start = performance.now();
+  const { results } = await unwrap(
+    api.GET("/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/search/", {
+      params: { path, query },
+    }),
+  );
+  return { results, milliseconds: performance.now() - start };
+}
+
+/** Headings from the documents, to suggest a first question. */
+export function useTopics(path: KbPath) {
+  return useQuery({
+    queryKey: ["topics", path.org_id, path.kb_id],
     queryFn: () =>
       unwrap(
-        api.GET("/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/search/", {
-          params: { path, query: { q, mode } },
+        api.GET("/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/topics/", {
+          params: { path },
         }),
       ),
-    enabled: q !== "",
+  });
+}
+
+export function useSearchQuality() {
+  return useQuery({
+    queryKey: ["search-quality"],
+    queryFn: () => unwrap(api.GET("/api/v1/search-quality/")),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function useLanguageModel() {
+  return useQuery({
+    queryKey: ["language-model"],
+    queryFn: () => unwrap(api.GET("/api/v1/language-model/")),
+    // Often while it starts, rarely once it runs.
+    refetchInterval: ({ state }) => (state.data?.ready ? 60_000 : 5_000),
+  });
+}
+
+// --- API keys and usage -------------------------------------------------------
+
+const API_KEYS = "/api/v1/organisations/{org_id}/api-keys/";
+
+export function useUsage(org_id: string) {
+  return useQuery({
+    queryKey: ["usage", org_id],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/organisations/{org_id}/usage/", { params: { path: { org_id } } })),
+    staleTime: 0,
+  });
+}
+
+export function useApiKeys(org_id: string) {
+  return useQuery({
+    queryKey: ["api-keys", org_id],
+    queryFn: () =>
+      allPages((cursor) =>
+        unwrap(api.GET(API_KEYS, { params: { path: { org_id }, query: { cursor } } })),
+      ),
+  });
+}
+
+export function useCreateApiKey(org_id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: NewApiKey) =>
+      unwrap(api.POST(API_KEYS, { params: { path: { org_id } }, body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["api-keys", org_id] }),
+    gcTime: 0, // do not keep the secret in memory
+  });
+}
+
+export function useRevokeApiKey(org_id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (key_id: string) =>
+      unwrap(api.DELETE(`${API_KEYS}{key_id}/`, { params: { path: { org_id, key_id } } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["api-keys", org_id] }),
   });
 }

@@ -7,7 +7,7 @@ from typing import Any
 from django.conf import settings
 
 import rag.answering
-from rag.answering import ChatModel, NoAnswerReason
+from rag.answering import NoAnswerReason
 from rag.chat import OpenAiCompatibleModel
 from rag.retrieval import Passage
 
@@ -29,7 +29,7 @@ _MESSAGES = {
 
 
 @lru_cache(maxsize=1)
-def get_chat_model() -> ChatModel:
+def get_chat_model() -> OpenAiCompatibleModel:
     return OpenAiCompatibleModel(
         base_url=settings.LLM_BASE_URL,
         name=settings.LLM_MODEL,

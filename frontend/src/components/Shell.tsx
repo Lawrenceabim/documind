@@ -1,24 +1,26 @@
 import { useState } from "react";
-import { Navigate, NavLink, Outlet, useNavigate, useParams } from "react-router";
+import { Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
 import {
   type KnowledgeBase,
   type Organisation,
   useCreateKnowledgeBase,
   useCreateOrganisation,
   useKnowledgeBases,
+  useLanguageModel,
   useLogout,
   useOrganisations,
   useSession,
 } from "../api/queries";
 import { NameForm } from "./NameForm";
-import { Empty, Loading, Problem } from "./ui";
+import { Empty, Loading, Problem, Status } from "./ui";
 
 const LAST_PLACE = "documind.last-place";
 
-/** What the pages inside a knowledge base get from the frame around them. */
+/** What the pages get from the frame around them. */
+export type OrganisationPlace = { organisation: Organisation };
 export type Place = { path: { org_id: string; kb_id: string }; canEdit: boolean };
 
-/** The frame of the site. It chooses the organisation and knowledge base from the address. */
+/** The frame of the site. It chooses the organisation from the address. */
 export function Shell() {
   const session = useSession();
   const organisations = useOrganisations();
@@ -35,20 +37,48 @@ export function Shell() {
     <div className="shell">
       <aside>
         <NavLink to="/" className="logo">
+          <img src="/icon.svg" alt="" width="28" height="28" />
           DocuMind
         </NavLink>
         <OrganisationPicker organisations={organisations.data} current={organisation} />
-        {organisation && <KnowledgeBaseList organisation={organisation} />}
+        {organisation && (
+          <>
+            <KnowledgeBaseList organisation={organisation} />
+            <nav aria-label="Organisation">
+              <h2>System</h2>
+              <ul>
+                <li>
+                  <NavLink to={`/${organisation.id}/quality`}>Search quality</NavLink>
+                </li>
+                <li>
+                  <NavLink to={`/${organisation.id}/api`}>API keys and usage</NavLink>
+                </li>
+              </ul>
+            </nav>
+            <ModelStatus />
+          </>
+        )}
         <Account email={session.data?.user?.email ?? ""} />
       </aside>
       <main>
         {organisation ? (
-          <CurrentKnowledgeBase organisation={organisation} />
+          <Outlet key={organisation.id} context={{ organisation } satisfies OrganisationPlace} />
         ) : (
           <NotHere what="organisation" />
         )}
       </main>
     </div>
+  );
+}
+
+function ModelStatus() {
+  const { data } = useLanguageModel();
+  if (!data) return null;
+  return (
+    <p className="model">
+      <code>{data.name}</code>
+      <Status tone={data.ready ? "ok" : "wait"}>{data.ready ? "Ready" : "Not ready"}</Status>
+    </p>
   );
 }
 
@@ -186,7 +216,9 @@ function Account({ email }: { email: string }) {
   );
 }
 
-function CurrentKnowledgeBase({ organisation }: { organisation: Organisation }) {
+/** The frame of one knowledge base, or the way to a first one. */
+export function KnowledgeBaseFrame() {
+  const { organisation } = useOutletContext<OrganisationPlace>();
   const { kbId } = useParams();
   const knowledgeBases = useKnowledgeBases(organisation.id);
 
@@ -220,7 +252,10 @@ function CurrentKnowledgeBase({ organisation }: { organisation: Organisation }) 
   return (
     <>
       <header className="kb-head">
-        <h1>{current.name}</h1>
+        <h1>
+          <span>{organisation.name} / </span>
+          {current.name}
+        </h1>
         <nav aria-label="Pages" className="tabs">
           <NavLink to={`${base}/ask`}>Ask</NavLink>
           <NavLink to={`${base}/search`}>Search</NavLink>

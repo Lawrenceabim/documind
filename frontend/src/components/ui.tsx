@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { Piece } from "../lib/text";
 
+export type Tone = "ok" | "wait" | "bad" | "off";
+
 export function Marked({ pieces }: { pieces: Piece[] }) {
   return pieces.map(
     (piece, index) =>
@@ -9,6 +11,10 @@ export function Marked({ pieces }: { pieces: Piece[] }) {
       piece.marked ? <mark key={index}>{piece.text}</mark> : <span key={index}>{piece.text}</span>,
     // biome-ignore-end lint/suspicious/noArrayIndexKey: see above
   );
+}
+
+export function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return <span className={`status ${tone}`}>{children}</span>;
 }
 
 export function Problem({ error }: { error: Error | string | null | undefined }) {
@@ -35,5 +41,18 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
       <h2>{title}</h2>
       {children}
     </div>
+  );
+}
+
+/** A heading for a page or a part of one, with room for facts or buttons beside it. */
+export function Section(props: { title: string; note?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="panel">
+      <header className="panel-head">
+        <h2>{props.title}</h2>
+        {props.note && <p>{props.note}</p>}
+      </header>
+      {props.children}
+    </section>
   );
 }

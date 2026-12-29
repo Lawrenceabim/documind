@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/auth/demo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sign in to the public demo, which needs no password and can only read. */
+        post: operations["v1_auth_demo_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login/": {
         parameters: {
             query?: never;
@@ -791,6 +808,8 @@ export interface components {
         Session: {
             /** @description Null when nobody is signed in. */
             user: components["schemas"]["User"] | null;
+            /** @description Whether visitors can look around without an account. */
+            demo_available: boolean;
         };
         Topic: {
             heading: string;
@@ -814,6 +833,8 @@ export interface components {
              * Format: email
              */
             readonly email: string;
+            /** @description Everyone who tries the demo shares this account. It can only read. */
+            readonly is_demo: boolean;
         };
         _Difference: {
             /** Format: double */
@@ -865,6 +886,25 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    v1_auth_demo_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
     v1_auth_login_create: {
         parameters: {
             query?: never;

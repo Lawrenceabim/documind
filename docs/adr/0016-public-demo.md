@@ -32,7 +32,7 @@ A hosted model that is at its limit answers with status 429. DocuMind then says 
 ## Consequences
 
 - Visitors cannot see each other's questions, because DocuMind does not store any.
-- What visitors type can reach a hosted model. The website has to say so next to the question box before the demo goes online.
+- What visitors type can reach a hosted model. The website says so at the top of every page of the demo.
 - One visitor with many addresses can use up the day's answers. Search still works then.
 - Uploading can only be shown in pictures or in a video.
 

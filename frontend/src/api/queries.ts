@@ -17,6 +17,7 @@ export type DocumentVersion = components["schemas"]["DocumentVersion"];
 export type ApiKey = components["schemas"]["ApiKey"];
 export type NewApiKey = components["schemas"]["NewApiKeyRequest"];
 export type SearchQuality = components["schemas"]["SearchQuality"];
+export type Session = components["schemas"]["Session"];
 export type SearchMode = "hybrid" | "semantic" | "keyword";
 
 /** Where a knowledge base lives. Every tenant endpoint needs both ids. */
@@ -44,12 +45,21 @@ export function useLogin() {
   });
 }
 
+/** Look around without an account. */
+export function useDemo() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/auth/demo/")),
+    onSuccess: (session) => client.setQueryData(SESSION, session),
+  });
+}
+
 export function useLogout() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/auth/logout/")),
     onSuccess: () => {
-      client.setQueryData(SESSION, { user: null });
+      client.setQueryData<Session>(SESSION, (old) => old && { ...old, user: null });
       // The next person at this computer must not see what was loaded.
       client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== SESSION[0] });
       client.getMutationCache().clear();

@@ -1,0 +1,884 @@
+{
+  "format": "documind.golden-set",
+  "format_version": 1,
+  "name": "cybersecurity-demo",
+  "version": 1,
+  "questions": [
+    {
+      "id": "demo-exact-01",
+      "kind": "exact",
+      "question": "What does Article 26 of DORA require?",
+      "answer": "Threat-led penetration testing at least every three years for the financial entities chosen by the authorities.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 46,
+              "quote": "shall carry out at least every 3 years advanced testing by means of TLPT"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-02",
+      "kind": "exact",
+      "question": "DORA Article 28(3) register of information",
+      "answer": "Financial entities keep a register of all contracts for ICT services from third parties.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 49,
+              "quote": "a register of information in relation to all contractual arrangements on the use of ICT services provided by ICT third-party service providers"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-03",
+      "kind": "exact",
+      "question": "DORA Article 30 key contractual provisions",
+      "answer": "Contracts with ICT providers are in writing and contain the listed elements, such as locations, data protection and service levels.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 52,
+              "quote": "The contractual arrangements on the use of ICT services shall include at least the following elements"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-04",
+      "kind": "exact",
+      "question": "What does Article 14 of the Cyber Resilience Act require?",
+      "answer": "Manufacturers report actively exploited vulnerabilities and severe incidents to the CSIRT and ENISA.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 38,
+              "quote": "A manufacturer shall notify any actively exploited vulnerability contained in the product with digital elements that it becomes aware of simultaneously to the CSIRT designated as coordinator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-05",
+      "kind": "exact",
+      "question": "Cyber Resilience Act Annex III class II",
+      "answer": "Hypervisors and container runtimes, firewalls and intrusion detection, tamper-resistant microprocessors and microcontrollers.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 71,
+              "quote": "Hypervisors and container runtime systems that support virtualised execution of operating systems and similar environments"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-06",
+      "kind": "exact",
+      "question": "Cyber Resilience Act Article 24 open-source software stewards",
+      "answer": "They document a cybersecurity policy, cooperate with authorities and report some vulnerabilities and incidents.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 45,
+              "quote": "Open-source software stewards shall put in place and document in a verifiable manner a cybersecurity policy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-07",
+      "kind": "exact",
+      "question": "AI Act Article 5(1)(c) social scoring",
+      "answer": "AI that scores people by their behaviour is prohibited if it leads to unrelated or unjustified bad treatment.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 13,
+              "quote": "based on their social behaviour or known, inferred or predicted personal or personality characteristics, with the social score leading to"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-08",
+      "kind": "exact",
+      "question": "What does Article 15 of the AI Act say about cybersecurity?",
+      "answer": "High-risk AI systems must resist attempts to change their use, outputs or performance, including attacks on training data.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 28,
+              "quote": "High-risk AI systems shall be resilient against attempts by unauthorised third parties to alter their use, outputs or performance by exploiting system vulnerabilities"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-09",
+      "kind": "exact",
+      "question": "AI Act Article 99(3)",
+      "answer": "Fines of up to EUR 35 million or 7% of worldwide turnover for prohibited AI practices.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 116,
+              "quote": "Non-compliance with the prohibition of the AI practices referred to in Article 5 shall be subject to administrative fines of up to EUR 35 000 000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-10",
+      "kind": "exact",
+      "question": "A03:2025",
+      "answer": "Software Supply Chain Failures.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Software supply chain failures are breakdowns or other compromises in the process of building, distributing, or updating software"
+            },
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "is an expansion of [A06:2021-Vulnerable and Outdated Components](https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/) to include a broader scope of compromises"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-11",
+      "kind": "exact",
+      "question": "What is A10:2025?",
+      "answer": "Mishandling of Exceptional Conditions, a new category about poor error handling.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "is a new category for 2025. This category contains 24 CWEs focusing on improper error handling"
+            },
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Mishandling of Exceptional Conditions is a new category for 2025. This category contains 24 CWEs and focuses on improper error handling"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-exact-12",
+      "kind": "exact",
+      "question": "CWE-918",
+      "answer": "Server-Side Request Forgery (SSRF), part of Broken Access Control.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "*CWE-918 Server-Side Request Forgery (SSRF)*"
+            },
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "[CWE-918 Server-Side Request Forgery (SSRF)]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-01",
+      "kind": "direct",
+      "question": "Who bears the ultimate responsibility for managing the ICT risk of a financial entity?",
+      "answer": "The management body.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 29,
+              "quote": "bear the ultimate responsibility for managing the financial entity’s ICT risk"
+            },
+            {
+              "document": "dora.pdf",
+              "page": 11,
+              "quote": "The ultimate responsibility of the management body in managing a financial entity’s ICT risk should be an overarching principle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-02",
+      "kind": "direct",
+      "question": "From what date does the Digital Operational Resilience Act apply?",
+      "answer": "17 January 2025.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 79,
+              "quote": "It shall apply from 17 January 2025"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-03",
+      "kind": "direct",
+      "question": "What must a financial entity submit to the competent authority after a major ICT-related incident?",
+      "answer": "An initial notification, an intermediate report and a final report.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 42,
+              "quote": "an intermediate report after the initial notification referred to in point (a), as soon as the status of the original incident has changed significantly"
+            }
+          ]
+        },
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 42,
+              "quote": "a final report, when the root cause analysis has been completed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-04",
+      "kind": "direct",
+      "question": "What is the minimum support period for a product with digital elements?",
+      "answer": "Five years, or the expected time in use if that is shorter.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 36,
+              "quote": "the support period shall be at least five years"
+            },
+            {
+              "document": "cra.pdf",
+              "page": 15,
+              "quote": "should be no less than five years, unless the lifetime of the product with digital elements is less than five years"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-05",
+      "kind": "direct",
+      "question": "What is the maximum fine for not meeting the essential cybersecurity requirements of the Cyber Resilience Act?",
+      "answer": "EUR 15 million or 2.5% of worldwide annual turnover, whichever is higher.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 64,
+              "quote": "shall be subject to administrative fines of up to EUR 15 000 000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-06",
+      "kind": "direct",
+      "question": "From what date does the Cyber Resilience Act apply?",
+      "answer": "11 December 2027, but reporting obligations already from 11 September 2026.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 67,
+              "quote": "This Regulation shall apply from 11 December 2027"
+            }
+          ]
+        },
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 67,
+              "quote": "Article 14 shall apply from 11 September 2026"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-07",
+      "kind": "direct",
+      "question": "From what date do the rules for high-risk AI systems listed in Annex III apply?",
+      "answer": "2 December 2027.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 127,
+              "quote": "2 December 2027 as regards AI systems classified as high-risk pursuant to Article 6(2) and Annex III"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-08",
+      "kind": "direct",
+      "question": "How long must deployers of high-risk AI systems keep the automatically generated logs?",
+      "answer": "At least six months.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 38,
+              "quote": "Deployers of high-risk AI systems shall keep the logs automatically generated by that high-risk AI system to the extent such logs are under their control"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-09",
+      "kind": "direct",
+      "question": "How soon must a provider report a serious incident with a high-risk AI system?",
+      "answer": "Immediately and within 15 days, 10 days after a death, 2 days if it is widespread.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 88,
+              "quote": "not later than 15 days after the provider or, where applicable, the deployer, becomes aware of the serious incident"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-10",
+      "kind": "direct",
+      "question": "What is an injection vulnerability?",
+      "answer": "A flaw that lets untrusted input reach an interpreter and run as commands.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "An injection vulnerability is an application flaw that allows untrusted user input to be sent to an interpreter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-11",
+      "kind": "direct",
+      "question": "Which risk is number one in the OWASP Top 10:2025?",
+      "answer": "Broken Access Control.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "maintains its position at #1 as the most serious application security risk"
+            },
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Maintaining its position at #1 in the Top Ten"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-direct-12",
+      "kind": "direct",
+      "question": "What is security misconfiguration?",
+      "answer": "A system, application or cloud service that is set up incorrectly from a security perspective.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Security misconfiguration is when a system, application, or cloud service is set up incorrectly from a security perspective"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-01",
+      "kind": "everyday",
+      "question": "What if the cloud company our bank relies on goes bust? Do we need a way out?",
+      "answer": "Yes, exit strategies for services that support critical or important functions.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 50,
+              "quote": "For ICT services supporting critical or important functions, financial entities shall put in place exit strategies"
+            },
+            {
+              "document": "dora.pdf",
+              "page": 50,
+              "quote": "The exit strategies shall take into account risks that may emerge at the level of ICT third-party service providers, in particular a possible failure on their part"
+            },
+            {
+              "document": "dora.pdf",
+              "page": 50,
+              "quote": "Financial entities shall identify alternative solutions and develop transition plans enabling them to remove the contracted ICT services"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-02",
+      "kind": "everyday",
+      "question": "Are banks allowed to warn each other about hackers?",
+      "answer": "Yes, they may share information about cyber threats.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 67,
+              "quote": "Financial entities may exchange amongst themselves cyber threat information and intelligence"
+            },
+            {
+              "document": "dora.pdf",
+              "page": 8,
+              "quote": "Financial entities should be encouraged to exchange among themselves cyber threat information and intelligence"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-03",
+      "kind": "everyday",
+      "question": "Does my bank have to tell me when its computers were hacked?",
+      "answer": "Yes, without undue delay, if the incident affects the financial interests of clients.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 42,
+              "quote": "inform their clients about the major ICT-related incident and about the measures that have been taken"
+            },
+            {
+              "document": "dora.pdf",
+              "page": 37,
+              "quote": "enabling a responsible disclosure of, at least, major ICT-related incidents or vulnerabilities to clients"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-04",
+      "kind": "everyday",
+      "question": "Do I have to pay extra to get a security hole in my device fixed?",
+      "answer": "No, security updates are free of charge.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 69,
+              "quote": "free of charge, accompanied by advisory messages"
+            },
+            {
+              "document": "cra.pdf",
+              "page": 15,
+              "quote": "provide security updates to users free of charge"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-05",
+      "kind": "everyday",
+      "question": "Can I wipe everything off a smart gadget before I sell it?",
+      "answer": "Yes, products must let users securely and easily remove all data and settings.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 68,
+              "quote": "provide the possibility for users to securely and easily remove on a permanent basis all data and settings"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-06",
+      "kind": "everyday",
+      "question": "Criminals are already abusing a bug in the app we sell. How fast do we have to raise the alarm?",
+      "answer": "An early warning within 24 hours, more details within 72 hours.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 38,
+              "quote": "an early warning notification of an actively exploited vulnerability, without undue delay and in any event within 24 hours"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-07",
+      "kind": "everyday",
+      "question": "Can my boss use software that reads my feelings?",
+      "answer": "No, except for medical or safety reasons.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 14,
+              "quote": "AI systems to infer emotions of a natural person in the areas of workplace and education institutions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-08",
+      "kind": "everyday",
+      "question": "Does a chatbot have to admit that it is not human?",
+      "answer": "Yes, unless it is obvious.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 59,
+              "quote": "the natural persons concerned are informed that they are interacting with an AI system"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-09",
+      "kind": "everyday",
+      "question": "Is a program that sorts job applications seen as dangerous?",
+      "answer": "Yes, it is on the list of high-risk AI systems.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 131,
+              "quote": "to analyse and filter job applications, and to evaluate candidates"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-10",
+      "kind": "everyday",
+      "question": "Should we make people change their password every few months?",
+      "answer": "No, only when you suspect a breach.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Do not force human beings to rotate passwords unless you suspect breach"
+            },
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "password rotation and complexity requirements encourage users to both reuse passwords and use weak passwords"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-11",
+      "kind": "everyday",
+      "question": "How do we stop customers from seeing somebody else’s account by editing the web address?",
+      "answer": "Deny by default and check on the server who owns each record.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Model access controls should enforce record ownership rather than allowing users to create, read, update, or delete any record"
+            },
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Except for public resources, deny by default"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-everyday-12",
+      "kind": "everyday",
+      "question": "Can we set a trap that tells us when an intruder is inside?",
+      "answer": "Yes, honeytokens: fake data that nobody uses in normal business.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "as traps for attackers into your application"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-short-01",
+      "kind": "short",
+      "question": "insurers",
+      "answer": "DORA applies to insurance and reinsurance undertakings.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 24,
+              "quote": "(n) insurance and reinsurance undertakings"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-short-02",
+      "kind": "short",
+      "question": "penetration testing",
+      "answer": "Threat-led penetration tests of financial entities at least every three years.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dora.pdf",
+              "page": 46,
+              "quote": "shall carry out at least every 3 years advanced testing by means of TLPT"
+            },
+            {
+              "document": "dora.pdf",
+              "page": 46,
+              "quote": "Each threat-led penetration test shall cover several or all critical or important functions of a financial entity"
+            },
+            {
+              "document": "dora.pdf",
+              "page": 26,
+              "quote": "‘threat-led penetration testing (TLPT)’ means a framework that mimics the tactics, techniques and procedures"
+            },
+            {
+              "document": "dora.pdf",
+              "page": 45,
+              "quote": "end-to-end testing and penetration testing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-short-03",
+      "kind": "short",
+      "question": "SBOM",
+      "answer": "A software bill of materials lists the components in a product.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 68,
+              "quote": "drawing up a software bill of materials in a commonly used and machine-readable format"
+            },
+            {
+              "document": "cra.pdf",
+              "page": 31,
+              "quote": "‘software bill of materials’ means a formal record containing details"
+            },
+            {
+              "document": "cra.pdf",
+              "page": 18,
+              "quote": "An SBOM can provide those who manufacture, purchase, and operate software with information"
+            },
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Centrally generate and manage the Software Bill of Materials (SBOM) of your entire software"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-short-04",
+      "kind": "short",
+      "question": "toys",
+      "answer": "Internet-connected toys with social or location features are important products with digital elements.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "cra.pdf",
+              "page": 71,
+              "quote": "Internet connected toys covered by Directive 2009/48/EC"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-short-05",
+      "kind": "short",
+      "question": "deepfakes",
+      "answer": "Whoever uses AI to make a deep fake must say so.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 59,
+              "quote": "content constituting a deep fake, shall disclose that the content has been artificially generated or manipulated"
+            },
+            {
+              "document": "ai-act.pdf",
+              "page": 10,
+              "quote": "‘deep fake’ means AI-generated or manipulated image, audio or video content"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-short-06",
+      "kind": "short",
+      "question": "creditworthiness",
+      "answer": "AI that evaluates creditworthiness is high-risk, except to detect fraud.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "ai-act.pdf",
+              "page": 132,
+              "quote": "AI systems intended to be used to evaluate the creditworthiness of natural persons"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-short-07",
+      "kind": "short",
+      "question": "MFA",
+      "answer": "Use multi-factor authentication to stop automated attacks on logins.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "implement and enforce use of multi-factor authentication"
+            },
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Has missing or ineffective multi-factor authentication"
+            },
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Harden the following systems, which includes enabling MFA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-short-08",
+      "kind": "short",
+      "question": "password hashing",
+      "answer": "Store passwords with strong, salted hashing functions such as Argon2.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "owasp-top-10-2025.md",
+              "page": null,
+              "quote": "Store passwords using strong adaptive and salted hashing functions"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import {
   useLanguageModel,
   useTopics,
 } from "../api/queries";
+import { asLanguage, LanguageChoice } from "../components/LanguageChoice";
 import { NoDocuments } from "../components/NoDocuments";
 import { Scene } from "../components/Scene";
 import type { Place } from "../components/Shell";
@@ -58,32 +59,33 @@ export function AskPage() {
           onSubmit={(event) => {
             event.preventDefault();
             const form = event.currentTarget;
-            const question = String(new FormData(form).get("question")).trim();
+            const fields = new FormData(form);
+            const question = String(fields.get("question")).trim();
             if (!question) return;
-            ask(question);
+            ask(question, asLanguage(fields.get("language")));
             setFocus(undefined); // the scene follows the new question
-            form.reset();
+            if (input.current) input.current.value = ""; // the language stays
           }}
         >
           <label htmlFor="question">Ask a question about these documents</label>
-          <div className="field-row">
-            <textarea
-              ref={input}
-              id="question"
-              name="question"
-              rows={1}
-              required
-              maxLength={1000}
-              onKeyDown={(event) => {
-                // isComposing: Enter also confirms a word in Chinese or Japanese keyboards.
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  event.currentTarget.form?.requestSubmit();
-                }
-              }}
-            />
-            <button type="submit">Ask</button>
-          </div>
+          <label htmlFor="answer-language">Answer in</label>
+          <textarea
+            ref={input}
+            id="question"
+            name="question"
+            rows={1}
+            required
+            maxLength={1000}
+            onKeyDown={(event) => {
+              // isComposing: Enter also confirms a word in Chinese or Japanese keyboards.
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+          <LanguageChoice />
+          <button type="submit">Ask</button>
         </form>
         {model.data && !model.data.ready && <ModelNotReady name={model.data.name} />}
         {exchanges.length === 0 && (
@@ -171,7 +173,7 @@ type ExchangeViewProps = {
 };
 
 function ExchangeView({ exchange, shown, onShow }: ExchangeViewProps) {
-  const { question, askedAt, answer, error, passages } = exchange;
+  const { question, language, askedAt, answer, error, passages } = exchange;
   const id = useId();
   const sourceId = (number: number) => `${id}-source-${number}`;
 
@@ -194,7 +196,7 @@ function ExchangeView({ exchange, shown, onShow }: ExchangeViewProps) {
             {formatTime(askedAt)}
           </time>
         </div>
-        <div aria-live="polite">
+        <div aria-live="polite" lang={answer ? language : undefined}>
           {answer && <AnswerText answer={answer} shown={shown} onShow={show} />}
           <Problem error={error} />
         </div>

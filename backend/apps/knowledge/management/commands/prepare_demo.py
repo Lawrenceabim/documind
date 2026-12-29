@@ -13,6 +13,8 @@ from apps.tenancy.context import set_current_user, tenant_context
 from apps.tenancy.models import Membership, Organisation, Role
 from config.celery import app as celery_app
 
+_UNREAD = (DocumentVersion.Status.PENDING, DocumentVersion.Status.FAILED)
+
 
 class Command(BaseCommand):
     help = (
@@ -42,6 +44,9 @@ class Command(BaseCommand):
                 if document.name not in {p.name for p in paths}:
                     delete_document(document)
                     self.stdout.write(f"Removed {document.name}")
+                elif document.versions.filter(status__in=_UNREAD).exists():
+                    # The last run was interrupted, and the stored file may be gone.
+                    delete_document(document)
         for path in paths:
             self.stdout.write(f"Indexing {path.name}")
             # One transaction for each file. Indexing starts when it ends.
@@ -50,7 +55,7 @@ class Command(BaseCommand):
 
         with tenant_context(organisation.id):
             versions = DocumentVersion.objects.filter(document__knowledge_base=knowledge_base)
-            unread = [v for v in versions if v.status in ("pending", "failed")]
+            unread = [v for v in versions if v.status in _UNREAD]
         if unread:
             raise CommandError("\n".join(f"{v.name}: {v.error or 'not indexed'}" for v in unread))
         self.stdout.write(self.style.SUCCESS(f"The demo has {len(paths)} documents."))

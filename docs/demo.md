@@ -45,7 +45,7 @@ Paste each one directly after the `=` and save.
 
 ### 2. Fill the database
 
-Docker Desktop has to be running. This takes 10 to 30 minutes, mostly for reading the documents:
+Docker Desktop has to be running, and the computer must not go to sleep. This takes 10 to 45 minutes, mostly for reading the documents. If it stops halfway, run it again: it keeps the documents that are finished.
 
 ```powershell
 docker compose -f docker-compose.online.yml run --rm --build prepare

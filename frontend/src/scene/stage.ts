@@ -1,6 +1,9 @@
 import {
   ACESFilmicToneMapping,
+  AdditiveBlending,
   type Mesh,
+  NeutralToneMapping,
+  NormalBlending,
   type Object3D,
   PerspectiveCamera,
   Raycaster,
@@ -81,9 +84,11 @@ export abstract class Stage {
   constructor(
     protected readonly host: HTMLElement,
     protected readonly frame: Frame,
+    /** On a light page. Light cannot be added to white, so what glows in the dark is ink there. */
+    protected readonly isLight: boolean,
   ) {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMapping = isLight ? NeutralToneMapping : ACESFilmicToneMapping;
     host.append(this.renderer.domElement);
 
     const listen = <K extends keyof WindowEventMap>(
@@ -117,6 +122,10 @@ export abstract class Stage {
       () => sizes.disconnect(),
       () => views.disconnect(),
     );
+  }
+
+  protected get glowing() {
+    return this.isLight ? NormalBlending : AdditiveBlending;
   }
 
   protected abstract view(width: number, height: number): View;

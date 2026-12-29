@@ -4,7 +4,7 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
-from .models import Role
+from .models import ApiKey, Role
 
 if TYPE_CHECKING:
     from .views import OrganisationScopedView
@@ -15,6 +15,15 @@ class IsOwner(BasePermission):
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         return cast("OrganisationScopedView", view).membership.role == Role.OWNER
+
+
+class SignedInOrReadOnly(BasePermission):
+    """For what a person should decide. API keys can only read."""
+
+    message = "API keys cannot change this. Sign in to do it."
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        return request.method in SAFE_METHODS or not isinstance(request.auth, ApiKey)
 
 
 class CanEditOrReadOnly(BasePermission):

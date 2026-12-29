@@ -1,9 +1,10 @@
 import { useOutletContext, useSearchParams } from "react-router";
-import { type SearchMode, useSearch } from "../api/queries";
+import { type SearchMode, useDocuments, useSearch } from "../api/queries";
+import { NoDocuments } from "../components/NoDocuments";
 import type { Place } from "../components/Shell";
 import { Source } from "../components/Source";
 import { Empty, Loading, Problem } from "../components/ui";
-import { markWords } from "../lib/text";
+import { countPassages, formatDuration, markWords } from "../lib/text";
 
 const MODES: { value: SearchMode; label: string }[] = [
   { value: "hybrid", label: "Meaning and words" },
@@ -18,6 +19,9 @@ export function SearchPage() {
   const q = params.get("q") ?? "";
   const mode = MODES.find(({ value }) => value === params.get("mode"))?.value ?? "hybrid";
   const search = useSearch(path, q, mode);
+  const documents = useDocuments(path);
+
+  if (documents.data?.pages[0]?.results.length === 0) return <NoDocuments />;
 
   return (
     <section>
@@ -54,8 +58,8 @@ export function SearchPage() {
       </search>
       {search.data && search.data.results.length > 0 && (
         <p className="summary">
-          {search.data.results.length} passages in {Math.round(search.data.milliseconds)} ms, best
-          first.
+          {countPassages(search.data.results.length)} in {formatDuration(search.data.milliseconds)},
+          best first.
           {mode === "hybrid" && " The numbers say where each kind of search ranked a passage."}
         </p>
       )}

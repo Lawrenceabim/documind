@@ -11,13 +11,15 @@
     "api-types": "cd ../backend && uv run python manage.py spectacular --settings config.settings_test --file ../frontend/openapi.yml && cd ../frontend && openapi-typescript openapi.yml --output src/api/schema.d.ts"
   },
   "dependencies": {
-    "@fontsource-variable/ibm-plex-sans": "^6.0.1",
-    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource-variable/red-hat-mono": "^6.0.0",
+    "@fontsource-variable/saira": "^6.0.1",
+    "@fontsource/saira-extra-condensed": "^6.0.1",
     "@tanstack/react-query": "^5.109.0",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.5"
+    "react-router": "^8.5.5",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
@@ -27,6 +29,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
     "jsdom": "^31.3.0",
     "openapi-typescript": "^7.13.0",

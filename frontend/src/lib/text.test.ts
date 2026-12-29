@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Passage } from "../api/queries";
 import {
+  formatTime,
   markQuote,
   markWords,
   matchOf,
@@ -90,4 +91,12 @@ test("matchOf names only the searches that found the passage", () => {
 test("questionAbout keeps a heading that is a question", () => {
   expect(questionAbout("Can I change my order?")).toBe("Can I change my order?");
   expect(questionAbout("Hotels")).toBe("What do these documents say about Hotels?");
+});
+
+test("formatTime adds the date only when it was another day", () => {
+  const now = new Date(2026, 11, 29, 12, 0);
+  const today = formatTime(new Date(2026, 11, 29, 9, 5).getTime(), now);
+  expect(today).toMatch(/9:05/);
+  expect(today).not.toMatch(/29/);
+  expect(formatTime(new Date(2026, 11, 28, 23, 59).getTime(), now)).toMatch(/28/);
 });

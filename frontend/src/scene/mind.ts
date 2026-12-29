@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BufferGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -26,7 +25,7 @@ import {
 import { drawWithBits, MOST_BITS, toLetters } from "../lib/bits";
 import { brain, type Spot, seeded } from "./brain";
 import { clamp, ease, SCAN_SECONDS } from "./math";
-import { DIGIT, digits, halo, RED, randomBit } from "./parts";
+import { DIGIT, digits, halo, INK_RED, RED, randomBit } from "./parts";
 import { Stage, type View } from "./stage";
 
 const HITS = 8;
@@ -48,7 +47,8 @@ export class Mind extends Stage {
     uPush: { value: 0 },
     uPointer: { value: new Vector2(9, 9) },
     uShape: { value: 1 },
-    uRed: { value: RED },
+    uRed: { value: this.isLight ? INK_RED : RED },
+    uInk: { value: this.isLight ? 1 : 0 },
     uHits: { value: Array.from({ length: HITS }, () => new Vector4()) },
   };
   private readonly spots: Spot[];
@@ -65,9 +65,9 @@ export class Mind extends Stage {
     this.glow = new Sprite(
       new SpriteMaterial({
         map: halo(),
-        color: "#7a0f1c",
-        opacity: 0.55,
-        blending: AdditiveBlending,
+        color: this.isLight ? "#ff8a94" : "#7a0f1c",
+        opacity: this.isLight ? 0.3 : 0.55,
+        blending: this.glowing,
         depthWrite: false,
       }),
     );
@@ -140,11 +140,11 @@ export class Mind extends Stage {
     const look = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
+      blending: this.glowing,
       uniforms: this.uniforms,
       vertexShader: `
         attribute vec3 start, bit; // bit: 0 or 1, light, and a random number
-        uniform float uTime, uSize, uFormed, uPush, uShape;
+        uniform float uTime, uSize, uFormed, uPush, uShape, uInk;
         uniform vec2 uPointer;
         uniform vec4 uHits[${HITS}];
         uniform vec3 uRed;
@@ -179,6 +179,10 @@ export class Mind extends Stage {
           vColor = bone * (0.8 + 0.3 * rim + wave * 1.5);
           vColor = mix(vColor, uRed * 1.7, clamp(hot, 0.0, 1.0));
           vColor += vec3(1.0, 0.7, 0.7) * max(hot - 0.8, 0.0) + vec3(0.8, 0.3, 0.32) * near;
+          if (uInk > 0.5) {
+            vColor = mix(vec3(0.80, 0.55, 0.57), vec3(0.13, 0.06, 0.08), bit.y);
+            vColor = mix(vColor, uRed, clamp(hot * 1.3 + near + wave, 0.0, 1.0));
+          }
           vAlpha = front * (0.16 + 0.84 * bit.y) * (0.8 + 0.2 * sin(uTime * (1.0 + bit.z * 2.0) + bit.z * 60.0));
           vAlpha = clamp(vAlpha + hot * 0.6 * front, 0.0, 1.0);
           vBit = bit.x;
@@ -210,7 +214,7 @@ export class Mind extends Stage {
     const look = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
+      blending: this.glowing,
       uniforms: this.uniforms,
       vertexShader: `
         attribute vec2 bit;
@@ -226,10 +230,12 @@ export class Mind extends Stage {
           gl_Position = projectionMatrix * seen;
         }`,
       fragmentShader: `${DIGIT}
+        uniform float uInk;
         varying float vBit, vAlpha;
         void main() {
           float shape = digit(vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y), vBit);
-          gl_FragColor = vec4(1.0, 0.45, 0.45, shape * vAlpha);
+          vec3 color = mix(vec3(1.0, 0.45, 0.45), vec3(0.72, 0.3, 0.35), uInk);
+          gl_FragColor = vec4(color, shape * vAlpha);
         }`,
     });
     const air = new Points(shape, look);
@@ -243,7 +249,7 @@ export class Mind extends Stage {
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
-      blending: AdditiveBlending,
+      blending: this.glowing,
       uniforms: this.uniforms,
       vertexShader: `
         attribute float bit;
@@ -258,10 +264,12 @@ export class Mind extends Stage {
           gl_Position = projectionMatrix * place * vec4(position, 1.0);
         }`,
       fragmentShader: `${DIGIT}
+        uniform float uInk;
         varying vec2 vUv;
         varying float vBit, vFront;
         void main() {
           vec3 color = mix(vec3(0.7, 0.12, 0.16), vec3(1.0, 0.86, 0.84), vFront);
+          if (uInk > 0.5) color = vec3(0.13, 0.06, 0.08);
           gl_FragColor = vec4(color, digit(vUv, vBit) * vFront);
         }`,
     });
@@ -274,7 +282,7 @@ export class Mind extends Stage {
       [RING + 0.18, 0.16],
     ] as const) {
       const line = new MeshBasicMaterial({
-        color: "#ff4a57",
+        color: this.isLight ? "#dc1a2f" : "#ff4a57",
         transparent: true,
         opacity,
         side: DoubleSide,
@@ -293,7 +301,11 @@ export class Mind extends Stage {
     }
     const marks = new BufferGeometry();
     marks.setAttribute("position", new Float32BufferAttribute(ends, 3));
-    const line = new LineBasicMaterial({ color: "#ff8088", transparent: true, opacity: 0.5 });
+    const line = new LineBasicMaterial({
+      color: this.isLight ? "#a8323f" : "#ff8088",
+      transparent: true,
+      opacity: 0.5,
+    });
     this.ring.add(new LineSegments(marks, line));
     return words;
   }

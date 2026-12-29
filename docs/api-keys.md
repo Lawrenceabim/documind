@@ -39,6 +39,9 @@ $found.results | Select-Object document_name, text
 $body = @{ question = "How do I get a refund?" } | ConvertTo-Json
 Invoke-RestMethod "$base/answers/" -Method Post -Body $body -ContentType "application/json" -Headers @{ Authorization = "Bearer $key" } | ConvertTo-Json -Depth 5
 
+# Ask in one language and get the answer in another ("language" is optional)
+$body = @{ question = "How do I get a refund?"; language = "pt" } | ConvertTo-Json
+
 # Upload (needs a write key)
 curl.exe -H "Authorization: Bearer $key" -F "file=@backend/tests/data/travel-policy.pdf" "$base/documents/"
 ```

@@ -4,12 +4,16 @@ import { type KbPath, type Passage, runSearch } from "./queries";
 import type { components } from "./schema";
 
 export type Answer = components["schemas"]["Answer"];
+/** A language that the API can answer in. */
+export type AnswerLanguage = NonNullable<components["schemas"]["QuestionRequest"]["language"]>;
 export type Citation = components["schemas"]["Citation"];
 
 /** A question asked since the page was loaded. The API does not store them. */
 export type Exchange = {
   id: number;
   question: string;
+  /** The language that was chosen for the answer. Without it, that of the question. */
+  language?: AnswerLanguage;
   askedAt: number;
   finishedAt?: number;
   /** What the model gets to read. Search takes milliseconds, so this is there long before the answer. */
@@ -41,7 +45,7 @@ export function useExchanges(path: KbPath) {
     change((exchanges) => exchanges.map((e) => (e.id === id ? { ...e, ...result } : e)));
 
   const ask = useMutation({
-    mutationFn: ({ question }: Exchange) => requestAnswer(path, question),
+    mutationFn: ({ question, language }: Exchange) => requestAnswer(path, question, language),
     onMutate: (exchange) => {
       change((exchanges) => [exchange, ...exchanges]);
       runSearch(path, { q: exchange.question, mode: "hybrid", limit: PASSAGES })
@@ -59,15 +63,20 @@ export function useExchanges(path: KbPath) {
 
   return {
     exchanges: data,
-    ask: (question: string) => ask.mutate({ id: nextId++, question, askedAt: Date.now() }),
+    ask: (question: string, language?: AnswerLanguage) =>
+      ask.mutate({ id: nextId++, question, language, askedAt: Date.now() }),
   };
 }
 
-async function requestAnswer(path: KbPath, question: string): Promise<Answer> {
+async function requestAnswer(
+  path: KbPath,
+  question: string,
+  language?: AnswerLanguage,
+): Promise<Answer> {
   return unwrap(
     api.POST("/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/answers/", {
       params: { path },
-      body: { question },
+      body: { question, language },
     }),
   );
 }

@@ -64,7 +64,8 @@ class Answer:
     no_answer_reason: NoAnswerReason | None = None
 
 
-SYSTEM_PROMPT = """\
+_SAME_LANGUAGE = "the language of the question"
+SYSTEM_PROMPT = f"""\
 You answer questions about an organisation's documents. You get a list of passages and a \
 question, as JSON. Use only facts that are in the passages. Do not use anything else you know.
 
@@ -72,8 +73,8 @@ Reply with a list of statements that together answer the question. For each stat
 - passage: the number of the passage that supports it
 - quote: the words in that passage that prove it, 25 words at most. Copy one continuous piece \
 exactly. Do not skip words, change their order or write "..."
-- statement: one short sentence that answers the question, in your own words and in the \
-language of the question. Passages can be in another language; never translate a quote
+- statement: one short sentence that answers the question, in your own words and in \
+{_SAME_LANGUAGE}. Passages can be in another language; never translate a quote
 
 Rules:
 - If the passages do not contain the answer, reply with an empty list. A passage about a \
@@ -87,11 +88,19 @@ do not say.
 _MIN_QUOTE_WORDS = 2
 
 
-def answer_question(question: str, passages: Sequence[Passage], model: ChatModel) -> Answer:
+def answer_question(
+    question: str, passages: Sequence[Passage], model: ChatModel, language: str | None = None
+) -> Answer:
+    """`language` is the English name of the language to answer in. None: that of the question."""
     if not passages:
         return Answer("", [], NoAnswerReason.NOTHING_FOUND)
+    system, asked = SYSTEM_PROMPT, question
+    if language:
+        # Both are needed. With only the first, a small model mixes languages in one sentence.
+        system = system.replace(_SAME_LANGUAGE, language)
+        asked = f"{question} Answer in {language}."
     reply = model.complete(
-        system=SYSTEM_PROMPT, user=_prompt(question, passages), schema=_schema(len(passages))
+        system=system, user=_prompt(asked, passages), schema=_schema(len(passages))
     )
     try:
         return _checked(reply, passages)

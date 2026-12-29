@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { EXAMPLES } from "../lib/example";
+import { Copyright } from "./Copyright";
 import { Scene } from "./Scene";
 
 /** The page around signing in and choosing a new password. */
@@ -18,6 +19,7 @@ export function SignInFrame({ title, children }: { title: string; children: Reac
         </Link>
         <h1>{title}</h1>
         {children}
+        <Copyright />
       </main>
     </div>
   );

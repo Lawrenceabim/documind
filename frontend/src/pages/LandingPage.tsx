@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useSearchQuality, useSession } from "../api/queries";
+import { Copyright, REPOSITORY } from "../components/Copyright";
 import { LookSettings } from "../components/LookSettings";
 import { Scene } from "../components/Scene";
 import { TracePlan } from "../components/Trace";
@@ -9,8 +10,6 @@ import { EXAMPLES, type Example } from "../lib/example";
 import { useTitle } from "../lib/title";
 import { SCAN_SECONDS } from "../scene/math";
 import { Differences, Kinds } from "./QualityPage";
-
-const REPOSITORY = "https://github.com/Lawrenceabim/documind";
 
 /** What a visitor sees first. */
 export function LandingPage() {
@@ -101,6 +100,10 @@ export function LandingPage() {
           </dl>
         </Part>
       </main>
+      <footer>
+        <Copyright />
+        <a href={REPOSITORY}>Source code</a>
+      </footer>
     </div>
   );
 }

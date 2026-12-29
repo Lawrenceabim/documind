@@ -255,9 +255,6 @@ test("create an API key, use it, and revoke it", async ({ page, playwright, base
 });
 
 test("show the password, and choose a new one after forgetting it", async ({ page, request }) => {
-  // This opens many pages with a 3D scene. Without a graphics card, each moving scene takes
-  // most of the processor, so let them hold still.
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
   const password = page.getByLabel("Password", { exact: true });
   await password.fill("can you see me");

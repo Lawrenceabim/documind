@@ -18,8 +18,8 @@ class Embedder(Protocol):
     name: str
     dimensions: int
 
-    def embed_passages(self, texts: Sequence[str]) -> list[list[float]]:
-        """Return one vector of length 1 per text, in order."""
+    def embed_passages(self, texts: Sequence[str], titles: Sequence[str]) -> list[list[float]]:
+        """Return one vector of length 1 per text, in order. A title can be empty."""
         ...
 
     def embed_question(self, text: str) -> list[float]:
@@ -36,8 +36,8 @@ class GemmaEmbedder:
 
     name = "embeddinggemma-300m-q4"
     dimensions = 768
-    # The model was trained with these words in front of every text.
-    _PASSAGE = "title: none | text: "
+    # The model was trained with these words around every text.
+    _PASSAGE = "title: {title} | text: {text}"
     _QUESTION = "task: search result | query: "
     _MAX_TOKENS = 512
     # Larger batches are no faster on a CPU, and need more memory.
@@ -46,8 +46,13 @@ class GemmaEmbedder:
     def __init__(self, model_dir: Path) -> None:
         self._model_dir = model_dir
 
-    def embed_passages(self, texts: Sequence[str]) -> list[list[float]]:
-        return self._embed([self._PASSAGE + text for text in texts])
+    def embed_passages(self, texts: Sequence[str], titles: Sequence[str]) -> list[list[float]]:
+        return self._embed(
+            [
+                self._PASSAGE.format(title=title or "none", text=text)
+                for text, title in zip(texts, titles, strict=True)
+            ]
+        )
 
     def embed_question(self, text: str) -> list[float]:
         [vector] = self._embed([self._QUESTION + text])

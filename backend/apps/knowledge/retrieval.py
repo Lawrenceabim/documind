@@ -15,26 +15,43 @@ from .embedder import get_embedder
 from .keywords import ANY_LANGUAGE, CONFIGS
 
 # plainto_tsquery normalises the words ("refunds" finds "refund") and joins them with
-# AND. A question rarely has all its words in one passage, so match any of them and
-# let the ranking put passages with more of them first.
+# AND. A question rarely has all its words in one passage, so match any of them.
+#
 # The words are normalised once per language, and each passage is compared with the version
 # for its own language. So nobody has to say which language a question is in, and one
 # knowledge base can hold documents in several.
+#
+# A word counts for more the fewer passages in that language have it: in an insurance
+# policy, "insurance" says little about where the answer is, and "duration" says a lot. The
+# weight is the one that BM25 uses. ts_rank alone treats all words the same.
 _KEYWORD_SEARCH = """
-    WITH q AS (
-        SELECT config,
-               replace(plainto_tsquery(config, %(query)s)::text, ' & ', ' | ')::tsquery AS query
-        FROM unnest(%(configs)s::regconfig[]) AS config
+    WITH passage AS (
+        SELECT c.id, c.search_config AS config, c.search_vector FROM knowledge_chunk c
+        WHERE c.organisation_id = %(org_id)s
+          AND c.knowledge_base_id = %(knowledge_base_id)s
+    ), term AS (
+        SELECT DISTINCT config, word::tsquery AS query
+        FROM unnest(%(configs)s::regconfig[]) AS config,
+             regexp_split_to_table(plainto_tsquery(config, %(query)s)::text, ' & ') AS word
+        WHERE word <> ''
+    ), match AS (
+        SELECT p.id, config, t.query, ts_rank(p.search_vector, t.query) AS rank,
+               count(*) OVER (PARTITION BY config, t.query) AS found
+        FROM term t JOIN passage p USING (config)
+        WHERE p.search_vector @@ t.query
+    ), size AS (
+        SELECT config, count(*) AS total FROM passage GROUP BY config
+    ), scored AS (
+        -- Always added up in the same order, or rounding would separate equal passages.
+        SELECT id, sum(rank * ln(1 + (total - found + 0.5) / (found + 0.5)) ORDER BY query) AS score
+        FROM match JOIN size USING (config)
+        GROUP BY id
     )
     SELECT c.id, c.document_id, d.name, c.position, c.text,
-           c.section_path, c.page_start, c.page_end,
-           ts_rank(c.search_vector, q.query) AS score
-    FROM q
-    JOIN knowledge_chunk c ON c.search_config = q.config
+           c.section_path, c.page_start, c.page_end, scored.score, c.context
+    FROM scored
+    JOIN knowledge_chunk c ON c.id = scored.id
     JOIN knowledge_document d ON d.id = c.document_id
-    WHERE c.organisation_id = %(org_id)s
-      AND c.knowledge_base_id = %(knowledge_base_id)s
-      AND c.search_vector @@ q.query
     ORDER BY score DESC, c.document_id, c.position
     LIMIT %(limit)s
 """
@@ -43,7 +60,7 @@ _KEYWORD_SEARCH = """
 _SEMANTIC_SEARCH = """
     SELECT c.id, c.document_id, d.name, c.position, c.text,
            c.section_path, c.page_start, c.page_end,
-           1 - (c.embedding <=> %(embedding)s::halfvec) AS score
+           1 - (c.embedding <=> %(embedding)s::halfvec) AS score, c.context
     FROM knowledge_chunk c JOIN knowledge_document d ON d.id = c.document_id
     WHERE c.organisation_id = %(org_id)s
       AND c.knowledge_base_id = %(knowledge_base_id)s
@@ -65,7 +82,8 @@ _SEARCH_CONFIGS = sorted({*CONFIGS.values(), ANY_LANGUAGE})
 # are about equally close in meaning, and finds exact words when nothing is close.
 KEYWORD_WEIGHT = 0.1
 
-# How many passages each search contributes before they are combined.
+# How many passages each search contributes before they are combined. At least as many as
+# the API can return.
 CANDIDATES = 50
 
 
@@ -113,7 +131,11 @@ class SemanticRetriever:
 
 
 class HybridRetriever:
-    """Runs both searches and merges their rankings."""
+    """Runs both searches and merges their rankings.
+
+    The best match by keywords always gets a place, the last one if it earns none. Search by
+    meaning can miss a form with many short facts, because one vector stands for all of them.
+    """
 
     def search(
         self, *, org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str, limit: int
@@ -134,14 +156,20 @@ class HybridRetriever:
             "max_distance": 1 - MIN_SIMILARITY,
             "org_id": org_id,
             "knowledge_base_id": knowledge_base_id,
-            "limit": max(limit, CANDIDATES),
+            "limit": CANDIDATES,  # not `limit`, or a longer list would have another order
         }
         rankings: dict[str, list[Passage]] = {"semantic": [], "keyword": []}
         with connection.cursor() as cursor:
             cursor.execute(sql, params)
             for ranking, *row in cursor.fetchall():
                 rankings[ranking].append(Passage(*row))
-        best = fuse([(1, rankings["semantic"]), (KEYWORD_WEIGHT, rankings["keyword"])], limit=limit)
+        merged = fuse(
+            [(1, rankings["semantic"]), (KEYWORD_WEIGHT, rankings["keyword"])], limit=2 * CANDIDATES
+        )
+        best = merged[:limit]
+        if limit > 1 and rankings["keyword"]:
+            exact = rankings["keyword"][0].chunk_id
+            best[-1:] = [p for p in merged[limit - 1 :] if p.chunk_id == exact] or best[-1:]
         ranks = {
             name: {passage.chunk_id: rank for rank, passage in enumerate(ranking, start=1)}
             for name, ranking in rankings.items()

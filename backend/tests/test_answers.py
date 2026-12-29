@@ -18,6 +18,7 @@ from django.db import connection
 
 from apps.knowledge import answers
 from apps.knowledge.models import KnowledgeBase
+from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Role
 from rag import llm_download
 from rag.answering import Answer, ModelUnavailable, NoAnswerReason, answer_question
@@ -202,6 +203,20 @@ def test_the_model_only_reads_this_knowledge_base(
     assert post(globex, client=acme.client).status_code == 404
     assert post(globex, kb=acme.knowledge_base).status_code == 404
     assert len(model.prompts) == 1
+
+
+def test_the_model_always_reads_the_best_keyword_match(
+    acme: Tenant, app_role: None, upload: Any
+) -> None:
+    for number in range(answers.PASSAGES + 2):
+        upload(acme, f"The insurance pays for treatment by doctor {number}.", f"{number}.txt")
+    upload(acme, "Kitchen inventory. Code: QX-4417", "list.txt")
+    with tenant_context(acme.organisation.id):
+        passages = answers.find_passages(
+            acme.knowledge_base, "Does the insurance pay for treatment by doctor QX-4417?"
+        )
+    assert len(passages) == answers.PASSAGES
+    assert "list.txt" in [passage.document_name for passage in passages]
 
 
 @pytest.mark.django_db

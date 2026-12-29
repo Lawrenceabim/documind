@@ -25,7 +25,7 @@ _chunker = ParagraphChunker()
 
 # Raise this when parsing, chunking or the embedding model changes. Starting the stack
 # then re-indexes existing documents.
-INDEX_VERSION = 3
+INDEX_VERSION = 4
 
 _Status = DocumentVersion.Status
 
@@ -198,7 +198,9 @@ def index_document_version(org_id: uuid.UUID, version_id: uuid.UUID) -> None:
     except ParseError as problem:
         mark_failed(org_id, version_id, str(problem))
         return
-    embeddings = get_embedder().embed_passages([chunk.text for chunk in chunks])
+    embeddings = get_embedder().embed_passages(
+        [chunk.text for chunk in chunks], [chunk.context for chunk in chunks]
+    )
 
     # One transaction, so a search sees the old version or the new one, never a mix.
     with tenant_context(org_id):
@@ -236,6 +238,7 @@ def save_chunks(
                 position=position,
                 text=chunk.text,
                 search_config=search_config,
+                context=chunk.context,
                 section_path=list(chunk.section_path),
                 page_start=chunk.page_start,
                 page_end=chunk.page_end,

@@ -135,7 +135,11 @@ def build_index(documents: dict[str, ParsedDocument], chunker: Chunker) -> Index
     chunks = {name: chunk_document(document, chunker) for name, document in documents.items()}
     embedder = get_embedder()
     return Index(
-        chunks, {name: embedder.embed_passages([c.text for c in cs]) for name, cs in chunks.items()}
+        chunks,
+        {
+            name: embedder.embed_passages([c.text for c in cs], [c.context for c in cs])
+            for name, cs in chunks.items()
+        },
     )
 
 

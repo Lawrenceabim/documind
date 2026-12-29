@@ -18,6 +18,7 @@ from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Role
 
 from .conftest import REFUNDS, Tenant, add_member, client_for, files, search, url
+from .test_parsing import make_pdf
 
 pytestmark = pytest.mark.django_db
 
@@ -320,6 +321,25 @@ def test_keyword_mode_only_matches_words(acme: Tenant, app_role: None, upload: A
     assert search(acme, "vacation", mode="keyword") == []
 
 
+def test_keyword_search_values_rare_words(acme: Tenant, app_role: None, upload: Any) -> None:
+    for number in range(4):
+        text = f"The insurance pays. This insurance is the best insurance, says office {number}."
+        upload(acme, text, f"noise-{number}.txt")
+    upload(acme, "Duration: one year", "contract.txt")
+    hits = search(acme, "insurance duration", mode="keyword")
+    assert hits[0]["document_name"] == "contract.txt"
+
+
+def test_a_line_in_a_form_is_found_by_the_name_in_the_footer(
+    acme: Tenant, app_role: None, upload: Any
+) -> None:
+    footer = "\nHarbeck Insurance, Cologne\nPage {} of 2"
+    pages = ("Duration: one year" + footer.format(1), "Dental care: yes" + footer.format(2))
+    upload(acme, make_pdf(*pages), "scan-0042.pdf")
+    hits = search(acme, "harbeck", mode="keyword")
+    assert any("Duration: one year" in hit["text"] for hit in hits)
+
+
 def test_documents_from_before_semantic_search_are_indexed_again(
     acme: Tenant, globex: Tenant, upload: Any
 ) -> None:
@@ -351,7 +371,7 @@ def test_a_document_deleted_while_it_is_indexed_leaves_nothing_behind(
     document_id = upload(acme).json()["id"]
     version_id = DocumentVersion.objects.get().id
 
-    def delete_then_embed(texts: list[str]) -> list[list[float]]:
+    def delete_then_embed(texts: list[str], titles: list[str]) -> list[list[float]]:
         Document.objects.filter(pk=document_id).delete()
         return [[1.0] * 768 for _ in texts]
 

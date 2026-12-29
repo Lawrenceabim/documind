@@ -16,8 +16,10 @@ import { Loading, Problem } from "./components/ui";
 import { ApiPage } from "./pages/ApiPage";
 import { AskPage } from "./pages/AskPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
+import { NewPasswordPage } from "./pages/NewPasswordPage";
 import { QualityPage } from "./pages/QualityPage";
 import { SearchPage } from "./pages/SearchPage";
 
@@ -60,6 +62,8 @@ export function App({ client }: { client: QueryClient }) {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<NewPasswordPage />} />
           <Route element={<RequireSession />}>
             <Route path="/:orgId?" element={<Shell />}>
               <Route path="quality" element={<QualityPage />} />

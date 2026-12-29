@@ -7,7 +7,7 @@ const SAMPLES = "../backend/tests/data";
 
 async function signIn(page: Page, password = PASSWORD) {
   await page.getByLabel("Email").fill(EMAIL);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
@@ -191,6 +191,50 @@ test("create an API key, use it, and revoke it", async ({ page, playwright, base
   await expect(page.getByRole("row", { name })).toContainText("Revoked");
   expect((await script.get(list)).ok()).toBe(false);
   await script.dispose();
+});
+
+test("show the password, and choose a new one after forgetting it", async ({ page, request }) => {
+  await page.goto("/login");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("can you see me");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(password).toHaveValue("can you see me");
+
+  // The test inbox of Docker Compose. An older run can have left an email in it.
+  const newestLink = async () => {
+    const email = await request.get(`http://localhost:8025/view/latest.txt?query=to:${EMAIL}`);
+    return (await email.text()).match(/http\S+#\S+/)?.[0];
+  };
+  const before = await newestLink();
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByRole("button", { name: "Send the link" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "its test inbox" })).toBeVisible();
+
+  let link: string | undefined;
+  await expect(async () => {
+    link = await newestLink();
+    expect(link).toBeDefined();
+    expect(link).not.toBe(before);
+  }).toPass({ timeout: 15_000 });
+
+  // The same password again, because the other tests need it.
+  await page.goto(link ?? "");
+  await page.getByLabel("New password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Save the new password" }).click();
+  await expect(page.getByText("Your password is changed.")).toBeVisible();
+  await signIn(page);
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.goto(link ?? "");
+  await page.getByLabel("New password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Save the new password" }).click();
+  await expect(page.getByRole("alert")).toContainText("expired or was already used");
 });
 
 test("show the search quality scores", async ({ page }) => {

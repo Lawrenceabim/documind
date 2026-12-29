@@ -9,6 +9,7 @@ x-backend: &backend
   environment: &backend-environment
     POSTGRES_USER: ${APP_DB_USER:-documind_app}
     POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-documind-app}
+    TEST_INBOX_URL: http://localhost:8025/ # ignored once .env has an EMAIL_HOST
   depends_on:
     migrate:
       condition: service_completed_successfully
@@ -67,6 +68,13 @@ services:
 
   worker:
     <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      mail:
+        condition: service_started
     # One document at a time. Embedding already uses every CPU core, and a second process
     # would load its own copy of the model (about 0.5 GB).
     command: celery -A config worker --loglevel=INFO --concurrency=1
@@ -119,6 +127,15 @@ services:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       retries: 10
+
+  # An inbox on this computer for trying out emails. It never sends anything on.
+  # Open http://localhost:8025 to read them.
+  mail:
+    image: axllent/mailpit:v1.29
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports:
+      - "127.0.0.1:8025:8025"
 
   redis:
     image: redis:7-alpine

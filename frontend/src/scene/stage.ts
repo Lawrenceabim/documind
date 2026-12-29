@@ -45,9 +45,11 @@ export type Frame = "hero" | "panel";
 type Note = { element: HTMLElement; text: HTMLElement; read: (at: Vector3) => string | undefined };
 
 /** The pointer steers for this long after it last moved. */
-const STEER = 2600;
+const STEER = 1200;
 const FULL_RATE = 1000 / 60;
-const CALM_RATE = 1000 / 24;
+const CALM_RATE = 1000 / 30;
+/** What browsers and systems call the program that draws when there is no graphics card. */
+const NO_CARD = /swiftshader|llvmpipe|basic render/i;
 
 /** The part that all scenes share: size, camera, pointer, labels, and when to draw. */
 export abstract class Stage {
@@ -73,6 +75,7 @@ export abstract class Stage {
   protected menu = 0;
   private movedAt = Number.NEGATIVE_INFINITY;
   private drag?: number;
+  private readonly hasCard: boolean;
   private turn = 0;
   private turnGoal = 0;
   private ratio = Math.min(devicePixelRatio, 1.75);
@@ -94,6 +97,7 @@ export abstract class Stage {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.toneMapping = isLight ? NeutralToneMapping : ACESFilmicToneMapping;
     host.append(this.renderer.domElement);
+    this.hasCard = !NO_CARD.test(nameOfCard(this.renderer.getContext()));
 
     const listen = <K extends keyof WindowEventMap>(
       target: Window | HTMLElement,
@@ -263,8 +267,9 @@ export abstract class Stage {
     this.renderer.render(this.scene, this.camera);
     this.placeNotes();
 
-    // The language model needs the whole processor, so the scene holds still for it.
-    const isHeld = this.phase === "wait" && this.age > 1.5;
+    // The language model needs the processor. A graphics card draws without it, but on a computer
+    // that has none, the scene holds still until the answer is there.
+    const isHeld = this.phase === "wait" && this.age > 1.5 && !this.hasCard;
     if (this.isMoving && !isHeld) this.request = requestAnimationFrame(this.draw);
   };
 
@@ -312,6 +317,11 @@ export abstract class Stage {
       text.style.translate = `${Math.max(-over, 8 - start).toFixed(1)}px ${down.toFixed(1)}px`;
     }
   }
+}
+
+function nameOfCard(gl: WebGLRenderingContext | WebGL2RenderingContext): string {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
 }
 
 /** Frees the memory on the graphics card. The browser does not do that by itself. */

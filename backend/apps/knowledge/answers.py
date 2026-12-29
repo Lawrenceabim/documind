@@ -35,6 +35,8 @@ def get_chat_model() -> OpenAiCompatibleModel:
         name=settings.LLM_MODEL,
         api_key=settings.LLM_API_KEY,
         timeout_seconds=settings.LLM_TIMEOUT_SECONDS,
+        max_tokens=settings.LLM_MAX_TOKENS,
+        reasoning_effort=settings.LLM_REASONING_EFFORT,
     )
 
 

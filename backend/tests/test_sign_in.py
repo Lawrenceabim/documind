@@ -28,7 +28,7 @@ def sign_in(client: APIClient, email: str = EMAIL, password: str = PASSWORD) -> 
 
 def test_sign_in_and_out(browser: APIClient) -> None:
     organisations = reverse("tenancy:organisation-list")
-    assert browser.get(reverse("accounts:session")).json() == {"user": None}
+    assert browser.get(reverse("accounts:session")).json()["user"] is None
     assert browser.get(organisations).status_code == 403
 
     assert sign_in(browser, email="Someone@Example.com").status_code == 200

@@ -10,12 +10,19 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from .answering import ModelUnavailable
+from .answering import ModelBusy, ModelUnavailable
 
 
 class OpenAiCompatibleModel:
     def __init__(
-        self, *, base_url: str, name: str, api_key: str = "", timeout_seconds: float = 180
+        self,
+        *,
+        base_url: str,
+        name: str,
+        api_key: str = "",
+        timeout_seconds: float = 180,
+        max_tokens: int = 800,
+        reasoning_effort: str = "",
     ) -> None:
         if not base_url.startswith(("http://", "https://")):
             raise ValueError("The address of the language model must start with http(s)://")
@@ -24,21 +31,25 @@ class OpenAiCompatibleModel:
         self._models_url = base_url.rstrip("/") + "/models"
         self._api_key = api_key
         self._timeout = timeout_seconds
+        self._max_tokens = max_tokens
+        self._reasoning_effort = reasoning_effort
 
     def complete(self, *, system: str, user: str, schema: dict[str, Any]) -> str:
-        body = {
+        body: dict[str, Any] = {
             "model": self.name,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
             "temperature": 0,  # the same question gets the same answer
-            "max_tokens": 800,
+            "max_tokens": self._max_tokens,
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {"name": "answer", "strict": True, "schema": schema},
             },
         }
+        if self._reasoning_effort:
+            body["reasoning_effort"] = self._reasoning_effort
         headers = {"Content-Type": "application/json"}
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
@@ -50,6 +61,11 @@ class OpenAiCompatibleModel:
                 reply = json.load(response)
             return str(reply["choices"][0]["message"]["content"] or "")
         except urllib.error.HTTPError as error:
+            if error.code == 429:
+                wait = error.headers.get("Retry-After", "")
+                raise ModelBusy(
+                    "The model server is at its limit", int(wait) if wait.isdecimal() else None
+                ) from error
             # The body can repeat the prompt, so only the status goes into the message.
             raise ModelUnavailable(f"The model server answered {error.code}") from error
         except (OSError, http.client.HTTPException, ValueError, LookupError, TypeError) as error:

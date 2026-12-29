@@ -86,7 +86,7 @@ def test_a_new_password_ends_every_session(browser: APIClient) -> None:
     ask(browser)
     choose(token_from_email())
 
-    assert thief.get(reverse("accounts:session")).json() == {"user": None}
+    assert thief.get(reverse("accounts:session")).json()["user"] is None
 
 
 def test_the_link_ignores_the_host_of_the_request(

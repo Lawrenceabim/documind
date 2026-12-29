@@ -79,6 +79,13 @@ DATABASES = {
 
 AUTH_USER_MODEL = "accounts.User"
 
+# The admin site has no limit on sign-in attempts, so a public server leaves it off.
+ADMIN_ENABLED = env_bool("ADMIN_ENABLED", default=DEBUG)
+
+# Visitors can look around as this account without a password (ADR 0016). `manage.py
+# prepare_demo` creates it. Empty means that there is no demo.
+DEMO_EMAIL = env_str("DEMO_EMAIL", default="").strip().lower()
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -116,6 +123,10 @@ LLM_BASE_URL = env_str("LLM_BASE_URL", default="http://localhost:8080/v1")
 LLM_MODEL = env_str("LLM_MODEL", default="qwen3.5-4b")
 LLM_API_KEY = env_str("LLM_API_KEY", default="")
 LLM_TIMEOUT_SECONDS = env_int("LLM_TIMEOUT_SECONDS", default=180)
+# Models that think first need more room, because their thoughts count too.
+LLM_MAX_TOKENS = env_int("LLM_MAX_TOKENS", default=800)
+# "low", "medium" or "high" for models that have this setting. Empty: do not send it.
+LLM_REASONING_EFFORT = env_str("LLM_REASONING_EFFORT", default="")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

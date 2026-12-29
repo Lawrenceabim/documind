@@ -1,11 +1,11 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { Link, useLocation } from "react-router";
-import { useSearchQuality, useSession } from "../api/queries";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useDemo, useSearchQuality, useSession } from "../api/queries";
 import { Copyright, REPOSITORY } from "../components/Copyright";
 import { LookSettings } from "../components/LookSettings";
 import { Scene } from "../components/Scene";
 import { TracePlan } from "../components/Trace";
-import { Loading } from "../components/ui";
+import { Loading, Problem } from "../components/ui";
 import { EXAMPLES, type Example } from "../lib/example";
 import { useTitle } from "../lib/title";
 import { SCAN_SECONDS } from "../scene/math";
@@ -14,7 +14,9 @@ import { Differences, Kinds } from "./QualityPage";
 /** What a visitor sees first. */
 export function LandingPage() {
   const [example, setExample] = useState<Example>(EXAMPLES[0]);
-  const isSignedIn = Boolean(useSession().data?.user);
+  const session = useSession().data;
+  const isSignedIn = Boolean(session?.user);
+  const hasDemo = !isSignedIn && session?.demo_available;
   const { state } = useLocation();
   useTitle();
   return (
@@ -33,7 +35,7 @@ export function LandingPage() {
               Open DocuMind
             </Link>
           ) : (
-            <Link to="/login" state={state} className="button">
+            <Link to="/login" state={state} className={hasDemo ? undefined : "button"}>
               Sign in
             </Link>
           )}
@@ -44,6 +46,7 @@ export function LandingPage() {
             DocuMind answers questions about your documents and shows the exact quote behind every
             sentence. If the documents do not say, it says “I don't know”.
           </p>
+          {hasDemo && <TryDemo />}
           <fieldset className="example-questions">
             <legend>Try it with two EU laws, the GDPR and the NIS2 Directive:</legend>
             {EXAMPLES.map((other) => (
@@ -107,6 +110,24 @@ export function LandingPage() {
         </p>
         <a href={REPOSITORY}>Source code</a>
       </footer>
+    </div>
+  );
+}
+
+function TryDemo() {
+  const demo = useDemo();
+  const navigate = useNavigate();
+  return (
+    <div className="try-demo">
+      <button
+        type="button"
+        disabled={demo.isPending}
+        onClick={() => demo.mutate(undefined, { onSuccess: () => navigate("/") })}
+      >
+        {demo.isPending ? "Opening the demo" : "Try the demo"}
+      </button>
+      <span>No account needed</span>
+      <Problem error={demo.error} />
     </div>
   );
 }

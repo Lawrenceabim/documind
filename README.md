@@ -29,6 +29,8 @@ Average nDCG@10 of the default search. 1 is perfect.
 
 Documents and questions can be in different languages, also within one knowledge base. German and English are measured. The embedding model was trained on more than 100 languages, but the others are untested here.
 
+Answers follow the language of the question, or one that the reader picks: English, German, Portuguese, French, Spanish, Italian or Dutch ([how they were tested](docs/evaluation.md#answers-in-a-chosen-language)).
+
 Combining keyword and semantic search does not beat semantic search alone yet. An AI wrote the questions and no person has checked them. [Full results, method and limits](docs/evaluation.md), and [how the model was chosen](docs/adr/0013-search-in-many-languages.md).
 
 ## Planned architecture

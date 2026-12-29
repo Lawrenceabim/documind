@@ -24,6 +24,8 @@ The database is at **Neon**, the counters for the usage limits are at **Upstash*
 
 **Vercel never gets the password of the database's owner.** `python -m config.online` runs on a developer's computer. It creates the tables and loads the documents, and gives Vercel only the restricted role, to which row-level security applies. The alternative was to do this while Vercel builds, but then the owner's password would also be readable by the running server.
 
+**Every connection checks the certificate** of the other server, also those to Neon and Upstash. Encryption alone would not notice somebody who poses as one of them.
+
 **Only `main` goes online.** Otherwise each branch would get its own copy with access to the same database.
 
 gpt-oss-20b answered 4 of 12 English questions in German, although DocuMind asks for the language of the question. When it was told "English", it answered in English. `LLM_NAME_QUESTION_LANGUAGE` therefore names the question's language, if that is certain. It is off for the local model, whose scores were measured without it.

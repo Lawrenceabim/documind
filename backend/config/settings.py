@@ -3,6 +3,7 @@
 All deployment-specific values come from environment variables (see .env.example).
 """
 
+import ssl
 from pathlib import Path
 
 from .env import env_bool, env_int, env_list, env_str
@@ -190,6 +191,9 @@ EMAIL_ENABLED = bool(EMAIL_HOST)
 
 REDIS_URL = env_str("REDIS_URL", default="redis://localhost:6379/0")
 CELERY_BROKER_URL = REDIS_URL
+if REDIS_URL.startswith("rediss:"):
+    # Celery would encrypt the connection but not check whose server it is.
+    CELERY_BROKER_USE_SSL = {"ssl_cert_reqs": ssl.CERT_REQUIRED}
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 CELERY_TASK_ACKS_LATE = True

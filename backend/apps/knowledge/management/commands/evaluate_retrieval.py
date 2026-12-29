@@ -22,14 +22,18 @@ class Command(BaseCommand):
             "--golden-set", type=Path, default=_DATA / "golden-set.json", help="Test questions."
         )
         parser.add_argument(
-            "--corpus", type=Path, default=_DATA / "corpus", help="Folder with the documents."
+            "--corpus",
+            type=Path,
+            nargs="+",
+            default=[_DATA / "corpus"],
+            help="Folders with the documents. All of them are searched together.",
         )
         parser.add_argument("--output", type=Path, help="Also save the full results as JSON.")
 
     def handle(self, *args: Any, **options: Any) -> None:
         self.stderr.write("Indexing and searching. This takes a few minutes.")
         try:
-            run = evaluate(load_golden_set(options["golden_set"]), options["corpus"])
+            run = evaluate(load_golden_set(options["golden_set"]), *options["corpus"])
         except (GoldenSetError, OSError) as error:
             raise CommandError(str(error)) from error
         if output := options["output"]:

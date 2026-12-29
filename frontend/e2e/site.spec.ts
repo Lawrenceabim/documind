@@ -150,23 +150,42 @@ test("meet the landing page first, and return to the address after signing in", 
   await expect(page).toHaveURL(address);
 });
 
-test("rename and delete a knowledge base", async ({ page }) => {
+test("pin, rename and delete a knowledge base", async ({ page }) => {
   await page.goto("/login");
   await signIn(page);
   await createKnowledgeBase(page);
+  const other = page.url();
+  await createKnowledgeBase(page);
+  await expect(page).not.toHaveURL(other);
   const address = page.url();
   const name = `Renamed ${Date.now()}`;
+  const rows = page.getByRole("navigation", { name: "Knowledge bases" }).getByRole("listitem");
+  const current = rows.filter({ has: page.locator(".active") });
+  const choose = async (choice: string) => {
+    await current.getByRole("button", { name: /^Options for/ }).click();
+    await page.getByRole("button", { name: choice, exact: true }).click();
+  };
 
-  await page.getByRole("button", { name: "Rename", exact: true }).click();
+  // A pinned one is first, whatever the order was. The browser remembers it.
+  await page.goto(other);
+  await choose("Pin");
+  await expect(rows.first().locator(".active")).toBeVisible();
+  await choose("Unpin");
+  await page.goto(address);
+  await choose("Pin");
+  await page.reload();
+  await expect(rows.first().locator(".active")).toBeVisible();
+
+  await choose("Rename");
   await page.getByRole("dialog").getByLabel("Name").fill(name);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByRole("link", { name })).toBeVisible();
 
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await choose("Delete");
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await choose("Delete");
   await page.getByRole("button", { name: "Delete knowledge base" }).click();
   await expect(page.getByRole("link", { name })).toHaveCount(0);
   await expect(page).not.toHaveURL(address);
@@ -175,11 +194,12 @@ test("rename and delete a knowledge base", async ({ page }) => {
 });
 
 test("show visitors what DocuMind does", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Answers you can check, word for word",
   );
-  await page.getByRole("button", { name: "Can I bring my dog?" }).click();
+  await page.getByRole("button", { name: "Which antivirus is required?" }).click();
   await expect(page.locator(".example")).toContainText("I don't know");
   // The scores come from the API, which has to allow visitors.
   await expect(page.locator(".intervals > li")).toHaveCount(5);
@@ -192,24 +212,19 @@ test("show visitors what DocuMind does", async ({ page }) => {
   await expect(html).toHaveAttribute("data-theme", "light");
 });
 
-test("keep the text on dark areas light in light mode", async ({ page }) => {
-  const [light, dark] = ["rgb(245, 241, 239)", "rgb(26, 18, 20)"];
+test("show everything light in light mode, except the sidebar", async ({ page }) => {
+  const [light, dark] = ["rgb(179, 167, 169)", "rgb(26, 18, 20)"];
   await page.goto("/");
   await page.getByRole("button", { name: "Light mode" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", light);
-  await expect(page.getByRole("link", { name: "Source code" }).first()).toHaveCSS("color", light);
-  await expect(page.getByRole("heading", { name: "How it is built" })).toHaveCSS("color", dark);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", dark);
+  await expect(page.locator(".hero")).toHaveCSS("background-color", "rgb(246, 243, 242)");
+  await expect(page.locator(".hero .scene.ready canvas")).toBeVisible();
   await expect(page.getByRole("contentinfo")).toContainText("© 2026 · Bimbo Lawrence Damitan");
 
   await page.goto("/login");
-  await expect(page.locator(".login-picture .scene")).toHaveCSS("color", light);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", dark);
   await signIn(page);
-  await expect(page.locator(".shell > aside")).toBeVisible();
-  await expect(page.locator(".shell > aside .copyright a")).toHaveCSS(
-    "color",
-    "rgb(179, 167, 169)",
-  );
+  await expect(page.locator(".shell > aside .copyright a")).toHaveCSS("color", light);
+  await expect(page.locator(".shell > main")).toHaveCSS("color", dark);
 });
 
 test("create an API key, use it, and revoke it", async ({ page, playwright, baseURL }) => {
@@ -240,9 +255,6 @@ test("create an API key, use it, and revoke it", async ({ page, playwright, base
 });
 
 test("show the password, and choose a new one after forgetting it", async ({ page, request }) => {
-  // This opens many pages with a 3D scene. Without a graphics card, each moving scene takes
-  // most of the processor, so let them hold still.
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
   const password = page.getByLabel("Password", { exact: true });
   await password.fill("can you see me");

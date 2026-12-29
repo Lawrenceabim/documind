@@ -10,6 +10,7 @@ import {
 } from "react-router";
 import { ApiError } from "./api/client";
 import { checkSessionAfter, useDocuments, useSession } from "./api/queries";
+import { Forward } from "./components/Forward";
 import { KnowledgeBaseFrame, type Place, Shell } from "./components/Shell";
 import { Loading, Problem } from "./components/ui";
 import { ApiPage } from "./pages/ApiPage";
@@ -50,7 +51,7 @@ function FirstPage() {
   const documents = useDocuments(useOutletContext<Place>().path);
   if (documents.isPending) return <Loading />;
   const isEmpty = documents.data?.pages[0]?.results.length === 0;
-  return <Navigate to={isEmpty ? "documents" : "ask"} replace />;
+  return <Forward to={isEmpty ? "documents" : "ask"} />;
 }
 
 export function App({ client }: { client: QueryClient }) {

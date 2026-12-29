@@ -97,6 +97,33 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
   expect(problems).toEqual([]);
 });
 
+test("stay on a new knowledge base when the page before it finishes late", async ({ page }) => {
+  const slow = await page.context().newCDPSession(page);
+  await slow.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  await page.goto("/login");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  const before = new URL(page.url()).pathname.replace(/\/documents$/, "");
+
+  // The list of documents arrives just when the new knowledge base is there.
+  let arrive = () => {};
+  const late = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  await page.route(`**${before.split("/")[2]}/documents/`, async (route) => {
+    const response = await route.fetch();
+    await late;
+    await route.fulfill({ response });
+  });
+  await page.route("**/knowledge-bases/", async (route) => {
+    const response = await route.fetch();
+    if (route.request().method() === "POST") arrive();
+    await route.fulfill({ response });
+  });
+  await page.goto(before);
+  await createKnowledgeBase(page);
+});
+
 test("show visitors what DocuMind does", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(

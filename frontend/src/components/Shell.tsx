@@ -1,14 +1,6 @@
 import { useIsMutating } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import {
-  Navigate,
-  NavLink,
-  Outlet,
-  useMatch,
-  useNavigate,
-  useOutletContext,
-  useParams,
-} from "react-router";
+import { NavLink, Outlet, useMatch, useNavigate, useOutletContext, useParams } from "react-router";
 import {
   type Organisation,
   useCreateKnowledgeBase,
@@ -22,6 +14,7 @@ import {
 import { useTitle } from "../lib/title";
 import { Bits } from "./Bits";
 import { FormDialog } from "./Dialog";
+import { Forward } from "./Forward";
 import { LookSettings } from "./LookSettings";
 import { NameForm } from "./NameForm";
 import { Empty, Loading, Problem, Status } from "./ui";
@@ -49,7 +42,7 @@ export function Shell() {
 
   const organisation = organisations.data.find((o) => o.id === orgId);
   if (organisations.data.length === 0) return <FirstOrganisation />;
-  if (!orgId) return <Navigate to={lastPlace(organisations.data)} replace />;
+  if (!orgId) return <Forward to={lastPlace(organisations.data)} />;
 
   return (
     <div className="shell">
@@ -302,7 +295,7 @@ export function KnowledgeBaseFrame() {
   if (knowledgeBases.isError) return <Problem error={knowledgeBases.error} />;
 
   const [first] = knowledgeBases.data;
-  if (!kbId && first) return <Navigate to={`/${organisation.id}/${first.id}`} replace />;
+  if (!kbId && first) return <Forward to={`/${organisation.id}/${first.id}`} />;
   if (!kbId) {
     return canEdit(organisation) ? (
       <Empty title="Create your first knowledge base">

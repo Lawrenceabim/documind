@@ -18,5 +18,6 @@ Each ADR records one significant decision: the context, the options considered, 
 | [0012](0012-website.md) | A React site on the same address as the API, signed in with a session cookie | Accepted |
 | [0013](0013-search-in-many-languages.md) | A multilingual embedding model, and keyword rules by detected language | Accepted |
 | [0014](0014-passages-that-know-their-document.md) | Give each passage its context, and always keep the best keyword match | Accepted |
+| [0015](0015-forgotten-passwords.md) | Reset a forgotten password with a link by email | Accepted |
 
 Template: Context · Options · Decision · Consequences · Revisit when.

@@ -36,6 +36,12 @@ def client_for(user: User) -> APIClient:
     return client
 
 
+@pytest.fixture
+def browser() -> APIClient:
+    """Checks CSRF like a real request. The test client skips that by default."""
+    return APIClient(enforce_csrf_checks=True)
+
+
 def add_member(organisation: Organisation, email: str, role: Role) -> User:
     user = User.objects.create_user(email)
     Membership.objects.create(organisation=organisation, user=user, role=role)

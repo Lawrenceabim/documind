@@ -28,6 +28,15 @@ class Chunk:
     section_path: tuple[str, ...]  # headings above it, outermost first
     page_start: int | None  # counted from 1; None when the format has no pages
     page_end: int | None
+    page_label: str = ""  # what the page's header and footer say
+
+    @property
+    def context(self) -> str:
+        """What the passage may not say itself: its headings and the page's label.
+
+        "Premium: 64 euros" can only be found if search knows whose premium it is.
+        """
+        return " > ".join(filter(None, (*self.section_path, self.page_label)))
 
 
 def chunk_document(document: ParsedDocument, chunker: Chunker) -> list[Chunk]:
@@ -40,6 +49,7 @@ def chunk_document(document: ParsedDocument, chunker: Chunker) -> list[Chunk]:
             section_path=path,
             page_start=document.page_at(start + span.start),
             page_end=document.page_at(start + span.end - 1),
+            page_label=document.label_at(start + span.start),
         )
         for start, end, path in _sections(document)
         for span in chunker.split(document.text[start:end])
@@ -75,8 +85,9 @@ def _trim(text: str, start: int, end: int) -> Span | None:
 
 
 # The gap after a sentence, or after an item of a list. A small letter after it means that
-# the dot belongs to an abbreviation, as in "approx. five".
-_SENTENCE_GAP = re.compile(r"(?<=[.!?;:])[\"'’”)\]]*\s+(?![a-z\s])")  # noqa: RUF001 - curly quotes
+# the dot belongs to an abbreviation, as in "approx. five". A colon does not count: what
+# follows belongs to it, as in "Start date: 1 May".
+_SENTENCE_GAP = re.compile(r"(?<=[.!?;])[\"'’”)\]]*\s+(?![a-z\s])")  # noqa: RUF001 - curly quotes
 
 
 @dataclass(frozen=True)
@@ -128,6 +139,10 @@ class OverlappingChunker:
         earliest = end - self.overlap
         if sentences := self._sentence_starts(text, earliest, end):
             return sentences[0]  # `end` itself if no other sentence starts here
+        # Without sentences this can be a list or a form, where each line stands on its own.
+        line = text.find("\n", earliest, end - 1)
+        if line != -1:
+            return line + 1
         if earliest == 0 or text[earliest - 1].isspace():
             return earliest
         for position in range(earliest, end):

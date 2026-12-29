@@ -132,12 +132,14 @@ class Chunk(TenantOwnedModel):
     # Counted from 1. Null for formats without fixed pages: Word, Markdown and text.
     page_start = models.PositiveIntegerField(null=True)
     page_end = models.PositiveIntegerField(null=True)
+    # Headings and what the page's header and footer say. Search reads it with the text.
+    context = models.TextField(default="", blank=True)
     # The rules for word endings in the document's language.
     search_config = SearchConfigField(default=ANY_LANGUAGE)
     # Postgres keeps this up to date. It has no GIN index because row-level security
     # would stop Postgres from using it (see the notes in ADR 0002).
     search_vector = models.GeneratedField(
-        expression=SearchVector("text", config=models.F("search_config")),
+        expression=SearchVector("context", "text", config=models.F("search_config")),
         output_field=SearchVectorField(),
         db_persist=True,
     )

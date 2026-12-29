@@ -21,9 +21,9 @@ Average nDCG@10 of the default search. 1 is perfect.
 
 | Questions / documents | Score |
 | --- | --- |
-| 63 English / English (GDPR, NIS2, two NIST publications) | 0.760 |
-| 53 German / German (GDPR, NIS2) | 0.616 |
-| 36 German / English | 0.745 |
+| 63 English / English (GDPR, NIS2, two NIST publications) | 0.778 |
+| 53 German / German (GDPR, NIS2) | 0.663 |
+| 36 German / English | 0.804 |
 
 Documents and questions can be in different languages, also within one knowledge base. German and English are measured. The embedding model was trained on more than 100 languages, but the others are untested here.
 

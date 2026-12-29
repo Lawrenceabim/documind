@@ -172,6 +172,45 @@ def test_pdf_passages_know_their_page_and_section() -> None:
     ]
 
 
+def test_repeated_header_and_footer_are_kept_once_and_label_every_page() -> None:
+    footer = "Harbeck Insurance, Cologne\nIssued 2 May 2026, page {} of 3"
+    data = make_pdf(
+        "Policy holder: Milan Okafor\nPremium: 39 euros\n" + footer.format(1),
+        "Dental treatment: 500 euros\nDeductible: 50 euros\n" + footer.format(2),
+        "Hotline: 0147\n" + footer.format(3),
+    )
+    document = parser_for("a.pdf").parse(data)
+    assert passages(document) == [
+        ("", 1, 1, footer.format(1)),
+        ("", 1, 1, "Policy holder: Milan Okafor\nPremium: 39 euros"),
+        ("", 2, 2, "Dental treatment: 500 euros\nDeductible: 50 euros"),
+        ("", 3, 3, "Hotline: 0147"),
+    ]
+    chunks = chunk_document(document, ParagraphChunker())
+    assert all("Harbeck Insurance" in chunk.context for chunk in chunks)
+
+
+def test_text_runs_on_over_a_header_and_footer() -> None:
+    data = make_pdf(
+        "The Journal, 4 May\nMembers may leave the club at\nany time if they tell the board\n1",
+        "The Journal, 4 May\nin writing.\n2",
+    )
+    assert "tell the board\nin writing." in passages(parser_for("a.pdf").parse(data))[-1][3]
+
+
+@pytest.mark.parametrize(
+    "pages",
+    [
+        ("Ann 10\nBob 20\nSum 30", "Ann 12\nBob 25\nSum 37"),  # tables with other numbers
+        ("The same page.", "The same page."),
+    ],
+)
+def test_lines_that_are_not_a_header_or_footer_stay(pages: tuple[str, ...]) -> None:
+    document = parser_for("a.pdf").parse(make_pdf(*pages))
+    assert document.text.split() == " ".join(pages).split()
+    assert not any(document.page_labels)
+
+
 def test_empty_pages_still_count() -> None:
     assert passages(parser_for("a.pdf").parse(make_pdf("", "Text.", "", "More."))) == [
         ("", 2, 2, "Text."),

@@ -65,4 +65,5 @@ def parse_isolated(
         text=result["text"],
         headings=tuple(Heading(**heading) for heading in result["headings"]),
         page_starts=tuple(result["page_starts"]),
+        page_labels=tuple(result["page_labels"]),
     )

@@ -252,6 +252,7 @@ test("show an answer with its source, and never as HTML", async ({ page }) => {
   await page.getByLabel("Ask a question about these documents").fill("How much holiday do I get?");
   await page.keyboard.press("Enter");
 
+  await expect(page.locator(".asked time")).toHaveText(/\d{1,2}:\d{2}/);
   await expect(page.locator(".answer")).toContainText("<b>Enjoy</b>");
   await expect(page.locator("mark")).toHaveText("28 days of paid holiday");
   await expect(page.locator(".sources")).toContainText("Page 3, Holiday");

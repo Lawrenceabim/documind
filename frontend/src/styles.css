@@ -1225,6 +1225,20 @@ h1 span {
   overflow-wrap: anywhere;
 }
 
+.asked {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.asked time {
+  flex: none;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
 .exchange h3 {
   margin-bottom: 8px;
   font-weight: 500;

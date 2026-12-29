@@ -12,6 +12,7 @@ import pytest
 
 from rag.chunking import Chunker, OverlappingChunker, ParagraphChunker, TokenWindowChunker
 from rag.embedding import GemmaEmbedder
+from rag.names import names_document, possible_name
 from rag.retrieval import Passage, fuse
 
 BACKEND = Path(__file__).resolve().parent.parent
@@ -182,3 +183,30 @@ def test_fusion_prefers_passages_found_by_both_searches() -> None:
     assert [p.chunk_id for p in fused] == [b.chunk_id, a.chunk_id, c.chunk_id]
     assert fused[0].score == pytest.approx(2 / 62)
     assert len(fuse([(1, [a, b]), (1, [c, b])], limit=1)) == 1
+
+
+@pytest.mark.parametrize(
+    ("question", "file_name", "expected"),
+    [
+        ("DORA Article 30", "dora.pdf", True),
+        ("Wie definiert NIS2 einen Vorfall?", "NIS2.pdf", True),
+        ("When does the Digital Operational Resilience Act apply?", "dora.pdf", True),
+        ("CRA Annex III", "Cyber Resilience Act.pdf", True),
+        ("Which risk is first in the OWASP Top 10?", "owasp-top-10-2025.md", True),
+        ("what does the company handbook say about holiday", "company_handbook.txt", True),
+        ("What does the company say?", "company_handbook.txt", False),
+        ("How do I report a security problem?", "security.pdf", False),
+        ("Security", "security.pdf", False),
+        ("can risk assessments wait?", "cra.pdf", False),
+        ("What does A say in 2025?", "a.txt", False),
+        ("What happened in 2025?", "2025.pdf", False),
+    ],
+)
+def test_a_question_can_name_a_document(question: str, file_name: str, expected: bool) -> None:
+    assert names_document(question, file_name) is expected
+
+
+def test_a_name_in_small_letters_is_only_a_possible_name() -> None:
+    assert possible_name("dora article 30", "DORA.pdf") == "DORA"
+    assert possible_name("dora article 30", "dora-guide.pdf") is None
+    assert possible_name("adorable", "dora.pdf") is None

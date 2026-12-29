@@ -15,7 +15,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
-from django.db import transaction
+from django.db import connection, transaction
 
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Organisation
@@ -185,6 +185,10 @@ def store_index(index: Index, org_id: uuid.UUID, knowledge_base_id: uuid.UUID) -
             name=name,
         )
         save_chunks(document, chunks, index.embeddings[name])
+    # Autovacuum cannot see these rows yet and may record the table as empty. Postgres then
+    # picks a plan for a handful of rows, which once kept a single search busy for 15 minutes.
+    with connection.cursor() as cursor:
+        cursor.execute("ANALYZE knowledge_chunk")
 
 
 def _ask(

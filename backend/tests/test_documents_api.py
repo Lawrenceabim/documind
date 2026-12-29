@@ -228,6 +228,30 @@ def test_hybrid_search_says_how_each_search_ranked_a_passage(
     assert search(acme, "holiday", mode="semantic")[0]["semantic_rank"] is None
 
 
+RULES = "Article {}\nThe {} must report a serious problem to the authority within {} days."
+
+
+@pytest.mark.parametrize("q", ["DORA Article 30", "dora article 30"])
+def test_a_question_that_names_a_document_searches_it_first(
+    acme: Tenant, app_role: None, upload: Any, q: str
+) -> None:
+    upload(acme, RULES.format(28, "bank", 4), "dora.txt")  # never says "DORA", like the real law
+    upload(acme, RULES.format(30, "importer", 9), "products.txt")
+
+    assert search(acme, "article 30")[0]["document_name"] == "products.txt"
+    hits = search(acme, q)
+    assert hits[0]["document_name"] == "dora.txt"
+    assert len(hits) == 2  # the others stay in the list
+
+
+def test_an_ordinary_word_does_not_name_a_document(
+    acme: Tenant, app_role: None, upload: Any
+) -> None:
+    upload(acme, "The canteen opens at noon.", "holiday.txt")
+    upload(acme, HANDBOOK, "handbook.txt")
+    assert search(acme, "how much holiday do I get")[0]["document_name"] == "handbook.txt"
+
+
 def test_topics_are_headings_from_this_knowledge_base(
     acme: Tenant, globex: Tenant, app_role: None, upload: Any
 ) -> None:

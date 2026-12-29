@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Exchange } from "../api/answers";
+import { countPassages, formatDuration } from "../lib/text";
 
 type State = "next" | "now" | "done" | "failed";
 type Step = { name: string; detail: ReactNode; state: State; time?: ReactNode };
@@ -22,7 +23,7 @@ export function TracePlan() {
         {
           name: "Read and write",
           detail:
-            "The language model writes an answer and copies the words that prove it. It runs on this computer, so this takes 10 seconds to 2 minutes.",
+            "The language model writes an answer and copies the words that prove it. It runs on the same computer as DocuMind, so this takes 10 seconds to 2 minutes.",
           state: "next",
         },
         {
@@ -50,16 +51,16 @@ function Steps({ steps }: { steps: Step[] }) {
 }
 
 function stepsOf({ askedAt, finishedAt, passages, searchMs, answer, error }: Exchange): Step[] {
-  const seconds = finishedAt && `${((finishedAt - askedAt) / 1000).toFixed(1)} s`;
+  const seconds = finishedAt && formatDuration(finishedAt - askedAt);
   const reason = answer?.no_answer_reason;
   const quotes = answer?.citations.length ?? 0;
   const searched = passages !== undefined || answer !== undefined;
 
   const search: Step = {
     name: "Search",
-    detail: passages ? `${passages.length} passages found` : searched ? "Done" : "Searching",
+    detail: passages ? `${countPassages(passages.length)} found` : searched ? "Done" : "Searching",
     state: searched ? "done" : error ? "failed" : "now",
-    time: searchMs !== undefined && `${Math.round(searchMs)} ms`,
+    time: searchMs !== undefined && formatDuration(searchMs),
   };
   const write: Step = { name: "Read and write", detail: "", state: "next" };
   const check: Step = { name: "Check the quotes", detail: "", state: "next" };

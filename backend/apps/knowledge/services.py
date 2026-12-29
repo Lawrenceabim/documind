@@ -91,6 +91,18 @@ def delete_document(document: Document) -> None:
     _delete_files_after_commit(keys)
 
 
+def delete_knowledge_base(knowledge_base: KnowledgeBase) -> None:
+    """Delete a knowledge base with everything in it, also the stored files."""
+    documents = Document.objects.filter(knowledge_base=knowledge_base)
+    # Indexing locks a document before it saves passages. Without these locks it could add
+    # some to a document that is just being deleted.
+    list(documents.select_for_update().order_by("pk").values_list("pk", flat=True))
+    versions = DocumentVersion.objects.filter(document__in=documents)
+    keys = list(versions.values_list("file", flat=True))
+    knowledge_base.delete()
+    _delete_files_after_commit(keys)
+
+
 def _sha256(file: "File[Any]") -> str:
     digest = hashlib.sha256()
     for block in file.chunks():

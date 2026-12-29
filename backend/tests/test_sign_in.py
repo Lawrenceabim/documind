@@ -17,12 +17,6 @@ def user(app_role: None) -> User:
     return User.objects.create_user(EMAIL, PASSWORD)
 
 
-@pytest.fixture
-def browser() -> APIClient:
-    """Checks CSRF like a real request. The test client skips that by default."""
-    return APIClient(enforce_csrf_checks=True)
-
-
 def sign_in(client: APIClient, email: str = EMAIL, password: str = PASSWORD) -> Any:
     client.get(reverse("accounts:session"))
     return client.post(

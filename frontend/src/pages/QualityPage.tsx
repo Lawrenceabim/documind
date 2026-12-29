@@ -2,6 +2,7 @@ import { type CSSProperties, Fragment, useState } from "react";
 import { type SearchQuality, useSearchQuality } from "../api/queries";
 import { Loading, Problem, Section } from "../components/ui";
 import { formatDate } from "../lib/text";
+import { useTitle } from "../lib/title";
 
 type Config = SearchQuality["configs"][number];
 type Question = SearchQuality["questions"][number];
@@ -30,6 +31,7 @@ const signed = (value: number) => (value < 0 ? "−" : "+") + Math.abs(value).to
 
 export function QualityPage() {
   const quality = useSearchQuality();
+  useTitle("Search quality");
   if (quality.isPending) return <Loading />;
   if (quality.isError) return <Problem error={quality.error} />;
   const { configs, questions, documents, embedding_model, measured_at } = quality.data;
@@ -110,12 +112,12 @@ function Scores({ configs }: { configs: Config[] }) {
   );
 }
 
-/** Differences run from -RANGE to +RANGE. */
-const RANGE = 0.3;
-const place = (value: number) => `${(50 + (50 * value) / RANGE).toFixed(2)}%`;
-
-function Differences({ configs }: { configs: Config[] }) {
+export function Differences({ configs }: { configs: Config[] }) {
   const base = configs.find((config) => config.is_default);
+  // 0 is in the middle, and the longest line just fits.
+  const ends = configs.flatMap(({ difference: d }) => (d ? [d.low, d.high] : []));
+  const range = Math.max(...ends.map(Math.abs));
+  const place = (value: number) => `${(50 + (50 * value) / range).toFixed(2)}%`;
   return (
     <Section
       title="Is the difference real?"
@@ -155,7 +157,7 @@ function Differences({ configs }: { configs: Config[] }) {
   );
 }
 
-function Kinds({ configs, questions }: { configs: Config[]; questions: Question[] }) {
+export function Kinds({ configs, questions }: { configs: Config[]; questions: Question[] }) {
   const kinds = Object.keys(configs[0]?.ndcg_by_kind ?? {});
   return (
     <Section

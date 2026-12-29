@@ -1,3 +1,5 @@
 # Hashes of these files are part of evaluation results, so Git must not change line endings.
 backend/evaluation/** -text
 backend/evaluation/baseline.json linguist-generated
+backend/evaluation/baseline-demo.json linguist-generated
+backend/evaluation/**/*.pdf -diff

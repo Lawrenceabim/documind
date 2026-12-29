@@ -1,5 +1,5 @@
 import { Fragment, useRef, useState } from "react";
-import { useOutletContext } from "react-router";
+import { Link, useOutletContext } from "react-router";
 import { ApiError } from "../api/client";
 import {
   type Document,
@@ -8,6 +8,7 @@ import {
   useUpload,
   useVersions,
 } from "../api/queries";
+import { ConfirmDialog } from "../components/Dialog";
 import type { Place } from "../components/Shell";
 import { Empty, Loading, Problem, Status } from "../components/ui";
 import { formatDate, formatSize, statusOf } from "../lib/text";
@@ -66,9 +67,10 @@ export function DocumentsPage() {
   }
 
   const list = documents.data?.pages.flatMap((page) => page.results) ?? [];
+  const isEmpty = documents.isSuccess && list.length === 0;
   return (
     <section>
-      {canEdit && <DropArea onFiles={sendAll} />}
+      {canEdit && <DropArea isFirst={isEmpty} onFiles={sendAll} />}
       <ul className="notices" aria-live="polite">
         {notices.map(({ id, name, text, tone, conflict }) => (
           <li key={id} className={tone}>
@@ -96,17 +98,18 @@ export function DocumentsPage() {
       </ul>
       {documents.isPending && <Loading />}
       <Problem error={documents.error} />
-      {documents.isSuccess && list.length === 0 && (
+      {isEmpty && !canEdit && (
         <Empty title="No documents yet">
-          <p>
-            {canEdit
-              ? "Upload one above. It can be searched a few seconds later."
-              : "An owner or editor has to upload the first one."}
-          </p>
+          <p>An owner or editor has to upload the first one.</p>
         </Empty>
       )}
+      {list.length === 1 && list[0]?.status === "ready" && (
+        <p className="next-step">
+          Your first document is ready. <Link to="../ask">Ask a question about it</Link>
+        </p>
+      )}
       {list.length > 0 && (
-        <div className="table-wrap">
+        <div className="panel table-wrap">
           <table className="documents">
             <thead>
               <tr>
@@ -141,14 +144,16 @@ export function DocumentsPage() {
   );
 }
 
-function DropArea({ onFiles }: { onFiles: (files: File[]) => void }) {
+type DropAreaProps = { isFirst: boolean; onFiles: (files: File[]) => void };
+
+function DropArea({ isFirst, onFiles }: DropAreaProps) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   return (
     // Dropping is a shortcut for the button inside, which works with a keyboard.
     // biome-ignore lint/a11y/noStaticElementInteractions: see above
     <div
-      className={over ? "drop over" : "drop"}
+      className={`drop${isFirst ? " first" : ""}${over ? " over" : ""}`}
       onDragOver={(event) => {
         event.preventDefault();
         setOver(true);
@@ -160,6 +165,7 @@ function DropArea({ onFiles }: { onFiles: (files: File[]) => void }) {
         onFiles([...event.dataTransfer.files]);
       }}
     >
+      {isFirst && <h2>Add your first documents</h2>}
       <button type="button" onClick={() => input.current?.click()}>
         Upload documents
       </button>
@@ -196,7 +202,6 @@ function DocumentRow({ document, canEdit, onReplace }: RowProps) {
         <td>
           <strong>{document.name}</strong>
           {document.error && <p className="bad">{document.error}</p>}
-          <Problem error={remove.error} />
         </td>
         <td>
           <Status tone={status.tone}>{status.label}</Status>
@@ -217,44 +222,38 @@ function DocumentRow({ document, canEdit, onReplace }: RowProps) {
         </td>
         <td className="number">{document.chunk_count}</td>
         <td className="number">{formatSize(document.size_bytes)}</td>
-        <td>{formatDate(document.created_at)}</td>
+        <td className="date">{formatDate(document.created_at)}</td>
         {canEdit && (
           <td>
             <div className="actions">
-              {confirming ? (
-                <>
-                  <span>Delete it for everyone?</span>
-                  <button
-                    type="button"
-                    className="danger"
-                    disabled={remove.isPending}
-                    onClick={() => remove.mutate(document.id)}
-                  >
-                    Delete
-                  </button>
-                  <button type="button" className="quiet" onClick={() => setConfirming(false)}>
-                    Keep
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="quiet"
-                    aria-label={`Replace ${document.name}`}
-                    onClick={() => input.current?.click()}
-                  >
-                    Replace
-                  </button>
-                  <button
-                    type="button"
-                    className="quiet"
-                    aria-label={`Delete ${document.name}`}
-                    onClick={() => setConfirming(true)}
-                  >
-                    Delete
-                  </button>
-                </>
+              <button
+                type="button"
+                className="quiet"
+                aria-label={`Replace ${document.name}`}
+                onClick={() => input.current?.click()}
+              >
+                Replace
+              </button>
+              <button
+                type="button"
+                className="quiet"
+                aria-label={`Delete ${document.name}`}
+                onClick={() => setConfirming(true)}
+              >
+                Delete
+              </button>
+              {confirming && (
+                <ConfirmDialog
+                  title={`Delete ${document.name}?`}
+                  action="Delete document"
+                  pending={remove.isPending}
+                  error={remove.error}
+                  onClose={() => setConfirming(false)}
+                  onConfirm={() => remove.mutate(document.id)}
+                >
+                  Everyone in this organisation loses it, with all its versions. Search and answers
+                  stop using it at once. This cannot be undone.
+                </ConfirmDialog>
               )}
               <input
                 ref={input}
@@ -314,7 +313,7 @@ function Versions({ document }: { document: Document }) {
             <td>
               <code title={version.sha256}>{version.sha256.slice(0, 12)}</code>
             </td>
-            <td>{new Date(version.created_at).toLocaleString()}</td>
+            <td className="date">{new Date(version.created_at).toLocaleString()}</td>
           </tr>
         ))}
       </tbody>

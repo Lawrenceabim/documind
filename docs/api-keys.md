@@ -14,8 +14,8 @@ With the API it is `POST /organisations/{org_id}/api-keys/`:
 
 | Field | Meaning |
 | --- | --- |
-| `access` | `read` can list, search and ask questions. `write` can also create knowledge bases, and upload, update and delete documents. |
-| `knowledge_base` | Optional. The id of the only knowledge base the key may use. |
+| `access` | `read` can list, search and ask questions. `write` can also create knowledge bases, and upload, update and delete documents. Only a signed-in person can rename or delete a knowledge base. |
+| `knowledge_base` | Optional. The id of the only knowledge base the key may use. The key is deleted together with it. |
 
 Copy the key. It is shown only once. If you lose it, revoke it and create another.
 

@@ -7,14 +7,14 @@ const SAMPLES = "../backend/tests/data";
 
 async function signIn(page: Page, password = PASSWORD) {
   await page.getByLabel("Email").fill(EMAIL);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
 /** Every run makes its own knowledge base, so runs do not get in each other's way. */
 async function createKnowledgeBase(page: Page) {
   const organisationName = page.getByLabel("Organisation name");
-  const add = page.getByRole("button", { name: "New knowledge base" });
+  const add = page.getByRole("button", { name: "New knowledge base" }).first();
   await expect(organisationName.or(add)).toBeVisible();
   if (await organisationName.isVisible()) {
     await organisationName.fill("Browser test");
@@ -22,9 +22,12 @@ async function createKnowledgeBase(page: Page) {
   }
   await add.click();
   const name = `Policies ${Date.now()}`;
-  const sidebar = page.getByRole("navigation", { name: "Knowledge bases" });
-  await sidebar.getByLabel("Knowledge base name").fill(name);
-  await sidebar.getByRole("button", { name: "Create" }).click();
+  const dialog = page.getByRole("dialog", { name: "New knowledge base" });
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByLabel("Description").fill("Made by a browser test.");
+  await dialog.getByRole("button", { name: "Create and add documents" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Add your first documents")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
@@ -39,6 +42,7 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
   page.on("pageerror", (error) => problems.push(error.message));
 
   await page.goto("/");
+  await page.getByRole("link", { name: "Sign in" }).first().click();
   await signIn(page, "wrong password");
   await expect(page.getByRole("alert")).toHaveText("The email or password is not right.");
   await signIn(page);
@@ -83,18 +87,133 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
 
   await page.getByRole("link", { name: "Documents" }).click();
   await page.getByRole("button", { name: "Delete travel-policy.pdf" }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete document" }).click();
   await expect(documents).toHaveCount(1);
 
+  // Signed out, every address leads to the landing page.
+  const welcome = page.getByRole("heading", { level: 1, name: /^Answers you can check/ });
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(welcome).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(welcome).toBeVisible();
   expect(problems).toEqual([]);
 });
 
-test("create an API key, use it, and revoke it", async ({ page, playwright, baseURL }) => {
+test("stay on a new knowledge base when the page before it finishes late", async ({ page }) => {
+  const slow = await page.context().newCDPSession(page);
+  await slow.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  await page.goto("/login");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  const before = new URL(page.url()).pathname.replace(/\/documents$/, "");
+
+  // The list of documents arrives just when the new knowledge base is there.
+  let arrive = () => {};
+  const late = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  await page.route(`**${before.split("/")[2]}/documents/`, async (route) => {
+    const response = await route.fetch();
+    await late;
+    await route.fulfill({ response });
+  });
+  await page.route("**/knowledge-bases/", async (route) => {
+    const response = await route.fetch();
+    if (route.request().method() === "POST") arrive();
+    await route.fulfill({ response });
+  });
+  await page.goto(before);
+  await createKnowledgeBase(page);
+});
+
+test("meet the landing page first, and return to the address after signing in", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  const address = page.url();
+  await page.getByRole("link", { name: "About DocuMind" }).click();
+  const welcome = page.getByRole("heading", { level: 1, name: /^Answers you can check/ });
+  await expect(welcome).toBeVisible();
+  await page.getByRole("link", { name: "Open DocuMind" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+
+  await page.context().clearCookies();
+  await page.goto(address);
+  await expect(welcome).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "See how it works" }).click();
+  await expect(welcome).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await signIn(page);
+  await expect(page).toHaveURL(address);
+});
+
+test("rename and delete a knowledge base", async ({ page }) => {
+  await page.goto("/login");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  const address = page.url();
+  const name = `Renamed ${Date.now()}`;
+
+  await page.getByRole("button", { name: "Rename", exact: true }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill(name);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("link", { name })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete knowledge base" }).click();
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
+  await expect(page).not.toHaveURL(address);
+  await page.goto(address);
+  await expect(page.getByText(/this knowledge base/i).first()).toBeVisible();
+});
+
+test("show visitors what DocuMind does", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Answers you can check, word for word",
+  );
+  await page.getByRole("button", { name: "Can I bring my dog?" }).click();
+  await expect(page.locator(".example")).toContainText("I don't know");
+  // The scores come from the API, which has to allow visitors.
+  await expect(page.locator(".intervals > li")).toHaveCount(5);
+
+  // Dark is the default, and the choice stays after loading the page again.
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Light mode" }).click();
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+});
+
+test("keep the text on dark areas light in light mode", async ({ page }) => {
+  const [light, dark] = ["rgb(245, 241, 239)", "rgb(26, 18, 20)"];
+  await page.goto("/");
+  await page.getByRole("button", { name: "Light mode" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", light);
+  await expect(page.getByRole("link", { name: "Source code" }).first()).toHaveCSS("color", light);
+  await expect(page.getByRole("heading", { name: "How it is built" })).toHaveCSS("color", dark);
+  await expect(page.getByRole("contentinfo")).toContainText("© 2026 · Bimbo Lawrence Damitan");
+
+  await page.goto("/login");
+  await expect(page.locator(".login-picture .scene")).toHaveCSS("color", light);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", dark);
+  await signIn(page);
+  await expect(page.locator(".shell > aside")).toBeVisible();
+  await expect(page.locator(".shell > aside .copyright a")).toHaveCSS(
+    "color",
+    "rgb(179, 167, 169)",
+  );
+});
+
+test("create an API key, use it, and revoke it", async ({ page, playwright, baseURL }) => {
+  await page.goto("/login");
   await signIn(page);
   await createKnowledgeBase(page);
   const orgId = new URL(page.url()).pathname.split("/")[1];
@@ -114,14 +233,63 @@ test("create an API key, use it, and revoke it", async ({ page, playwright, base
   const list = `/api/v1/organisations/${orgId}/knowledge-bases/`;
   expect((await script.get(list)).status()).toBe(200);
   await page.getByRole("button", { name: `Revoke ${name}` }).click();
-  await page.getByRole("button", { name: "Revoke for good" }).click();
+  await page.getByRole("button", { name: "Revoke key" }).click();
   await expect(page.getByRole("row", { name })).toContainText("Revoked");
   expect((await script.get(list)).ok()).toBe(false);
   await script.dispose();
 });
 
+test("show the password, and choose a new one after forgetting it", async ({ page, request }) => {
+  // This opens many pages with a 3D scene. Without a graphics card, each moving scene takes
+  // most of the processor, so let them hold still.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("can you see me");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(password).toHaveValue("can you see me");
+
+  // The test inbox of Docker Compose. An older run can have left an email in it.
+  const newestLink = async () => {
+    const email = await request.get(`http://localhost:8025/view/latest.txt?query=to:${EMAIL}`);
+    return (await email.text()).match(/http\S+#\S+/)?.[0];
+  };
+  const before = await newestLink();
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  // The page before it has a field called Email too.
+  await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByRole("button", { name: "Send the link" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "its test inbox" })).toBeVisible();
+
+  let link: string | undefined;
+  await expect(async () => {
+    link = await newestLink();
+    expect(link).toBeDefined();
+    expect(link).not.toBe(before);
+  }).toPass({ timeout: 15_000 });
+
+  // The same password again, because the other tests need it.
+  await page.goto(link ?? "");
+  await page.getByLabel("New password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Save the new password" }).click();
+  await expect(page.getByText("Your password is changed.")).toBeVisible();
+  await signIn(page);
+  await createKnowledgeBase(page);
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.goto(link ?? "");
+  await page.getByLabel("New password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Save the new password" }).click();
+  await expect(page.getByRole("alert")).toContainText("expired or was already used");
+});
+
 test("show the search quality scores", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/login");
   await signIn(page);
   await createKnowledgeBase(page);
   await page.getByRole("link", { name: "Search quality" }).click();
@@ -134,9 +302,8 @@ test("say so while the AI model is not ready", async ({ page }) => {
   await page.route("**/language-model/", (route) =>
     route.fulfill({ json: { name: "test", ready: false } }),
   );
-  await page.goto("/");
+  await page.goto("/login");
   await signIn(page);
-  await createKnowledgeBase(page);
   await expect(page.locator(".model")).toContainText("Not ready");
 });
 
@@ -170,13 +337,17 @@ test("show an answer with its source, and never as HTML", async ({ page }) => {
       },
     }),
   );
-  await page.goto("/");
+  await page.goto("/login");
   await signIn(page);
   await createKnowledgeBase(page);
-  await page.getByRole("link", { name: "Ask" }).click();
+  await page
+    .getByLabel("Documents to upload")
+    .setInputFiles({ name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("Tea at four.") });
+  await page.getByRole("link", { name: "Ask a question about it" }).click();
   await page.getByLabel("Ask a question about these documents").fill("How much holiday do I get?");
   await page.keyboard.press("Enter");
 
+  await expect(page.locator(".asked time")).toHaveText(/\d{1,2}:\d{2}/);
   await expect(page.locator(".answer")).toContainText("<b>Enjoy</b>");
   await expect(page.locator("mark")).toHaveText("28 days of paid holiday");
   await expect(page.locator(".sources")).toContainText("Page 3, Holiday");

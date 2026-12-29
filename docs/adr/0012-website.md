@@ -30,7 +30,15 @@ Sign-in uses **Django's session cookie**. Django's CSRF check compares a header 
 
 Document and model text is only ever added to the page as **text**. As a second layer, a **content security policy** lets the browser run only scripts that come from the site itself.
 
-Two screens show how the system works. **Search quality** reads the saved results of the [retrieval evaluation](0009-retrieval-evaluation.md), which are about public documents only, so any signed-in user may see them. **API keys and usage** uses the endpoints from [ADR 0011](0011-api-keys-and-usage-limits.md).
+Signed-out visitors see a **landing page**. It shows the real search quality scores, so that endpoint is open to everyone. The scores and questions are in this public repository anyway, and they never include an organisation's data.
+
+The site is dark unless a person chooses light. It is black with one red, so states use brightness and shape, and only a problem has another colour (orange, with a sign).
+
+Three **3D scenes** show how an answer is made. A brain of 0s and 1s stands for the search, a laser reads the pages and lifts out the quote, and a scanner with a lens checks it. On the Ask page the laser shows the real passages and the real quote. The scenes write the words of the question in the 0s and 1s of their own ASCII code. They are made with **three.js**, because WebGL without a library would take far more code. It is about as large as the rest of the site, so a page loads it only when a scene is close to the visible part. The scenes are hidden from screen readers, and everything they say is also text. If the browser has no WebGL, the text is still complete.
+
+A scene draws only while it is visible, less often when nothing happens, and with fewer pixels on a slow computer. It **holds still while an answer is being written**, because the language model needs the processor. The other pages have floating 0s and 1s on a plain 2D canvas, with the same rule. All motion stops when the browser asks for reduced motion, or with the **Stop motion** button.
+
+Two screens show how the system works. **Search quality** reads the saved results of the [retrieval evaluation](0009-retrieval-evaluation.md), which are about public documents only, so anybody may see them. **API keys and usage** uses the endpoints from [ADR 0011](0011-api-keys-and-usage-limits.md).
 
 An answer can take a minute. While the model writes, the site runs the same search itself and shows the passages. A small endpoint says whether the model server is ready, so that a person does not wait for a model that is still loading. The page never shows an answer before its quotes are checked, so it shows the steps and their times instead of a half-written answer.
 
@@ -43,7 +51,7 @@ API types are generated from the OpenAPI schema. CI makes them again from the cu
 - The site can do nothing that the API does not allow. It hides buttons from viewers for convenience, and the API is what refuses them.
 - A wrong password, an unknown email and a disabled account give the same answer. The answer for an unknown email takes about as long, because Django hashes the password anyway.
 - One account can be tried 10 times a minute through the API. Somebody could use this to lock a person out for as long as they keep trying. It uses the counters from [ADR 0011](0011-api-keys-and-usage-limits.md). The Django admin login does not have this limit yet.
-- There is no sign-up, password reset or invitation page. Accounts are made with `createsuperuser` or in the admin.
+- There is no sign-up or invitation page. Forgotten passwords are covered by [ADR 0015](0015-forgotten-passwords.md). Accounts are made with `createsuperuser` or in the admin.
 - Questions and answers are kept only until the page is closed.
 - The search quality screen shows the last results that were saved in the repository. It does not measure again.
 - Asking a question on the site searches twice: once for the answer and once for the list of passages. The search takes milliseconds and the answer takes seconds.

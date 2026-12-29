@@ -11,13 +11,14 @@ atomic, so calls that arrive at the same moment cannot slip past a limit togethe
 import logging
 import time
 import uuid
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, ClassVar, cast
 
 from django.conf import settings
 from django.core.cache import cache
 from redis.exceptions import RedisError
 from rest_framework import status
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, Throttled
 from rest_framework.request import Request
 from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 MINUTE = 60
+HOUR = 60 * MINUTE
 DAY = 24 * 60 * 60
 
 
@@ -87,6 +89,18 @@ class UsageLimit(BaseThrottle):
     @classmethod
     def _cache_key(cls, subject: str) -> str:
         return f"limit:{cls.name}:{int(time.time() // cls.window)}:{subject}"
+
+
+def check_limits(throttles: Iterable[BaseThrottle], request: Request, view: APIView) -> None:
+    """Refuse the request at the first limit that it has reached.
+
+    DRF asks every throttle even after one refuses. A client stuck in a loop would then
+    use up its organisation's daily limit with calls that did nothing.
+    """
+    for throttle in throttles:
+        if not throttle.allow_request(request, view):
+            detail = throttle.text() if isinstance(throttle, UsageLimit) else None
+            raise Throttled(throttle.wait(), detail)
 
 
 class PerAddress(UsageLimit):

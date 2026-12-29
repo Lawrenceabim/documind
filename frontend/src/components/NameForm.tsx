@@ -21,7 +21,13 @@ export function NameForm<T>({ label, button, create, onCreated }: Props<T>) {
   }
 
   return (
-    <form className="name-form" action={submit}>
+    <form
+      className="name-form"
+      onSubmit={(event) => {
+        event.preventDefault(); // keeps the name when the server says no
+        submit(new FormData(event.currentTarget));
+      }}
+    >
       <label htmlFor={id}>{label}</label>
       <div className="field-row">
         <input id={id} name="name" required maxLength={120} autoComplete="off" />

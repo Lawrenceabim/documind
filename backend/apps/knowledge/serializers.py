@@ -19,7 +19,10 @@ class KnowledgeBaseSerializer(serializers.ModelSerializer[KnowledgeBase]):
 
     def validate_name(self, value: str) -> str:
         organisation = self.context["view"].membership.organisation
-        if KnowledgeBase.objects.for_org(organisation).filter(name=value).exists():
+        same = KnowledgeBase.objects.for_org(organisation).filter(name=value)
+        if self.instance:
+            same = same.exclude(pk=self.instance.pk)
+        if same.exists():
             raise serializers.ValidationError("A knowledge base with this name already exists.")
         return value
 

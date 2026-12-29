@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
 from apps.tenancy.context import tenant_context
 from apps.tenancy.limits import (
     AnswersPerDay,
@@ -51,7 +52,7 @@ from .services import (
     delete_knowledge_base,
     update_document,
 )
-from .topics import find_topics
+from .topics import demo_questions, find_topics
 
 logger = logging.getLogger(__name__)
 
@@ -268,8 +269,13 @@ class SearchView(_InKnowledgeBaseView):
 class TopicView(_InKnowledgeBaseView):
     @extend_schema(tags=["search"], responses=TopicSerializer(many=True))
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        """List a few headings from the newest documents, as ideas for a first question."""
-        topics = find_topics(self.get_knowledge_base())
+        """List a few headings from the newest documents, as ideas for a first question.
+
+        In the public demo these are questions that were tried before.
+        """
+        knowledge_base = self.get_knowledge_base()
+        is_demo = isinstance(request.user, User) and request.user.is_demo
+        topics = demo_questions(knowledge_base) if is_demo else find_topics(knowledge_base)
         return Response(TopicSerializer(topics, many=True).data)
 
 

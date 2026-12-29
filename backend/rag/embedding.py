@@ -18,53 +18,66 @@ class Embedder(Protocol):
     name: str
     dimensions: int
 
-    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+    def embed_passages(self, texts: Sequence[str]) -> list[list[float]]:
         """Return one vector of length 1 per text, in order."""
         ...
 
+    def embed_question(self, text: str) -> list[float]:
+        """Return a vector that is close to those of passages that answer the question."""
+        ...
 
-class MiniLmEmbedder:
-    """all-MiniLM-L6-v2, run locally on the CPU (ADR 0006).
 
-    English only. Text beyond 256 tokens (roughly 1,000 characters) is ignored, so
-    passages must be shorter than that. The model loads on first use.
+class GemmaEmbedder:
+    """EmbeddingGemma 300M, run locally on the CPU (ADR 0013).
+
+    Trained on more than 100 languages. A question in one finds passages in another. Text
+    beyond 512 tokens (roughly 2,000 characters) is ignored. The model loads on first use.
     """
 
-    name = "all-MiniLM-L6-v2"
-    dimensions = 384
-    _MAX_TOKENS = 256
-    _BATCH_SIZE = 32
+    name = "embeddinggemma-300m-q4"
+    dimensions = 768
+    # The model was trained with these words in front of every text.
+    _PASSAGE = "title: none | text: "
+    _QUESTION = "task: search result | query: "
+    _MAX_TOKENS = 512
+    # Larger batches are no faster on a CPU, and need more memory.
+    _BATCH_SIZE = 4
 
     def __init__(self, model_dir: Path) -> None:
         self._model_dir = model_dir
 
-    def embed(self, texts: Sequence[str]) -> list[list[float]]:
-        vectors: list[list[float]] = []
-        for start in range(0, len(texts), self._BATCH_SIZE):
-            vectors.extend(self._embed_batch(texts[start : start + self._BATCH_SIZE]))
-        return vectors
+    def embed_passages(self, texts: Sequence[str]) -> list[list[float]]:
+        return self._embed([self._PASSAGE + text for text in texts])
+
+    def embed_question(self, text: str) -> list[float]:
+        [vector] = self._embed([self._QUESTION + text])
+        return vector
 
     def count_tokens(self, texts: Sequence[str]) -> list[int]:
-        """How many tokens the model reads for each text, without the two it always adds."""
+        """How many tokens the model reads for each text, without those it always adds."""
         encoded = self._tokenizer.encode_batch(
             list(texts), add_special_tokens=False, padding=None, truncation=None
         )
         return [len(e.ids) for e in encoded]
 
+    def _embed(self, texts: Sequence[str]) -> list[list[float]]:
+        # Texts of similar length together, because short ones are padded to the longest.
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+        vectors: dict[int, list[float]] = {}
+        for start in range(0, len(order), self._BATCH_SIZE):
+            batch = order[start : start + self._BATCH_SIZE]
+            vectors.update(zip(batch, self._embed_batch([texts[i] for i in batch]), strict=True))
+        return [vectors[i] for i in range(len(texts))]
+
     def _embed_batch(self, texts: Sequence[str]) -> list[list[float]]:
         encoded = self._tokenizer.encode_batch(list(texts))
         ids = np.array([e.ids for e in encoded], dtype=np.int64)
         mask = np.array([e.attention_mask for e in encoded], dtype=np.int64)
-        [tokens, *_] = self._session.run(
-            None,
-            {"input_ids": ids, "attention_mask": mask, "token_type_ids": np.zeros_like(ids)},
+        [vectors] = self._session.run(
+            ["sentence_embedding"], {"input_ids": ids, "attention_mask": mask}
         )
-        # The model was trained to represent a text by the average of its token
-        # vectors. The mask leaves out the padding.
-        weights = mask[:, :, np.newaxis]
-        means = (np.asarray(tokens) * weights).sum(axis=1) / weights.sum(axis=1)
-        unit = means / np.linalg.norm(means, axis=1, keepdims=True)
-        result: list[list[float]] = unit.tolist()
+        rows = np.asarray(vectors)
+        result: list[list[float]] = (rows / np.linalg.norm(rows, axis=1, keepdims=True)).tolist()
         return result
 
     @cached_property
@@ -76,8 +89,12 @@ class MiniLmEmbedder:
 
     @cached_property
     def _session(self) -> onnxruntime.InferenceSession:
+        self._file("model_q4.onnx_data")  # the weights, which the runtime opens by itself
+        options = onnxruntime.SessionOptions()
+        # Gives memory back after a long document instead of keeping the peak.
+        options.enable_cpu_mem_arena = False
         return onnxruntime.InferenceSession(
-            str(self._file("model.onnx")), providers=["CPUExecutionProvider"]
+            str(self._file("model_q4.onnx")), options, providers=["CPUExecutionProvider"]
         )
 
     def _file(self, name: str) -> Path:

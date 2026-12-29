@@ -9,12 +9,13 @@ Each ADR records one significant decision: the context, the options considered, 
 | [0003](0003-own-the-rag-loop.md) | Implement retrieval and answering in our own code, not a RAG framework | Accepted |
 | [0004](0004-tenancy-and-row-level-security.md) | Shared-schema tenancy enforced by Postgres row-level security | Accepted |
 | [0005](0005-file-storage.md) | Store uploads on a shared volume, behind Django's storage interface | Accepted |
-| [0006](0006-local-embedding-model.md) | Embed text with a small local model | Accepted |
+| [0006](0006-local-embedding-model.md) | Embed text with a small local model | Accepted, model replaced by 0013 |
 | [0007](0007-parsing-untrusted-files.md) | Parse uploads with memory-safe libraries in a separate, limited process | Accepted |
 | [0008](0008-duplicates-and-versions.md) | Find duplicates by file hash, and update documents through explicit versions | Accepted |
 | [0009](0009-retrieval-evaluation.md) | Judge search by quotes from the documents, inside the real database | Accepted |
 | [0010](0010-answers-with-checked-citations.md) | Answer with a small local model, and check every quote in code | Accepted |
 | [0011](0011-api-keys-and-usage-limits.md) | Hashed, scoped API keys, and usage limits counted in Redis | Accepted |
 | [0012](0012-website.md) | A React site on the same address as the API, signed in with a session cookie | Accepted |
+| [0013](0013-search-in-many-languages.md) | A multilingual embedding model, and keyword rules by detected language | Accepted |
 
 Template: Context · Options · Decision · Consequences · Revisit when.

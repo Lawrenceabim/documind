@@ -1,0 +1,225 @@
+{
+  "sets": [
+    {
+      "name": "german questions, german documents",
+      "corpus": "evaluation/corpus-de",
+      "questions": [
+        {
+          "question": "Wie schnell müssen wir eine Datenpanne der Aufsichtsbehörde melden?",
+          "expect": [
+            "72"
+          ]
+        },
+        {
+          "question": "Ab welchem Alter darf ein Kind selbst einwilligen?",
+          "expect": [
+            "16|sechzehn"
+          ]
+        },
+        {
+          "question": "Wie hoch kann die Geldbuße nach Artikel 83 Absatz 5 höchstens sein?",
+          "expect": [
+            "20|4 ?%"
+          ]
+        },
+        {
+          "question": "Kann ich meine Einwilligung zurücknehmen?",
+          "expect": [
+            "jederzeit|\\bja\\b|widerruf"
+          ]
+        },
+        {
+          "question": "Wie werde ich Werbung von einem Unternehmen los?",
+          "expect": [
+            "widerspr"
+          ]
+        },
+        {
+          "question": "Muss die Geschäftsführung an Schulungen zur Cybersicherheit teilnehmen?",
+          "expect": [
+            "\\bja\\b|müssen|muss|verpflichtet"
+          ]
+        },
+        {
+          "question": "Bis wann müssen die Mitgliedstaaten die NIS2-Richtlinie umsetzen?",
+          "expect": [
+            "17\\. Oktober 2024"
+          ]
+        },
+        {
+          "question": "Wann ist die Frühwarnung bei einem erheblichen Sicherheitsvorfall fällig?",
+          "expect": [
+            "24"
+          ]
+        },
+        {
+          "question": "Wann muss der Abschlussbericht zu einem Sicherheitsvorfall da sein?",
+          "expect": [
+            "(einen|einem|1|eines) Monat"
+          ]
+        },
+        {
+          "question": "Wie hoch ist die Geldbuße für wichtige Einrichtungen nach NIS2?",
+          "expect": [
+            "7|1,4"
+          ]
+        },
+        {
+          "question": "Wann muss ein Unternehmen einen Datenschutzbeauftragten benennen?",
+          "expect": [
+            "Kerntätigkeit|Überwachung|umfangreich|Behörde"
+          ]
+        },
+        {
+          "question": "Reicht ein schon angekreuztes Kästchen als Einwilligung?",
+          "expect": [
+            "nein|nicht|keine"
+          ]
+        },
+        {
+          "question": "Wie viele Urlaubstage stehen mir zu?",
+          "expect": null
+        },
+        {
+          "question": "Wie heißt der Präsident des BSI?",
+          "expect": null
+        },
+        {
+          "question": "Was kostet ein externer Datenschutzbeauftragter pro Monat?",
+          "expect": null
+        },
+        {
+          "question": "Wie hoch war die Geldbuße gegen Amazon?",
+          "expect": null
+        },
+        {
+          "question": "Welche Firewall soll ich kaufen?",
+          "expect": null
+        },
+        {
+          "question": "Wie lang muss ein sicheres Passwort sein?",
+          "expect": null
+        },
+        {
+          "question": "Was steht im IT-Grundschutz-Kompendium zu Backups?",
+          "expect": null
+        },
+        {
+          "question": "Wie viele Einwohner hat Deutschland?",
+          "expect": null
+        }
+      ]
+    },
+    {
+      "name": "german questions, english documents",
+      "corpus": "tests/data",
+      "questions": [
+        {
+          "question": "Wie viele Urlaubstage bekomme ich?",
+          "expect": [
+            "28"
+          ]
+        },
+        {
+          "question": "Wie viel darf ein Hotel in Paris höchstens kosten?",
+          "expect": [
+            "190"
+          ]
+        },
+        {
+          "question": "Was kostet ein großer Cappuccino?",
+          "expect": [
+            "4[.,]10"
+          ]
+        },
+        {
+          "question": "Ab wann brauche ich ein Attest vom Arzt?",
+          "expect": [
+            "vierten|4\\."
+          ]
+        },
+        {
+          "question": "Dürfen Baristas von zu Hause arbeiten?",
+          "expect": [
+            "nicht|nein|kein"
+          ]
+        },
+        {
+          "question": "Ich habe meinen Laptop verloren, was jetzt?",
+          "expect": [
+            "\\bIT\\b",
+            "Stunde"
+          ]
+        },
+        {
+          "question": "Wie lang ist meine Kündigungsfrist?",
+          "expect": [
+            "(vier|4) Wochen"
+          ]
+        },
+        {
+          "question": "Wie heiß soll die Milch sein?",
+          "expect": [
+            "60"
+          ]
+        },
+        {
+          "question": "Was passiert mit übrig gebliebenem Gebäck?",
+          "expect": [
+            "Tafel|food bank|Lebensmittel"
+          ]
+        },
+        {
+          "question": "Wie lange dauert die Lieferung nach Deutschland?",
+          "expect": [
+            "zwei bis drei|2 ?(-|–|bis) ?3"
+          ]
+        },
+        {
+          "question": "Darf mich jemand aus der IT nach meinem Passwort fragen?",
+          "expect": [
+            "nein|nie|nicht"
+          ]
+        },
+        {
+          "question": "Was tue ich, wenn ich im Ausland meinen Pass verliere?",
+          "expect": [
+            "Botschaft"
+          ]
+        },
+        {
+          "question": "Wie viele Tage Elternzeit bekomme ich?",
+          "expect": null
+        },
+        {
+          "question": "Wie lautet das WLAN-Passwort?",
+          "expect": null
+        },
+        {
+          "question": "Was kostet ein Latte?",
+          "expect": null
+        },
+        {
+          "question": "Wer hat die Sunrise Coffee Company gegründet?",
+          "expect": null
+        },
+        {
+          "question": "Was ist die Hauptstadt von Frankreich?",
+          "expect": null
+        },
+        {
+          "question": "Wie viele Mitarbeiter hat die Firma?",
+          "expect": null
+        },
+        {
+          "question": "Zahlt die Firma etwas zur Rente dazu?",
+          "expect": null
+        },
+        {
+          "question": "Gibt es einen Betriebsrat?",
+          "expect": null
+        }
+      ]
+    }
+  ]
+}

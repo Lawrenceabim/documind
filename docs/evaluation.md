@@ -1,6 +1,6 @@
 # Measuring search quality
 
-Search is judged with 63 test questions about four public documents: the GDPR, the NIS2 directive, the NIST Cybersecurity Framework 2.0 and NIST's incident response guide ([sources and licences](../backend/evaluation/corpus-sources.md)). For each question we know which passages answer it, so we can count how often search finds them.
+Search is judged with 152 test questions about public documents. 63 are in English, about four documents: the GDPR, the NIS2 directive, the NIST Cybersecurity Framework 2.0 and NIST's incident response guide ([sources and licences](../backend/evaluation/corpus-sources.md)). 89 are in German: 53 about the German GDPR and NIS2, and 36 about the English documents. For each question we know which passages answer it, so we can count how often search finds them.
 
 ## Run it
 
@@ -10,59 +10,97 @@ With the stack running:
 docker compose exec api python manage.py evaluate_retrieval
 ```
 
-It takes about a minute or two and prints the tables below. It works in a temporary organisation inside a database transaction that is always rolled back, so your own knowledge bases are neither used nor changed. Add `--output evaluation/run.json` to save every result, or `--golden-set` and `--corpus` to use your own questions and documents.
+It takes about five minutes on 4 CPU cores and prints the tables below. [Development](development.md#measure-search-quality) has the commands for the German questions. It works in a temporary organisation inside a database transaction that is always rolled back, so your own knowledge bases are neither used nor changed. Add `--output evaluation/run.json` to save every result, or `--golden-set` and `--corpus` to use your own questions and documents.
 
-## Results, 26 December 2026
+## Results, 28 December 2026
 
-The website shows these too, with every question, under **Search quality**. It reads `evaluation/baseline.json`.
+The website shows the English results, with every question, under **Search quality**. It reads `evaluation/baseline.json`.
 
-nDCG@10 is the main score. 1 is perfect.
+nDCG@10 is the main score. 1 is perfect. This is hybrid search with the paragraph chunker, which is what DocuMind uses:
+
+| Questions / documents | Before | Now | 95% interval of the difference |
+| --- | --- | --- | --- |
+| English / English (63) | 0.603 | **0.760** | +0.069 to +0.243 |
+| German / German (53) | 0.267 | **0.616** | +0.243 to +0.454 |
+| German / English (36) | 0.078 | **0.745** | +0.535 to +0.791 |
+
+"Before" is the English embedding model and English keyword rules. "Now" is a multilingual model, keyword rules for the language of each document, and less weight for keyword search ([ADR 0013](adr/0013-search-in-many-languages.md)).
+
+### English questions
 
 | Chunker / search | Chunks | Precision@5 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 |
 | --- | --- | --- | --- | --- | --- | --- |
-| paragraph / hybrid (the default) | 1773 | 0.200 | 0.698 | 0.794 | 0.543 | 0.602 |
-| paragraph / semantic | 1773 | 0.206 | 0.794 | 0.810 | 0.530 | 0.599 |
-| paragraph / keyword | 1773 | 0.152 | 0.540 | 0.603 | 0.421 | 0.465 |
-| window / hybrid | 772 | 0.225 | 0.714 | 0.810 | 0.573 | 0.630 |
-| window / semantic | 772 | 0.235 | 0.825 | 0.841 | 0.607 | **0.665** |
-| window / keyword | 772 | 0.184 | 0.603 | 0.619 | 0.462 | 0.501 |
+| paragraph / hybrid (the default) | 1774 | 0.270 | 0.913 | 0.944 | 0.702 | 0.760 |
+| paragraph / semantic | 1774 | 0.263 | 0.897 | 0.944 | 0.763 | 0.803 |
+| paragraph / keyword | 1774 | 0.152 | 0.540 | 0.603 | 0.421 | 0.465 |
+| window / hybrid | 824 | 0.270 | 0.889 | 0.937 | 0.725 | 0.777 |
+| window / semantic | 824 | 0.273 | 0.921 | 0.937 | 0.728 | 0.780 |
+| window / keyword | 824 | 0.178 | 0.540 | 0.635 | 0.453 | 0.496 |
 
 nDCG@10 by kind of question:
 
 | Chunker / search | exact (15) | direct (18) | everyday (18) | short (12) |
 | --- | --- | --- | --- | --- |
-| paragraph / hybrid (the default) | 0.751 | 0.778 | 0.282 | 0.631 |
-| paragraph / semantic | 0.552 | 0.757 | 0.385 | 0.741 |
+| paragraph / hybrid (the default) | 0.792 | 0.851 | 0.666 | 0.725 |
+| paragraph / semantic | 0.801 | 0.842 | 0.779 | 0.781 |
 | paragraph / keyword | 0.631 | 0.732 | 0.068 | 0.453 |
-| window / hybrid | **0.837** | **0.792** | 0.217 | 0.746 |
-| window / semantic | 0.662 | 0.769 | **0.451** | **0.835** |
-| window / keyword | 0.775 | 0.692 | 0.069 | 0.518 |
+| window / hybrid | 0.783 | 0.893 | 0.677 | 0.746 |
+| window / semantic | 0.772 | 0.873 | 0.707 | 0.760 |
+| window / keyword | 0.730 | 0.696 | 0.064 | 0.553 |
 
 - **exact** names an article or identifier: "GV.SC-07".
 - **direct** uses the document's own words: "What are the four CSF Tiers?"
 - **everyday** uses other words: "How do I make a firm stop sending me adverts?"
 - **short** is one word, which the documents may not use: "minors".
 
-Difference in nDCG@10 on the same questions:
+### German questions, German documents
 
-| Comparison | Difference | 95% interval |
-| --- | --- | --- |
-| paragraph: hybrid vs semantic | +0.003 | -0.073 to +0.078 |
-| paragraph: hybrid vs keyword | +0.137 | +0.056 to +0.217 |
-| window: hybrid vs semantic | -0.036 | -0.118 to +0.046 |
-| window: hybrid vs keyword | +0.129 | +0.061 to +0.202 |
-| hybrid: window vs paragraph | +0.028 | -0.037 to +0.094 |
+The official German texts of the GDPR and NIS2.
+
+| Chunker / search | Chunks | Precision@5 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 |
+| --- | --- | --- | --- | --- | --- | --- |
+| paragraph / hybrid (the default) | 1544 | 0.204 | 0.774 | 0.830 | 0.545 | 0.616 |
+| paragraph / semantic | 1544 | 0.211 | 0.792 | 0.830 | 0.575 | 0.638 |
+| paragraph / keyword | 1544 | 0.094 | 0.377 | 0.528 | 0.264 | 0.326 |
+| window / hybrid | 948 | 0.196 | 0.774 | 0.887 | 0.516 | 0.607 |
+| window / semantic | 948 | 0.196 | 0.792 | 0.868 | 0.528 | 0.612 |
+| window / keyword | 948 | 0.091 | 0.396 | 0.472 | 0.271 | 0.319 |
+
+nDCG@10 by kind of question:
+
+| Chunker / search | exact (11) | direct (14) | everyday (18) | short (10) |
+| --- | --- | --- | --- | --- |
+| paragraph / hybrid (the default) | 0.718 | 0.670 | 0.612 | 0.435 |
+| paragraph / semantic | 0.745 | 0.644 | 0.678 | 0.440 |
+| paragraph / keyword | 0.453 | 0.554 | 0.045 | 0.371 |
+| window / hybrid | 0.662 | 0.702 | 0.554 | 0.507 |
+| window / semantic | 0.704 | 0.759 | 0.497 | 0.510 |
+| window / keyword | 0.285 | 0.496 | 0.127 | 0.453 |
+
+### German questions, English documents
+
+The direct and everyday questions from the English set, in German, with the same right answers.
+
+| Chunker / search | Chunks | Precision@5 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 |
+| --- | --- | --- | --- | --- | --- | --- |
+| paragraph / hybrid (the default) | 1774 | 0.228 | 0.847 | 0.875 | 0.704 | 0.745 |
+| paragraph / semantic | 1774 | 0.228 | 0.847 | 0.875 | 0.732 | 0.766 |
+| paragraph / keyword | 1774 | 0.017 | 0.083 | 0.111 | 0.049 | 0.064 |
+| window / hybrid | 824 | 0.228 | 0.806 | 0.889 | 0.621 | 0.686 |
+| window / semantic | 824 | 0.228 | 0.806 | 0.889 | 0.621 | 0.686 |
+| window / keyword | 824 | 0.028 | 0.083 | 0.111 | 0.054 | 0.068 |
 
 ### What this shows
 
-- **Hybrid search does not beat semantic search here.** It is level with the paragraph chunker and slightly behind with the window chunker, by less than these questions can prove. It clearly beats keyword search.
-- **The average hides a trade.** Hybrid is better when a question names something exactly, and worse when it is in everyday words. Keyword search then matches unimportant words, and Reciprocal Rank Fusion trusts both lists equally, so its bad results push out good ones.
-- **Everyday questions are the weakest kind** in every configuration. One-word searches were expected to be, but do better.
-- The window chunker scores higher on average, but the interval includes 0. Its passages are almost three times as long, which makes it easier for one to contain the answer and leaves a reader more to read.
+- **German works, and English got better too.** The largest gain is in everyday questions, which were the weakest kind: 0.28 to 0.67 in English and 0.02 to 0.61 in German.
+- **A question finds passages in another language**, about as well as in its own. Keyword search cannot do that, so this comes from the embedding model alone.
+- **German is still behind English** (0.616 and 0.760). The questions and documents differ, and nobody has looked yet for right passages missing from the German answer key, so part of the gap may come from the test. One-word German searches are the weakest kind.
+- **Hybrid search does not beat semantic search.** With the paragraph chunker it is behind by 0.043 in English (interval -0.078 to -0.009). ADR 0013 says why keyword search was kept.
+- **The two chunkers are level.** No interval between them excludes 0.
 
-## Changes measured so far
+## Earlier changes
 
-nDCG@10 with the paragraph chunker, on the same 63 questions:
+Measured on 26 December with the English model. nDCG@10 with the paragraph chunker, on the same 63 questions:
 
 | Change | Hybrid | Semantic | Keyword | Passages that start with a small letter |
 | --- | --- | --- | --- | --- |
@@ -98,7 +136,7 @@ Recall matters most for a system that writes answers: it cannot use a passage th
 
 Two details differ from the simplest textbook versions, because the same fact often appears in several places. Recall counts facts, not passages. In nDCG a fact earns points once, so repeating it does not help.
 
-The 95% interval comes from a paired bootstrap: draw 63 questions at random with repeats, 10,000 times, and see how much the difference moves. If the interval contains 0, other questions could have reversed the result.
+The 95% interval comes from a paired bootstrap: draw as many questions as there are at random with repeats, 10,000 times, and see how much the difference moves. If the interval contains 0, other questions could have reversed the result.
 
 ## How the questions were made
 
@@ -108,10 +146,12 @@ The same fact often appears twice, for example in a recital and in an article of
 
 Limits to keep in mind:
 
-- 63 questions can show large differences, not small ones.
+- 36 to 63 questions can show large differences, not small ones.
 - The same author wrote the questions and knew how search works.
 - A new search method may find good passages that nobody has marked yet. Repeat the second step before trusting a comparison with it.
-- The documents are English legal and security texts. Other documents may behave differently.
+- The German questions have not had the second step yet, so their scores may be too low.
+- The multilingual model was chosen, and the weight of keyword search set, on these same questions.
+- The documents are legal and security texts in English and German. Other documents may behave differently.
 
 ## File formats
 

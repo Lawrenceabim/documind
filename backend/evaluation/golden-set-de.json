@@ -1,0 +1,1049 @@
+{
+  "format": "documind.golden-set",
+  "format_version": 1,
+  "name": "eu-security-german",
+  "version": 1,
+  "questions": [
+    {
+      "id": "exact-01",
+      "kind": "exact",
+      "question": "Was verlangt Artikel 33 DSGVO?",
+      "answer": "Verletzungen möglichst binnen 72 Stunden der Aufsichtsbehörde melden.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 52,
+              "quote": "meldet der Verantwortliche unverzüglich und möglichst binnen 72 Stunden, nachdem ihm die Verletzung bekannt wurde, diese der gemäß Artikel 51 zuständigen Aufsichtsbehörde"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact-02",
+      "kind": "exact",
+      "question": "Artikel 17 DSGVO Recht auf Löschung",
+      "answer": "Personenbezogene Daten müssen auf Verlangen gelöscht werden, wenn ein Grund zutrifft.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 43,
+              "quote": "Die betroffene Person hat das Recht, von dem Verantwortlichen zu verlangen, dass sie betreffende personenbezogene Daten unverzüglich gelöscht werden"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact-03",
+      "kind": "exact",
+      "question": "NIS2 Artikel 21 Risikomanagementmaßnahmen",
+      "answer": "Ein gefahrenübergreifender Ansatz mit mindestens zehn Maßnahmen.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 48,
+              "quote": "Die in Absatz 1 genannten Maßnahmen müssen auf einem gefahrenübergreifenden Ansatz beruhen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact-04",
+      "kind": "exact",
+      "question": "Was ist EU-CyCLONe?",
+      "answer": "Das Europäische Netzwerk der Verbindungsorganisationen für Cyberkrisen.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 45,
+              "quote": "wird das Europäische Netzwerk der Verbindungsorganisationen für Cyberkrisen (European Cyber Crises Liaison Organisation Network, EU-CyCLONe) eingerichtet"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact-05",
+      "kind": "exact",
+      "question": "Was steht in Artikel 83 Absatz 5 DSGVO zu Geldbußen?",
+      "answer": "Bis zu 20 Mio. EUR oder 4 % des weltweiten Jahresumsatzes.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 83,
+              "quote": "im Fall eines Unternehmens von bis zu 4 % seines gesamten weltweit erzielten Jahresumsatzes des vorangegangenen Geschäftsjahrs verhängt, je nachdem, welcher der Beträge höher ist: a) die Grundsätze"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact-06",
+      "kind": "exact",
+      "question": "Artikel 35 Datenschutz-Folgenabschätzung",
+      "answer": "Vorab eine Abschätzung der Folgen, wenn ein hohes Risiko besteht.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 53,
+              "quote": "so führt der Verantwortliche vorab eine Abschätzung der Folgen der vorgesehenen Verarbeitungsvorgänge für den Schutz personenbezogener Daten durch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact-07",
+      "kind": "exact",
+      "question": "NIS2 Artikel 23 Absatz 4 Frühwarnung",
+      "answer": "Innerhalb von 24 Stunden.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 50,
+              "quote": "innerhalb von 24 Stunden nach Kenntnisnahme des erheblichen Sicherheitsvorfalls, eine Frühwarnung"
+            },
+            {
+              "document": "nis2-de.pdf",
+              "page": 20,
+              "quote": "unverzüglich und spätestens binnen 24 Stunden eine Frühwarnung übermitteln müssen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact-08",
+      "kind": "exact",
+      "question": "Artikel 28 Absatz 3 DSGVO Vertrag mit dem Auftragsverarbeiter",
+      "answer": "Die Verarbeitung braucht einen bindenden Vertrag mit festgelegtem Inhalt.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 49,
+              "quote": "Die Verarbeitung durch einen Auftragsverarbeiter erfolgt auf der Grundlage eines Vertrags oder eines anderen Rechtsinstruments"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact-09",
+      "kind": "exact",
+      "question": "Wann wurde die Richtlinie 95/46/EG aufgehoben?",
+      "answer": "Am 25. Mai 2018.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 86,
+              "quote": "Die Richtlinie 95/46/EG wird mit Wirkung vom 25. Mai 2018 aufgehoben."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact-10",
+      "kind": "exact",
+      "question": "Artikel 37 DSGVO",
+      "answer": "Wann ein Datenschutzbeauftragter benannt werden muss.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 55,
+              "quote": "Der Verantwortliche und der Auftragsverarbeiter benennen auf jeden Fall einen Datenschutzbeauftragten, wenn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exact-11",
+      "kind": "exact",
+      "question": "Artikel 22 DSGVO automatisierte Entscheidungen",
+      "answer": "Das Recht, keiner rein automatisierten Entscheidung unterworfen zu werden.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 46,
+              "quote": "Die betroffene Person hat das Recht, nicht einer ausschließlich auf einer automatisierten Verarbeitung — einschließlich Profiling — beruhenden Entscheidung unterworfen zu werden"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-01",
+      "kind": "direct",
+      "question": "Innerhalb welcher Frist muss eine Verletzung des Schutzes personenbezogener Daten der Aufsichtsbehörde gemeldet werden?",
+      "answer": "Möglichst binnen 72 Stunden.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 52,
+              "quote": "meldet der Verantwortliche unverzüglich und möglichst binnen 72 Stunden, nachdem ihm die Verletzung bekannt wurde, diese der gemäß Artikel 51 zuständigen Aufsichtsbehörde"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 17,
+              "quote": "unverzüglich und, falls möglich, binnen höchstens 72 Stunden, nachdem ihm die Verletzung bekannt wurde, unterrichten"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-02",
+      "kind": "direct",
+      "question": "Wie hoch ist die maximale Geldbuße für wesentliche Einrichtungen nach NIS2?",
+      "answer": "Mindestens 10 Mio. EUR oder 2 % des Umsatzes.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 60,
+              "quote": "10 000 000 EUR oder mit einem Höchstbetrag von mindestens 2 % des gesamten weltweiten im vorangegangenen Geschäftsjahr getätigten Umsatzes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-03",
+      "kind": "direct",
+      "question": "Wie hoch ist die maximale Geldbuße für wichtige Einrichtungen nach NIS2?",
+      "answer": "Mindestens 7 Mio. EUR oder 1,4 % des Umsatzes.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 60,
+              "quote": "7 000 000 EUR oder mit einem Höchstbetrag von mindestens 1,4 % des gesamten weltweiten im vorangegangenen Geschäftsjahr getätigten Umsatzes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-04",
+      "kind": "direct",
+      "question": "Bis wann müssen die Mitgliedstaaten die NIS2-Richtlinie umsetzen?",
+      "answer": "Bis zum 17. Oktober 2024.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 63,
+              "quote": "Bis zum 17. Oktober 2024 erlassen und veröffentlichen die Mitgliedstaaten die erforderlichen Vorschriften"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-05",
+      "kind": "direct",
+      "question": "Wie ist Pseudonymisierung definiert?",
+      "answer": "Verarbeitung, bei der Daten ohne zusätzliche Informationen keiner Person zugeordnet werden können.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 33,
+              "quote": "„Pseudonymisierung“ die Verarbeitung personenbezogener Daten in einer Weise, dass die personenbezogenen Daten ohne Hinzuziehung zusätzlicher Informationen nicht mehr einer spezifischen betroffenen Person zugeordnet werden können"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-06",
+      "kind": "direct",
+      "question": "Wann muss ein Datenschutzbeauftragter benannt werden?",
+      "answer": "Bei Behörden, umfangreicher Überwachung oder umfangreicher Verarbeitung besonderer Daten.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 55,
+              "quote": "Der Verantwortliche und der Auftragsverarbeiter benennen auf jeden Fall einen Datenschutzbeauftragten, wenn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-07",
+      "kind": "direct",
+      "question": "Was enthält die Meldung eines Sicherheitsvorfalls nach NIS2, und wann ist sie fällig?",
+      "answer": "Innerhalb von 72 Stunden, mit einer ersten Bewertung.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 50,
+              "quote": "innerhalb von 72 Stunden nach Kenntnisnahme des erheblichen Sicherheitsvorfalls, eine Meldung über den Sicherheitsvorfall"
+            },
+            {
+              "document": "nis2-de.pdf",
+              "page": 20,
+              "quote": "aber innerhalb von 72 Stunden, nachdem sie Kenntnis von dem erheblichen Sicherheitsvorfall erlangt haben"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-08",
+      "kind": "direct",
+      "question": "Was umfasst das Recht auf Datenübertragbarkeit?",
+      "answer": "Eigene Daten in einem maschinenlesbaren Format zu erhalten und weiterzugeben.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 45,
+              "quote": "in einem strukturierten, gängigen und maschinenlesbaren Format zu erhalten"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 13,
+              "quote": "in einem strukturierten, gängigen, maschinenlesbaren und interoperablen Format zu erhalten"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-09",
+      "kind": "direct",
+      "question": "Welche Aufgaben hat das CSIRTs-Netzwerk?",
+      "answer": "Unter anderem Informationsaustausch zu den Kapazitäten der CSIRTs.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 44,
+              "quote": "Das CSIRTs-Netzwerk hat folgende Aufgaben:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-10",
+      "kind": "direct",
+      "question": "Wann ist die Verarbeitung personenbezogener Daten rechtmäßig?",
+      "answer": "Wenn mindestens eine der sechs Bedingungen erfüllt ist.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 36,
+              "quote": "Die Verarbeitung ist nur rechtmäßig, wenn mindestens eine der nachstehenden Bedingungen erfüllt ist:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-11",
+      "kind": "direct",
+      "question": "Ab welchem Alter kann ein Kind in Dienste der Informationsgesellschaft einwilligen?",
+      "answer": "Ab 16 Jahren; Mitgliedstaaten können bis 13 heruntergehen.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 37,
+              "quote": "wenn das Kind das sechzehnte Lebensjahr vollendet hat"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-12",
+      "kind": "direct",
+      "question": "Was ist ein Beinahe-Vorfall?",
+      "answer": "Ein Ereignis, das Schaden hätte anrichten können, aber verhindert wurde.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 33,
+              "quote": "beeinträchtigt haben könnte, dessen Eintritt jedoch erfolgreich verhindert wurde bzw. das nicht eingetreten ist;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-13",
+      "kind": "direct",
+      "question": "Wann gilt ein Sicherheitsvorfall als erheblich?",
+      "answer": "Bei schwerwiegenden Betriebsstörungen, finanziellen Verlusten oder erheblichen Schäden für andere.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 50,
+              "quote": "er schwerwiegende Betriebsstörungen der Dienste oder finanzielle Verluste für die betreffende Einrichtung verursacht hat oder verursachen kann;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-14",
+      "kind": "direct",
+      "question": "Wann ist der Abschlussbericht zu einem Sicherheitsvorfall fällig?",
+      "answer": "Spätestens einen Monat nach der Meldung.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 50,
+              "quote": "spätestens einen Monat nach Übermittlung der Meldung des Sicherheitsvorfalls gemäß Buchstabe b einen Abschlussbericht"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-01",
+      "kind": "everyday",
+      "question": "Kann ich von einer Firma verlangen, dass sie alles löscht, was sie über mich hat?",
+      "answer": "Ja, wenn einer der Gründe zutrifft.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 43,
+              "quote": "Die betroffene Person hat das Recht, von dem Verantwortlichen zu verlangen, dass sie betreffende personenbezogene Daten unverzüglich gelöscht werden"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 12,
+              "quote": "sollten betroffene Personen Anspruch darauf haben, dass ihre personenbezogenen Daten gelöscht und nicht mehr verarbeitet werden"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-02",
+      "kind": "everyday",
+      "question": "Wir wurden gehackt und Kundendaten sind weg. Wie schnell müssen wir das der Behörde sagen?",
+      "answer": "Möglichst binnen 72 Stunden.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 52,
+              "quote": "meldet der Verantwortliche unverzüglich und möglichst binnen 72 Stunden, nachdem ihm die Verletzung bekannt wurde, diese der gemäß Artikel 51 zuständigen Aufsichtsbehörde"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 17,
+              "quote": "unverzüglich und, falls möglich, binnen höchstens 72 Stunden, nachdem ihm die Verletzung bekannt wurde, unterrichten"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-03",
+      "kind": "everyday",
+      "question": "Müssen wir die Leute warnen, deren Daten gestohlen wurden?",
+      "answer": "Ja, unverzüglich, wenn ein hohes Risiko besteht.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 52,
+              "quote": "so benachrichtigt der Verantwortliche die betroffene Person unverzüglich von der Verletzung"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 17,
+              "quote": "Der für die Verarbeitung Verantwortliche sollte die betroffene Person unverzüglich von der Verletzung des Schutzes personenbezogener Daten benachrichtigen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-04",
+      "kind": "everyday",
+      "question": "Darf ein Computer meinen Kredit ablehnen, ohne dass ein Mensch draufschaut?",
+      "answer": "Grundsätzlich nicht.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 46,
+              "quote": "Die betroffene Person hat das Recht, nicht einer ausschließlich auf einer automatisierten Verarbeitung — einschließlich Profiling — beruhenden Entscheidung unterworfen zu werden"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 14,
+              "quote": "wie die automatische Ablehnung eines Online-Kreditantrags oder Online-Einstellungsverfahren ohne jegliches menschliche Eingreifen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-05",
+      "kind": "everyday",
+      "question": "Wie werde ich nervige Reklame von einem Unternehmen los?",
+      "answer": "Jederzeit Widerspruch gegen Direktwerbung einlegen.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 45,
+              "quote": "so hat die betroffene Person das Recht, jederzeit Widerspruch gegen die Verarbeitung sie betreffender personenbezogener Daten zum Zwecke derartiger Werbung einzulegen"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 45,
+              "quote": "Widerspricht die betroffene Person der Verarbeitung für Zwecke der Direktwerbung, so werden die personenbezogenen Daten nicht mehr für diese Zwecke verarbeitet."
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 13,
+              "quote": "so sollte die betroffene Person jederzeit unentgeltlich insoweit Widerspruch gegen eine solche — ursprüngliche oder spätere — Verarbeitung"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-06",
+      "kind": "everyday",
+      "question": "Bekomme ich Geld, wenn eine Firma mit meinen Angaben Mist baut?",
+      "answer": "Ja, bei materiellem oder immateriellem Schaden.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 81,
+              "quote": "Jede Person, der wegen eines Verstoßes gegen diese Verordnung ein materieller oder immaterieller Schaden entstanden ist, hat Anspruch auf Schadenersatz"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 27,
+              "quote": "Der Verantwortliche oder der Auftragsverarbeiter sollte Schäden, die einer Person aufgrund einer Verarbeitung entstehen, die mit dieser Verordnung nicht im Einklang steht, ersetzen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-07",
+      "kind": "everyday",
+      "question": "Ist meine Krankengeschichte besonders geschützt?",
+      "answer": "Ja, die Verarbeitung ist grundsätzlich untersagt.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 38,
+              "quote": "Gesundheitsdaten oder Daten zum Sexualleben oder der sexuellen Orientierung einer natürlichen Person ist untersagt."
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 10,
+              "quote": "Besondere Kategorien personenbezogener Daten, die eines höheren Schutzes verdienen, sollten nur dann für gesundheitsbezogene Zwecke verarbeitet werden"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 10,
+              "quote": "Personenbezogene Daten, die ihrem Wesen nach hinsichtlich der Grundrechte und Grundfreiheiten besonders sensibel sind, verdienen einen besonderen Schutz"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-08",
+      "kind": "everyday",
+      "question": "Was die über mich gespeichert haben, stimmt nicht. Kann ich das korrigieren lassen?",
+      "answer": "Ja, unverzüglich.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 43,
+              "quote": "Die betroffene Person hat das Recht, von dem Verantwortlichen unverzüglich die Berichtigung sie betreffender unrichtiger personenbezogener Daten zu verlangen."
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 12,
+              "quote": "Eine betroffene Person sollte ein Recht auf Berichtigung der sie betreffenden personenbezogenen Daten besitzen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-09",
+      "kind": "everyday",
+      "question": "Kann der Chef Ärger bekommen, wenn seine Firma sich nicht um IT-Sicherheit kümmert?",
+      "answer": "Ja, Leitungsorgane können verantwortlich gemacht werden.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 47,
+              "quote": "billigen, ihre Umsetzung überwachen und für Verstöße gegen diesen Artikel durch die betreffenden Einrichtungen verantwortlich gemacht werden können"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-10",
+      "kind": "everyday",
+      "question": "Muss die Geschäftsführung einen Kurs zu IT-Sicherheit machen?",
+      "answer": "Ja.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 48,
+              "quote": "die Mitglieder der Leitungsorgane wesentlicher und wichtiger Einrichtungen an Schulungen teilnehmen müssen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-11",
+      "kind": "everyday",
+      "question": "Gelten die EU-Regeln zur Cybersicherheit auch für ganz kleine Betriebe?",
+      "answer": "Meist nicht, sie gelten ab mittlerer Größe, mit Ausnahmen.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 29,
+              "quote": "gilt für öffentliche oder private Einrichtungen der in den Anhang I oder II genannten Art, die nach Artikel 2 des Anhangs der Empfehlung 2003/361/EG als mittlere Unternehmen gelten oder die Schwellenwerte für mittlere Unternehmen nach Absatz 1 jenes Artikels überschreiten"
+            },
+            {
+              "document": "nis2-de.pdf",
+              "page": 2,
+              "quote": "bestehen, nach der alle Einrichtungen, die nach Artikel 2 des Anhangs der Empfehlung 2003/361/EG der Kommission (5) als mittlere Unternehmen gelten"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-12",
+      "kind": "everyday",
+      "question": "Wem kann ich eine Lücke in einer Software verraten, ohne meinen Namen zu nennen?",
+      "answer": "Dem als Koordinator benannten CSIRT.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 40,
+              "quote": "Die Mitgliedstaaten stellen sicher, dass natürliche oder juristische Personen dem als Koordinator benannten CSIRT eine Schwachstelle, auf Wunsch anonym, melden können."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-13",
+      "kind": "everyday",
+      "question": "Kann ich meine Daten mitnehmen, wenn ich zu einer anderen App wechsle?",
+      "answer": "Ja.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 45,
+              "quote": "in einem strukturierten, gängigen und maschinenlesbaren Format zu erhalten"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 13,
+              "quote": "in einem strukturierten, gängigen, maschinenlesbaren und interoperablen Format zu erhalten"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-14",
+      "kind": "everyday",
+      "question": "Wie finde ich heraus, was ein Unternehmen über mich weiß?",
+      "answer": "Auskunft verlangen.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 43,
+              "quote": "eine Bestätigung darüber zu verlangen, ob sie betreffende personenbezogene Daten verarbeitet werden; ist dies der Fall, so hat sie ein Recht auf Auskunft"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 12,
+              "quote": "Eine betroffene Person sollte ein Auskunftsrecht hinsichtlich der sie betreffenden personenbezogenen Daten, die erhoben worden sind, besitzen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-15",
+      "kind": "everyday",
+      "question": "Ich habe Ja gesagt, will aber nicht mehr. Geht das?",
+      "answer": "Ja, die Einwilligung kann jederzeit widerrufen werden.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 37,
+              "quote": "Die betroffene Person hat das Recht, ihre Einwilligung jederzeit zu widerrufen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-16",
+      "kind": "everyday",
+      "question": "Reicht es, wenn das Häkchen auf der Website schon gesetzt ist?",
+      "answer": "Nein.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 6,
+              "quote": "Stillschweigen, bereits angekreuzte Kästchen oder Untätigkeit der betroffenen Person sollten daher keine Einwilligung darstellen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-17",
+      "kind": "everyday",
+      "question": "Kostet es etwas, wenn ich noch einen zweiten Ausdruck meiner Daten will?",
+      "answer": "Es darf ein angemessenes Entgelt verlangt werden.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 43,
+              "quote": "Für alle weiteren Kopien, die die betroffene Person beantragt, kann der Verantwortliche ein angemessenes Entgelt auf der Grundlage der Verwaltungskosten verlangen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-18",
+      "kind": "everyday",
+      "question": "Wie lange darf sich eine Firma Zeit lassen, bis sie auf meine Anfrage antwortet?",
+      "answer": "Höchstens einen Monat.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 11,
+              "quote": "unverzüglich, spätestens aber innerhalb eines Monats zu beantworten"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-01",
+      "kind": "short",
+      "question": "Geldbußen",
+      "answer": "Bis 4 % (DSGVO), bis 2 % (NIS2).",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 82,
+              "quote": "10 000 000 EUR oder im Fall eines Unternehmens von bis zu 2 % seines gesamten weltweit erzielten Jahresumsatzes"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 83,
+              "quote": "im Fall eines Unternehmens von bis zu 4 % seines gesamten weltweit erzielten Jahresumsatzes des vorangegangenen Geschäftsjahrs verhängt, je nachdem, welcher der Beträge höher ist: a) die Grundsätze"
+            },
+            {
+              "document": "nis2-de.pdf",
+              "page": 60,
+              "quote": "10 000 000 EUR oder mit einem Höchstbetrag von mindestens 2 % des gesamten weltweiten im vorangegangenen Geschäftsjahr getätigten Umsatzes"
+            },
+            {
+              "document": "nis2-de.pdf",
+              "page": 60,
+              "quote": "7 000 000 EUR oder mit einem Höchstbetrag von mindestens 1,4 % des gesamten weltweiten im vorangegangenen Geschäftsjahr getätigten Umsatzes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-02",
+      "kind": "short",
+      "question": "Verschlüsselung",
+      "answer": "Eine der geforderten Schutzmaßnahmen.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 51,
+              "quote": "die Pseudonymisierung und Verschlüsselung personenbezogener Daten;"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 16,
+              "quote": "Risiken ermitteln und Maßnahmen zu ihrer Eindämmung, wie etwa eine Verschlüsselung, treffen."
+            },
+            {
+              "document": "nis2-de.pdf",
+              "page": 48,
+              "quote": "Konzepte und Verfahren für den Einsatz von Kryptografie und gegebenenfalls Verschlüsselung;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-03",
+      "kind": "short",
+      "question": "Pseudonymisierung",
+      "answer": "Siehe Definition.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 33,
+              "quote": "„Pseudonymisierung“ die Verarbeitung personenbezogener Daten in einer Weise, dass die personenbezogenen Daten ohne Hinzuziehung zusätzlicher Informationen nicht mehr einer spezifischen betroffenen Person zugeordnet werden können"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-04",
+      "kind": "short",
+      "question": "Einwilligung",
+      "answer": "Siehe Definition.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 34,
+              "quote": "„Einwilligung“ der betroffenen Person jede freiwillig für den bestimmten Fall, in informierter Weise und unmissverständlich abgegebene Willensbekundung"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 6,
+              "quote": "Die Einwilligung sollte durch eine eindeutige bestätigende Handlung erfolgen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-05",
+      "kind": "short",
+      "question": "Ransomware",
+      "answer": "Zunehmende Angriffe mit Lösegeldforderung.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 11,
+              "quote": "In den letzten Jahren war die Union mit einem exponentiellen Anstieg von Ransomware-Angriffen konfrontiert"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-06",
+      "kind": "short",
+      "question": "Backups",
+      "answer": "Teil der geforderten Maßnahmen.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 48,
+              "quote": "Aufrechterhaltung des Betriebs, wie Backup-Management und Wiederherstellung nach einem Notfall, und Krisenmanagement;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-07",
+      "kind": "short",
+      "question": "Kinder",
+      "answer": "Besonderer Schutz, Einwilligung ab 16.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 37,
+              "quote": "wenn das Kind das sechzehnte Lebensjahr vollendet hat"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 7,
+              "quote": "Kinder verdienen bei ihren personenbezogenen Daten besonderen Schutz"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-08",
+      "kind": "short",
+      "question": "Lieferanten",
+      "answer": "Die Sicherheit der Lieferkette gehört zu den Maßnahmen.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 48,
+              "quote": "Sicherheit der Lieferkette einschließlich sicherheitsbezogener Aspekte der Beziehungen zwischen den einzelnen Einrichtungen und ihren unmittelbaren Anbietern oder Diensteanbietern;"
+            },
+            {
+              "document": "nis2-de.pdf",
+              "page": 17,
+              "quote": "Besonders wichtig ist die Bewältigung von Risiken, die die Lieferkette von Einrichtungen und deren Beziehungen zu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-09",
+      "kind": "short",
+      "question": "Profiling",
+      "answer": "Siehe Definition.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "dsgvo.pdf",
+              "page": 33,
+              "quote": "„Profiling“ jede Art der automatisierten Verarbeitung personenbezogener Daten, die darin besteht, dass diese personenbezogenen Daten verwendet werden, um bestimmte persönliche Aspekte"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 14,
+              "quote": "das in jeglicher Form automatisierter Verarbeitung personenbezogener Daten unter Bewertung der persönlichen Aspekte in Bezug auf eine natürliche Person besteht"
+            },
+            {
+              "document": "dsgvo.pdf",
+              "page": 46,
+              "quote": "Die betroffene Person hat das Recht, nicht einer ausschließlich auf einer automatisierten Verarbeitung — einschließlich Profiling — beruhenden Entscheidung unterworfen zu werden"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-10",
+      "kind": "short",
+      "question": "Schwachstellen",
+      "answer": "Siehe Definition und Offenlegung.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2-de.pdf",
+              "page": 33,
+              "quote": "„Schwachstelle“ eine Schwäche, Anfälligkeit oder Fehlfunktion von IKT-Produkten oder IKT-Diensten"
+            },
+            {
+              "document": "nis2-de.pdf",
+              "page": 40,
+              "quote": "Die Mitgliedstaaten stellen sicher, dass natürliche oder juristische Personen dem als Koordinator benannten CSIRT eine Schwachstelle, auf Wunsch anonym, melden können."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

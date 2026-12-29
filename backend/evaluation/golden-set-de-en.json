@@ -1,0 +1,778 @@
+{
+  "format": "documind.golden-set",
+  "format_version": 1,
+  "name": "eu-nist-security-asked-in-german",
+  "version": 1,
+  "questions": [
+    {
+      "id": "direct-01",
+      "kind": "direct",
+      "question": "Wie schnell muss eine Verletzung des Schutzes personenbezogener Daten der Aufsichtsbehörde gemeldet werden?",
+      "answer": "Without undue delay and, where feasible, within 72 hours.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 52,
+              "quote": "In the case of a personal data breach, the controller shall without undue delay and, where feasible, not later than 72 hours after having become aware of it"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 17,
+              "quote": "the controller should notify the personal data breach to the supervisory authority without undue delay and, where feasible, not later than 72 hours after having become aware of it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-02",
+      "kind": "direct",
+      "question": "Wie hoch ist die maximale Geldbuße für wesentliche Einrichtungen nach NIS2?",
+      "answer": "At least EUR 10 million or 2% of worldwide annual turnover, whichever is higher.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 60,
+              "quote": "administrative fines of a maximum of at least EUR 10 000 000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-03",
+      "kind": "direct",
+      "question": "Wie hoch ist die maximale Geldbuße für wichtige Einrichtungen nach NIS2?",
+      "answer": "At least EUR 7 million or 1.4% of worldwide annual turnover, whichever is higher.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 60,
+              "quote": "administrative fines of a maximum of at least EUR 7 000 000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-04",
+      "kind": "direct",
+      "question": "Bis wann müssen die Mitgliedstaaten die Vorschriften zur Umsetzung der NIS2-Richtlinie erlassen und veröffentlichen?",
+      "answer": "By 17 October 2024.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 63,
+              "quote": "By 17 October 2024, Member States shall adopt and publish the measures necessary to comply with this Directive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-05",
+      "kind": "direct",
+      "question": "Wie ist Pseudonymisierung definiert?",
+      "answer": "Processing personal data so that it cannot be attributed to a person without additional information.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 33,
+              "quote": "‘pseudonymisation’ means the processing of personal data in such a manner that the personal data can no longer be attributed to a specific data subject"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-06",
+      "kind": "direct",
+      "question": "Wann muss ein Verantwortlicher einen Datenschutzbeauftragten benennen?",
+      "answer": "For public authorities, large-scale monitoring, and large-scale processing of special categories.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 55,
+              "quote": "The controller and the processor shall designate a data protection officer in any case where"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-07",
+      "kind": "direct",
+      "question": "Welche vier Stufen (Tiers) hat das CSF?",
+      "answer": "Partial, Risk Informed, Repeatable and Adaptive.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 12,
+              "quote": "as Partial (Tier 1), Risk Informed (Tier 2), Repeatable (Tier 3), and Adaptive (Tier 4)"
+            },
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 31,
+              "quote": "There are four Tiers: Partial (Tier 1), Risk Informed (Tier 2), Repeatable (Tier 3), and Adaptive (Tier 4)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-08",
+      "kind": "direct",
+      "question": "Welche sechs Funktionen hat der CSF-Kern?",
+      "answer": "Govern, Identify, Protect, Detect, Respond and Recover.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 8,
+              "quote": "The CSF Core Functions — GOVERN, IDENTIFY, PROTECT, DETECT, RESPOND, and RECOVER — organize cybersecurity outcomes at their highest level"
+            },
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 31,
+              "quote": "There are six CSF Functions: Govern, Identify, Protect, Detect, Respond, and Recover"
+            },
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 13,
+              "quote": "based on the six CSF 2.0 Functions, which organize cybersecurity outcomes at their highest level"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-09",
+      "kind": "direct",
+      "question": "Was ist der Unterschied zwischen einem Ist-Profil und einem Zielprofil?",
+      "answer": "A Current Profile states the outcomes achieved now; a Target Profile states the desired ones.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 11,
+              "quote": "A Current Profile specifies the Core outcomes that an organization is currently achieving"
+            },
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 31,
+              "quote": "A part of an Organizational Profile that specifies the Core outcomes that an organization is currently achieving"
+            }
+          ]
+        },
+        {
+          "quotes": [
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 11,
+              "quote": "A Target Profile specifies the desired outcomes that an organization has selected"
+            },
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 31,
+              "quote": "A part of an Organizational Profile that specifies the desired Core outcomes that an organization has selected"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-10",
+      "kind": "direct",
+      "question": "Was muss die Meldung eines Sicherheitsvorfalls nach NIS2 enthalten, und wann ist sie fällig?",
+      "answer": "Within 72 hours: an update of the early warning and an initial assessment.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 50,
+              "quote": "within 72 hours of becoming aware of the significant incident, an incident notification"
+            },
+            {
+              "document": "nis2.pdf",
+              "page": 20,
+              "quote": "should submit an incident notification without undue delay and in any event within 72 hours of becoming aware of the significant incident"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-11",
+      "kind": "direct",
+      "question": "Welche vier Arten gibt es, auf Risiken zu reagieren?",
+      "answer": "Accept, mitigate, transfer and avoid.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 26,
+              "quote": "The four types of risk responses are 1) Accept (accept the risk as is), 2) Mitigate"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-12",
+      "kind": "direct",
+      "question": "Wie definiert das NIST einen Cybersicherheitsvorfall?",
+      "answer": "An occurrence that jeopardizes information or systems, or violates security policies or law.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 10,
+              "quote": "A cybersecurity incident (or simply incident) is …an occurrence that actually or imminently jeopardizes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-13",
+      "kind": "direct",
+      "question": "Was gibt das Recht auf Datenübertragbarkeit einer betroffenen Person?",
+      "answer": "Their data in a machine-readable format, and the right to transmit it to another controller.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 45,
+              "quote": "provided to a controller, in a structured, commonly used and machine-readable format and have the right to transmit those data to another controller"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 13,
+              "quote": "provided to a controller in a structured, commonly used, machine-readable and interoperable format, and to transmit it to another controller"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-14",
+      "kind": "direct",
+      "question": "Welche Aufgaben hat das CSIRTs-Netzwerk?",
+      "answer": "Among others, exchanging information about capabilities, incidents and threats.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 44,
+              "quote": "The CSIRTs network shall have the following tasks"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-15",
+      "kind": "direct",
+      "question": "Wann ist die Verarbeitung personenbezogener Daten rechtmäßig?",
+      "answer": "When at least one of six legal bases applies.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 36,
+              "quote": "Processing shall be lawful only if and to the extent that at least one of the following applies"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 7,
+              "quote": "In order for processing to be lawful, personal data should be processed on the basis of the consent of the data subject concerned or some other legitimate basis"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-16",
+      "kind": "direct",
+      "question": "Ab welchem Alter kann ein Kind in Dienste der Informationsgesellschaft einwilligen?",
+      "answer": "16, or lower by national law but not below 13.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 37,
+              "quote": "the processing of the personal data of a child shall be lawful where the child is at least 16 years old"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-17",
+      "kind": "direct",
+      "question": "Wie definiert NIS2 einen Beinahe-Vorfall?",
+      "answer": "An event that could have compromised data or services but was prevented or did not materialise.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 33,
+              "quote": "‘near miss’ means an event that could have compromised the availability, authenticity, integrity or confidentiality"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direct-18",
+      "kind": "direct",
+      "question": "Welche Bestandteile haben die meisten Richtlinien zur Reaktion auf Vorfälle?",
+      "answer": "Management commitment, purpose, scope, definitions, roles, prioritization guidelines and performance measures.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 16,
+              "quote": "most incident response policies include the same key elements"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-01",
+      "kind": "everyday",
+      "question": "Kann ich von einer Firma verlangen, dass sie alles löscht, was sie über mich hat?",
+      "answer": "Yes, on the listed grounds.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 43,
+              "quote": "The data subject shall have the right to obtain from the controller the erasure of personal data concerning him or her without undue delay"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 12,
+              "quote": "a data subject should have the right to have his or her personal data erased"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-02",
+      "kind": "everyday",
+      "question": "Wir wurden gehackt und Kundendaten sind weg. Wie schnell müssen wir das der Behörde sagen?",
+      "answer": "72 hours where feasible.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 52,
+              "quote": "In the case of a personal data breach, the controller shall without undue delay and, where feasible, not later than 72 hours after having become aware of it"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 17,
+              "quote": "the controller should notify the personal data breach to the supervisory authority without undue delay and, where feasible, not later than 72 hours after having become aware of it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-03",
+      "kind": "everyday",
+      "question": "Müssen wir die Leute warnen, deren Daten gestohlen wurden?",
+      "answer": "Yes, if the breach is likely to result in a high risk to them.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 52,
+              "quote": "the controller shall communicate the personal data breach to the data subject without undue delay"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 17,
+              "quote": "The controller should communicate to the data subject a personal data breach, without undue delay"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-04",
+      "kind": "everyday",
+      "question": "Darf ein Computer meinen Kredit ablehnen, ohne dass ein Mensch draufschaut?",
+      "answer": "Generally not, with exceptions.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 46,
+              "quote": "The data subject shall have the right not to be subject to a decision based solely on automated processing, including profiling"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 14,
+              "quote": "The data subject should have the right not to be subject to a decision, which may include a measure, evaluating personal aspects relating to him or her which is based solely on automated processing"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 14,
+              "quote": "such as automatic refusal of an online credit application or e-recruiting practices without any human intervention"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-05",
+      "kind": "everyday",
+      "question": "Wie werde ich nervige Reklame von einem Unternehmen los?",
+      "answer": "Object to direct marketing at any time.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 45,
+              "quote": "the data subject shall have the right to object at any time to processing of personal data concerning him or her for such marketing"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 45,
+              "quote": "Where the data subject objects to processing for direct marketing purposes, the personal data shall no longer be processed for such purposes"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 13,
+              "quote": "Where personal data are processed for the purposes of direct marketing, the data subject should have the right to object to such processing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-06",
+      "kind": "everyday",
+      "question": "Bekomme ich Geld, wenn eine Firma mit meinen Angaben Mist baut?",
+      "answer": "Yes, compensation for material or non-material damage.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 81,
+              "quote": "Any person who has suffered material or non-material damage as a result of an infringement of this Regulation shall have the right to receive compensation"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 27,
+              "quote": "The controller or processor should compensate any damage which a person may suffer as a result of processing that infringes this Regulation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-07",
+      "kind": "everyday",
+      "question": "Ist meine Krankengeschichte besonders geschützt?",
+      "answer": "Yes, health data is a special category and processing it is prohibited by default.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 38,
+              "quote": "data concerning health or data concerning a natural person's sex life or sexual orientation shall be prohibited"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 10,
+              "quote": "Special categories of personal data which merit higher protection should be processed for health-related purposes only where necessary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-08",
+      "kind": "everyday",
+      "question": "Was die über mich gespeichert haben, stimmt nicht. Kann ich das korrigieren lassen?",
+      "answer": "Yes, the right to rectification.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 43,
+              "quote": "The data subject shall have the right to obtain from the controller without undue delay the rectification of inaccurate personal data"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 12,
+              "quote": "A data subject should have the right to have personal data concerning him or her rectified"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-09",
+      "kind": "everyday",
+      "question": "Kann der Chef Ärger bekommen, wenn seine Firma sich nicht um IT-Sicherheit kümmert?",
+      "answer": "Yes, management bodies can be held liable.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 47,
+              "quote": "can be held liable for infringements by the entities of that Article"
+            },
+            {
+              "document": "nis2.pdf",
+              "page": 57,
+              "quote": "it is possible to hold such natural persons liable for breach of their duties to ensure compliance with this Directive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-10",
+      "kind": "everyday",
+      "question": "Muss die Geschäftsführung einen Kurs zu IT-Sicherheit machen?",
+      "answer": "Yes, members of management bodies must follow training.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 48,
+              "quote": "members of the management bodies of essential and important entities are required to follow training"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-11",
+      "kind": "everyday",
+      "question": "Gelten die EU-Regeln zur Cybersicherheit auch für ganz kleine Betriebe?",
+      "answer": "Mostly not, but some types of entity are covered whatever their size.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 29,
+              "quote": "This Directive applies to public or private entities of a type referred to in Annex I or II which qualify as medium-sized enterprises"
+            },
+            {
+              "document": "nis2.pdf",
+              "page": 2,
+              "quote": "the application of a size-cap rule, whereby all entities which qualify as medium-sized enterprises"
+            }
+          ]
+        },
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 29,
+              "quote": "Regardless of their size, this Directive also applies to entities of a type referred to in Annex I or II"
+            },
+            {
+              "document": "nis2.pdf",
+              "page": 3,
+              "quote": "Member States should also provide for certain small enterprises and microenterprises"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-12",
+      "kind": "everyday",
+      "question": "Wem kann ich eine Lücke in einer Software verraten, ohne meinen Namen zu nennen?",
+      "answer": "The CSIRT designated as coordinator.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nis2.pdf",
+              "page": 40,
+              "quote": "able to report, anonymously where they so request, a vulnerability to the CSIRT designated as coordinator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-13",
+      "kind": "everyday",
+      "question": "Sollten wir Sicherungskopien unserer Dateien machen und prüfen, ob sie funktionieren?",
+      "answer": "Yes, backups should be created, protected, maintained and tested.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 25,
+              "quote": "Backups of data are created, protected, maintained, and tested"
+            },
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 30,
+              "quote": "PR.DS-11 Backups of data are created, protected, maintained, and tested"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-14",
+      "kind": "everyday",
+      "question": "Wer redet nach einem Angriff mit der Presse?",
+      "answer": "Public affairs, following a media engagement strategy.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 15,
+              "quote": "it may be necessary to inform the media and, by extension, the public"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-15",
+      "kind": "everyday",
+      "question": "Was sollten wir nach einem Einbruch als Beweis aufheben?",
+      "answer": "Evidence from the incident, following preservation and retention policies.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 37,
+              "quote": "R1: Collect and retain evidence from an incident"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-16",
+      "kind": "everyday",
+      "question": "Um welchen Angriff kümmern wir uns zuerst, wenn mehrere gleichzeitig passieren?",
+      "answer": "Categorize and prioritize incidents.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 27,
+              "quote": "Incidents are categorized and prioritized"
+            },
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 35,
+              "quote": "Incidents are categorized and prioritized"
+            },
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 36,
+              "quote": "R2: Prioritize how quickly incident response should be performed for each incident"
+            },
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 34,
+              "quote": "incidents should not be handled on a first- come, first-served basis"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-17",
+      "kind": "everyday",
+      "question": "Sollten Mitarbeiter nur das öffnen können, was sie für ihre Arbeit brauchen?",
+      "answer": "Yes, by the principle of least privilege.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "nist-csf-2.0.pdf",
+              "page": 25,
+              "quote": "incorporate the principles of least privilege and separation of duties"
+            },
+            {
+              "document": "nist-sp-800-61r3.pdf",
+              "page": 29,
+              "quote": "incorporate the principles of least privilege and separation of duties"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-18",
+      "kind": "everyday",
+      "question": "Kann ich meine Daten mitnehmen, wenn ich zu einer anderen App wechsle?",
+      "answer": "Yes, the right to data portability.",
+      "facts": [
+        {
+          "quotes": [
+            {
+              "document": "gdpr.pdf",
+              "page": 45,
+              "quote": "provided to a controller, in a structured, commonly used and machine-readable format and have the right to transmit those data to another controller"
+            },
+            {
+              "document": "gdpr.pdf",
+              "page": 13,
+              "quote": "provided to a controller in a structured, commonly used, machine-readable and interoperable format, and to transmit it to another controller"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

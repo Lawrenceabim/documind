@@ -38,7 +38,7 @@ from rag.retrieval import RRF_K
 
 from .embedder import get_embedder
 from .models import Document, KnowledgeBase
-from .retrieval import CANDIDATES, MIN_SIMILARITY, RETRIEVERS
+from .retrieval import CANDIDATES, KEYWORD_WEIGHT, MIN_SIMILARITY, RETRIEVERS
 from .services import save_chunks
 
 logger = logging.getLogger(__name__)
@@ -135,7 +135,7 @@ def build_index(documents: dict[str, ParsedDocument], chunker: Chunker) -> Index
     chunks = {name: chunk_document(document, chunker) for name, document in documents.items()}
     embedder = get_embedder()
     return Index(
-        chunks, {name: embedder.embed([c.text for c in cs]) for name, cs in chunks.items()}
+        chunks, {name: embedder.embed_passages([c.text for c in cs]) for name, cs in chunks.items()}
     )
 
 
@@ -206,6 +206,7 @@ def _retriever_settings(mode: str) -> dict[str, Any]:
         settings |= {"embedding_model": get_embedder().name, "min_similarity": MIN_SIMILARITY}
     if mode == "hybrid":
         settings |= {"fusion": "rrf", "rrf_k": RRF_K, "candidates": CANDIDATES}
+        settings["keyword_weight"] = KEYWORD_WEIGHT
     return settings
 
 

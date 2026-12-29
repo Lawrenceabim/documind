@@ -9,7 +9,9 @@ from unittest import mock
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
+from django.db import connection
 
+from apps.knowledge.keywords import CONFIGS, search_config_for
 from apps.knowledge.models import Chunk, Document, DocumentVersion, KnowledgeBase
 from apps.knowledge.services import INDEX_VERSION, index_document_version
 from apps.tenancy.context import tenant_context
@@ -250,6 +252,69 @@ def test_damaged_pdf_is_marked_failed_with_a_reason(
     assert document["error"] == "This file is damaged and cannot be read."
 
 
+HANDBUCH = """Handbuch für Beschäftigte
+
+Urlaub
+Alle Vollzeitkräfte erhalten jedes Jahr 28 bezahlte Urlaubstage. Den Antrag schickst du \
+mindestens zwei Wochen vorher an deine Führungskraft.
+
+Krankheit
+Ruf bei einer Erkrankung vor 9 Uhr an. Ab dem vierten Tag ist ein ärztliches Attest nötig.
+
+Kündigung
+Die Kündigungsfristen betragen vier Wochen. Laptop und Schlüssel gibst du am letzten Tag zurück.
+"""
+
+
+@pytest.mark.parametrize(
+    ("q", "heading"),
+    [
+        ("Wie viel Freizeit bekomme ich?", "Urlaub"),  # everyday words
+        ("How many days of holiday do I get?", "Urlaub"),  # a question in another language
+        ("J'ai la grippe", "Krankheit"),
+        ("Ich möchte die Firma verlassen", "Kündigung"),
+    ],
+)
+def test_german_documents_are_found_by_meaning_in_any_language(
+    acme: Tenant, app_role: None, upload: Any, q: str, heading: str
+) -> None:
+    upload(acme, HANDBUCH, "handbuch.txt")
+    assert heading in search(acme, q)[0]["text"].split("\n")
+
+
+def test_keyword_search_uses_the_word_endings_of_each_document(
+    acme: Tenant, app_role: None, upload: Any
+) -> None:
+    upload(acme, HANDBUCH, "handbuch.txt")
+    upload(acme, HANDBOOK, "handbook.txt")
+
+    [hit] = search(acme, "Kündigungsfrist", mode="keyword")  # the text has "Kündigungsfristen"
+    assert hit["document_name"] == "handbuch.txt"
+    english = search(acme, "certificates", mode="keyword")  # the text has "certificate"
+    assert [hit["document_name"] for hit in english] == ["handbook.txt"]
+    assert search(acme, "der die das", mode="keyword") == []  # filler words
+
+
+@pytest.mark.parametrize(
+    ("text", "config"),
+    [
+        ("Beschädigte Ware kann innerhalb von 30 Tagen zurückgegeben werden.", "german"),
+        ("Les marchandises endommagées peuvent être retournées.", "french"),
+        ("Uszkodzony towar można zwrócić w ciągu trzydziestu dni.", "simple"),  # no Polish rules
+        ("Reisekosten 2026", "simple"),  # too short to tell
+        ("", "simple"),
+    ],
+)
+def test_documents_get_the_rules_of_their_language(text: str, config: str) -> None:
+    assert search_config_for(text) == config
+
+
+def test_postgres_has_every_language_in_the_table() -> None:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT cfgname FROM pg_ts_config")
+        assert {name for (name,) in cursor.fetchall()} >= set(CONFIGS.values())
+
+
 def test_keyword_mode_only_matches_words(acme: Tenant, app_role: None, upload: Any) -> None:
     upload(acme, HANDBOOK)
     assert search(acme, "vacation", mode="keyword") == []
@@ -288,10 +353,10 @@ def test_a_document_deleted_while_it_is_indexed_leaves_nothing_behind(
 
     def delete_then_embed(texts: list[str]) -> list[list[float]]:
         Document.objects.filter(pk=document_id).delete()
-        return [[1.0] * 384 for _ in texts]
+        return [[1.0] * 768 for _ in texts]
 
     with mock.patch.object(services, "get_embedder") as embedder:
-        embedder.return_value.embed = delete_then_embed
+        embedder.return_value.embed_passages = delete_then_embed
         index_document_version(acme.organisation.id, version_id)
     assert not Chunk.objects.exists()
 

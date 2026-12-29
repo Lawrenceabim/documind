@@ -1,11 +1,13 @@
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.search import SearchVector, SearchVectorField
 from django.db import models
-from pgvector.django import VectorField
+from pgvector.django import HalfVectorField
 
 from apps.tenancy.models import TenantOwnedModel, TenantQuerySet
+
+from .keywords import ANY_LANGUAGE
 
 
 class KnowledgeBase(TenantOwnedModel):
@@ -107,6 +109,16 @@ class DocumentVersion(TenantOwnedModel):
         return f"{self.name} v{self.number}"
 
 
+class SearchConfigField(models.TextField):
+    """The name of a Postgres text search configuration, such as "german".
+
+    Not a text column, because Postgres only lets a generated column use the real type.
+    """
+
+    def db_type(self, connection: Any) -> str:
+        return "regconfig"
+
+
 class Chunk(TenantOwnedModel):
     """A passage of a document's searchable version: the unit that search returns."""
 
@@ -120,16 +132,20 @@ class Chunk(TenantOwnedModel):
     # Counted from 1. Null for formats without fixed pages: Word, Markdown and text.
     page_start = models.PositiveIntegerField(null=True)
     page_end = models.PositiveIntegerField(null=True)
+    # The rules for word endings in the document's language.
+    search_config = SearchConfigField(default=ANY_LANGUAGE)
     # Postgres keeps this up to date. It has no GIN index because row-level security
     # would stop Postgres from using it (see the notes in ADR 0002).
     search_vector = models.GeneratedField(
-        expression=SearchVector("text", config="english"),
+        expression=SearchVector("text", config=models.F("search_config")),
         output_field=SearchVectorField(),
         db_persist=True,
     )
     # Null only until a document indexed before semantic search has been re-indexed.
     # It has no HNSW index for now (see the notes in ADR 0002).
-    embedding = VectorField(dimensions=384, null=True)
+    # Half precision, because full vectors would be too long to store next to the text, and
+    # search would have to fetch each one from elsewhere.
+    embedding = HalfVectorField(dimensions=768, null=True)
 
     objects = TenantQuerySet["Chunk"].as_manager()
 

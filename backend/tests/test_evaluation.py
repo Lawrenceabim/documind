@@ -231,13 +231,21 @@ def test_malformed_golden_set_is_refused(tmp_path: Path, content: str) -> None:
 # --- The files in the repository ----------------------------------------------
 
 
-def test_bundled_golden_set_fits_the_documents() -> None:
+@pytest.mark.parametrize(
+    ("golden_set_name", "corpus"),
+    [
+        ("golden-set.json", "corpus"),
+        ("golden-set-de.json", "corpus-de"),
+        ("golden-set-de-en.json", "corpus"),
+    ],
+)
+def test_bundled_golden_sets_fit_the_documents(golden_set_name: str, corpus: str) -> None:
     """Fails if an edit breaks a quote, or a parser update changes the text."""
-    path = EVALUATION / "golden-set.json"
+    path = EVALUATION / golden_set_name
     validate(json.loads(path.read_text(encoding="utf-8")), "golden-set")
     golden_set = load_golden_set(path)
     for name in golden_set.documents:
-        document = parser_for(name).parse((EVALUATION / "corpus" / name).read_bytes())
+        document = parser_for(name).parse((EVALUATION / corpus / name).read_bytes())
         for question in golden_set.questions:
             for fact in question.facts:
                 for quote in fact:
@@ -245,7 +253,11 @@ def test_bundled_golden_set_fits_the_documents() -> None:
                         find_quote(document, quote)
 
 
-def test_published_baseline_is_a_valid_run_of_the_bundled_golden_set() -> None:
-    run = json.loads((EVALUATION / "baseline.json").read_text(encoding="utf-8"))
+@pytest.mark.parametrize("suffix", ["", "-de", "-de-en"])
+def test_published_baselines_are_valid_runs_of_the_bundled_golden_sets(suffix: str) -> None:
+    run = json.loads((EVALUATION / f"baseline{suffix}.json").read_text(encoding="utf-8"))
     validate(run, "retrieval-run")
-    assert run["golden_set"]["sha256"] == load_golden_set(EVALUATION / "golden-set.json").sha256
+    assert (
+        run["golden_set"]["sha256"]
+        == load_golden_set(EVALUATION / f"golden-set{suffix}.json").sha256
+    )

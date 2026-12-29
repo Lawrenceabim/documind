@@ -36,18 +36,20 @@ class Retriever(Protocol):
         ...
 
 
-def fuse(rankings: Sequence[Sequence[Passage]], *, limit: int, k: int = RRF_K) -> list[Passage]:
-    """Merge ranked lists with Reciprocal Rank Fusion.
+def fuse(
+    rankings: Sequence[tuple[float, Sequence[Passage]]], *, limit: int, k: int = RRF_K
+) -> list[Passage]:
+    """Merge ranked lists with Reciprocal Rank Fusion. Each list comes with its weight.
 
-    A passage earns 1 / (k + rank) from each list it is in. Only ranks count,
+    A passage earns weight / (k + rank) from each list it is in. Only ranks count,
     because keyword and vector scores are on different scales. On a tie, the
     earlier list wins.
     """
     scores: defaultdict[uuid.UUID, float] = defaultdict(float)
     passages: dict[uuid.UUID, Passage] = {}
-    for ranking in rankings:
+    for weight, ranking in rankings:
         for rank, passage in enumerate(ranking, start=1):
-            scores[passage.chunk_id] += 1 / (k + rank)
+            scores[passage.chunk_id] += weight / (k + rank)
             passages.setdefault(passage.chunk_id, passage)
     best = sorted(passages.values(), key=lambda p: scores[p.chunk_id], reverse=True)
     return [replace(p, score=scores[p.chunk_id]) for p in best[:limit]]

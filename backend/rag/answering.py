@@ -64,7 +64,8 @@ Reply with a list of statements that together answer the question. For each stat
 - passage: the number of the passage that supports it
 - quote: the words in that passage that prove it, 25 words at most. Copy one continuous piece \
 exactly. Do not skip words, change their order or write "..."
-- statement: one short sentence that answers the question, in your own words
+- statement: one short sentence that answers the question, in your own words and in the \
+language of the question. Passages can be in another language; never translate a quote
 
 Rules:
 - If the passages do not contain the answer, reply with an empty list. A passage about a \

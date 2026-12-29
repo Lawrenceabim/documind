@@ -16,6 +16,7 @@ from rag.parsing import ParseError
 from rag.parsing.sandbox import parse_isolated
 
 from .embedder import get_embedder
+from .keywords import search_config_for
 from .models import Chunk, Document, DocumentVersion, KnowledgeBase
 
 logger = logging.getLogger(__name__)
@@ -24,7 +25,7 @@ _chunker = ParagraphChunker()
 
 # Raise this when parsing, chunking or the embedding model changes. Starting the stack
 # then re-indexes existing documents.
-INDEX_VERSION = 2
+INDEX_VERSION = 3
 
 _Status = DocumentVersion.Status
 
@@ -197,7 +198,7 @@ def index_document_version(org_id: uuid.UUID, version_id: uuid.UUID) -> None:
     except ParseError as problem:
         mark_failed(org_id, version_id, str(problem))
         return
-    embeddings = get_embedder().embed([chunk.text for chunk in chunks])
+    embeddings = get_embedder().embed_passages([chunk.text for chunk in chunks])
 
     # One transaction, so a search sees the old version or the new one, never a mix.
     with tenant_context(org_id):
@@ -224,6 +225,8 @@ def index_document_version(org_id: uuid.UUID, version_id: uuid.UUID) -> None:
 def save_chunks(
     document: Document, chunks: Sequence[ParsedChunk], embeddings: Sequence[list[float]]
 ) -> None:
+    # Judged on the whole document. A single passage can be too short, or quote another language.
+    search_config = search_config_for("\n".join(chunk.text for chunk in chunks))
     Chunk.objects.bulk_create(
         [
             Chunk(
@@ -232,6 +235,7 @@ def save_chunks(
                 knowledge_base_id=document.knowledge_base_id,
                 position=position,
                 text=chunk.text,
+                search_config=search_config,
                 section_path=list(chunk.section_path),
                 page_start=chunk.page_start,
                 page_end=chunk.page_end,

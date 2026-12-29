@@ -12,7 +12,7 @@ cp .env.example .env          # Windows: copy .env.example .env
 docker compose up --build
 ```
 
-The first run downloads the images and the embedding model, and takes a few minutes. The language model for answers (2.7 GB) downloads in the background after that. The app is ready when the log shows `Uvicorn running on http://0.0.0.0:8000`. The `migrate` container exiting with code 0 is expected: it prepares the database once and stops.
+The first run downloads the images and the embedding model, and takes a few minutes. The embedding model is about 220 MB. The language model for answers (2.7 GB) downloads in the background after that. The app is ready when the log shows `Uvicorn running on http://0.0.0.0:8000`. The `migrate` container exiting with code 0 is expected: it prepares the database once and stops.
 
 | Service | URL |
 | --- | --- |
@@ -42,7 +42,7 @@ Uploading the same file again returns the existing document (200 instead of 201)
 
 To call the API from a script instead, create an API key ([guide](api-keys.md)).
 
-Indexing runs in the worker and usually takes about a second. If search finds nothing, check the document's `status` with `GET .../documents/`. A `failed` document says why in `error`.
+Indexing runs in the worker, one document at a time. A few pages take a second or two, and a hundred pages about a minute. If search finds nothing, check the document's `status` with `GET .../documents/`. A `failed` document says why in `error`.
 
 If `answers/` returns 503, the language model is still downloading or loading. `docker compose logs llm-download llm` shows how far it is. A download that broke off continues when you start the stack again.
 
@@ -62,7 +62,16 @@ The worker does not reload code by itself. After changing a task, or anything it
 docker compose exec api python manage.py evaluate_retrieval
 ```
 
-This does not touch your documents. [evaluation.md](evaluation.md) explains the results. Run it before and after changing how text is parsed, split, embedded or ranked. If a change is kept, save the new run as `backend/evaluation/baseline.json` and update the tables.
+This does not touch your documents. [evaluation.md](evaluation.md) explains the results. Run it before and after changing how text is parsed, split, embedded or ranked. If a change is kept, save the new runs as `backend/evaluation/baseline.json`, `baseline-de.json` and `baseline-de-en.json`, and update the tables.
+
+For German, name the questions and the documents:
+
+```bash
+docker compose exec api python manage.py evaluate_retrieval --golden-set evaluation/golden-set-de.json --corpus evaluation/corpus-de
+docker compose exec api python manage.py evaluate_retrieval --golden-set evaluation/golden-set-de-en.json
+```
+
+The first asks German questions about German documents, and the second German questions about the English ones.
 
 ## Choose the language model
 
@@ -83,7 +92,7 @@ To use another server with the OpenAI-style chat API, set `LLM_BASE_URL`, `LLM_M
 docker compose exec api python manage.py evaluate_answers
 ```
 
-This asks the language model the questions in `backend/evaluation/answer-questions.json` about the sample documents, and prints every answer with its quotes. It does not touch your documents, and takes about 15 minutes. Add `--set "made-up company"` for the short documents only.
+This asks the language model the questions in `backend/evaluation/answer-questions.json` about the sample documents, and prints every answer with its quotes. It does not touch your documents, and takes about 15 minutes. Add `--set "made-up company"` for the short documents only, or `--questions evaluation/answer-questions-de.json` for German questions.
 
 ## Run checks without Docker
 
@@ -92,7 +101,7 @@ With Postgres and Redis reachable on localhost (for example `docker compose up d
 ```bash
 cd backend
 uv sync
-uv run python -m rag.model_download models   # once, about 80 MB
+uv run python -m rag.model_download models   # once, about 220 MB
 uv run ruff check . && uv run ruff format --check .
 uv run mypy .
 uv run pytest

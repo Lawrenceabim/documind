@@ -17,14 +17,17 @@ DocuMind ingests PDF, DOCX, TXT and Markdown documents into knowledge bases, ret
 
 ## Search quality so far
 
-Average nDCG@10 on 63 questions about the GDPR, NIS2 and two NIST publications. 1 is perfect.
+Average nDCG@10 of the default search. 1 is perfect.
 
-| Text split by | Hybrid | Semantic | Keyword |
-| --- | --- | --- | --- |
-| Paragraph (the default) | 0.602 | 0.599 | 0.465 |
-| Fixed window of 254 tokens | 0.630 | 0.665 | 0.501 |
+| Questions / documents | Score |
+| --- | --- |
+| 63 English / English (GDPR, NIS2, two NIST publications) | 0.760 |
+| 53 German / German (GDPR, NIS2) | 0.616 |
+| 36 German / English | 0.745 |
 
-Hybrid search does not beat semantic search yet. It helps when a question names an article or identifier, and hurts when a question uses everyday words. An AI wrote the questions and no person has checked them yet. [Full results, method and limits](docs/evaluation.md).
+Documents and questions can be in different languages, also within one knowledge base. German and English are measured. The embedding model was trained on more than 100 languages, but the others are untested here.
+
+Combining keyword and semantic search does not beat semantic search alone yet. An AI wrote the questions and no person has checked them. [Full results, method and limits](docs/evaluation.md), and [how the model was chosen](docs/adr/0013-search-in-many-languages.md).
 
 ## Planned architecture
 
@@ -68,4 +71,4 @@ The reasoning behind each major choice is recorded in [docs/adr](docs/adr/).
 
 ## Licence
 
-[MIT](LICENSE). The test documents in `backend/evaluation/corpus` have [their own terms](backend/evaluation/corpus-sources.md).
+[MIT](LICENSE). The test documents in `backend/evaluation/corpus` and `corpus-de` have [their own terms](backend/evaluation/corpus-sources.md), and so does the embedding model, which is downloaded and not part of this repository ([Gemma terms](https://ai.google.dev/gemma/terms)).

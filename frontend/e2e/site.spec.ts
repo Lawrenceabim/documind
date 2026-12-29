@@ -194,6 +194,7 @@ test("pin, rename and delete a knowledge base", async ({ page }) => {
 });
 
 test("show visitors what DocuMind does", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Answers you can check, word for word",

@@ -209,7 +209,7 @@ Claude wrote these questions, answers and quotes too, after reading the parts of
 
 ## Questions that name a document
 
-Measured on 29 December 2026. When a question names a document, such as "DORA Article 30" for `dora.pdf`, search now also looks in that document alone ([ADR 0017](adr/0017-questions-that-name-a-document.md)). Hybrid search with the paragraph chunker, nDCG@10:
+Measured on 29 December 2026. When a question names a document, such as "DORA Article 30" for `dora.pdf`, search now also looks in that document alone ([ADR 0018](adr/0018-questions-that-name-a-document.md)). Hybrid search with the paragraph chunker, nDCG@10:
 
 | Questions | Documents | Before | After | 95% interval of the difference | Better / worse |
 | --- | --- | --- | --- | --- | --- |

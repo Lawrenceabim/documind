@@ -1,6 +1,7 @@
 import uuid
 from typing import Any, ClassVar
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 from django.db.models.functions import Lower
@@ -54,6 +55,11 @@ class User(AbstractUser):
 
     def __str__(self) -> str:
         return self.email
+
+    @property
+    def is_demo(self) -> bool:
+        """Whether this is the account that all visitors of the public demo share."""
+        return bool(settings.DEMO_EMAIL) and self.email == settings.DEMO_EMAIL
 
     def clean(self) -> None:
         super().clean()

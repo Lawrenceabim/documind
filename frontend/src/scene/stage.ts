@@ -70,7 +70,7 @@ export abstract class Stage {
   private turnGoal = 0;
   private ratio = Math.min(devicePixelRatio, 1.75);
   private slowFrames = 0;
-  private isMoving = true;
+  protected isMoving = true;
   private isVisible = false;
   private request = 0;
   private drawnAt = 0;

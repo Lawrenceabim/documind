@@ -1,8 +1,14 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
-import { type KnowledgeBase, useDeleteKnowledgeBase, useUpdateKnowledgeBase } from "../api/queries";
+import { type ToggleEvent, useId, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import {
+  type KbPath,
+  type KnowledgeBase,
+  useDeleteKnowledgeBase,
+  useUpdateKnowledgeBase,
+} from "../api/queries";
+import { LAST_PLACE } from "../lib/settings";
 import { ConfirmDialog, FormDialog } from "./Dialog";
-import type { Place } from "./Shell";
+import { Icon } from "./ui";
 
 /** What people say about a knowledge base, when they make one and when they change it. */
 export function KnowledgeBaseFields({ now }: { now?: KnowledgeBase }) {
@@ -27,11 +33,21 @@ export function knowledgeBaseOf(form: FormData) {
   };
 }
 
-type ActionsProps = { path: Place["path"]; knowledgeBase: KnowledgeBase };
+type MenuProps = {
+  path: KbPath;
+  knowledgeBase: KnowledgeBase;
+  canEdit: boolean;
+  isPinned: boolean;
+  onPin: () => void;
+};
 
-/** Rename and delete, for people who may edit. The API checks that again. */
-export function KnowledgeBaseActions({ path, knowledgeBase }: ActionsProps) {
+/** The three dots beside a knowledge base. The API checks again who may edit. */
+export function KnowledgeBaseMenu(props: MenuProps) {
+  const { path, knowledgeBase, canEdit, isPinned, onPin } = props;
   const navigate = useNavigate();
+  const { kbId } = useParams();
+  const menuId = useId();
+  const dots = useRef<HTMLButtonElement>(null);
   const update = useUpdateKnowledgeBase(path);
   const remove = useDeleteKnowledgeBase(path);
   const [open, setOpen] = useState<"rename" | "delete">();
@@ -40,14 +56,39 @@ export function KnowledgeBaseActions({ path, knowledgeBase }: ActionsProps) {
     update.reset();
     remove.reset();
   };
+
+  // The browser shows a popover above everything, so it has to be told where the dots are.
+  const place = ({ currentTarget: menu, newState }: ToggleEvent<HTMLDivElement>) => {
+    const at = dots.current?.getBoundingClientRect();
+    if (newState !== "open" || !at) return;
+    const { offsetWidth: width, offsetHeight: height } = menu;
+    const isLow = at.bottom + height + 12 > innerHeight;
+    menu.style.left = `${Math.max(8, Math.min(at.left, innerWidth - width - 8))}px`;
+    menu.style.top = `${isLow ? at.top - height - 4 : at.bottom + 4}px`;
+  };
+
+  const choice = (name: string, onClick: () => void) => (
+    <button type="button" popoverTarget={menuId} popoverTargetAction="hide" onClick={onClick}>
+      {name}
+    </button>
+  );
+
   return (
-    <div className="kb-actions">
-      <button type="button" className="quiet" onClick={() => setOpen("rename")}>
-        Rename
+    <>
+      <button
+        ref={dots}
+        type="button"
+        className="dots"
+        popoverTarget={menuId}
+        aria-label={`Options for ${knowledgeBase.name}`}
+      >
+        <Icon name="dots" />
       </button>
-      <button type="button" className="quiet" onClick={() => setOpen("delete")}>
-        Delete
-      </button>
+      <div id={menuId} popover="auto" className="menu" onToggle={place}>
+        {canEdit && choice("Rename", () => setOpen("rename"))}
+        {choice(isPinned ? "Unpin" : "Pin", onPin)}
+        {canEdit && choice("Delete", () => setOpen("delete"))}
+      </div>
       {open === "rename" && (
         <FormDialog
           title="Rename knowledge base"
@@ -72,13 +113,17 @@ export function KnowledgeBaseActions({ path, knowledgeBase }: ActionsProps) {
               () => true,
               () => false,
             );
-            if (isGone) navigate(`/${path.org_id}`, { replace: true });
+            if (!isGone) return;
+            if (localStorage.getItem(LAST_PLACE)?.endsWith(path.kb_id)) {
+              localStorage.removeItem(LAST_PLACE);
+            }
+            if (kbId === path.kb_id) navigate(`/${path.org_id}`, { replace: true });
           }}
         >
           Everyone in this organisation loses it, with all its documents. API keys that only work
           inside it stop working. This cannot be undone.
         </ConfirmDialog>
       )}
-    </div>
+    </>
   );
 }

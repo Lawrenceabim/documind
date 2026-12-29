@@ -150,23 +150,42 @@ test("meet the landing page first, and return to the address after signing in", 
   await expect(page).toHaveURL(address);
 });
 
-test("rename and delete a knowledge base", async ({ page }) => {
+test("pin, rename and delete a knowledge base", async ({ page }) => {
   await page.goto("/login");
   await signIn(page);
   await createKnowledgeBase(page);
+  const other = page.url();
+  await createKnowledgeBase(page);
+  await expect(page).not.toHaveURL(other);
   const address = page.url();
   const name = `Renamed ${Date.now()}`;
+  const rows = page.getByRole("navigation", { name: "Knowledge bases" }).getByRole("listitem");
+  const current = rows.filter({ has: page.locator(".active") });
+  const choose = async (choice: string) => {
+    await current.getByRole("button", { name: /^Options for/ }).click();
+    await page.getByRole("button", { name: choice, exact: true }).click();
+  };
 
-  await page.getByRole("button", { name: "Rename", exact: true }).click();
+  // A pinned one is first, whatever the order was. The browser remembers it.
+  await page.goto(other);
+  await choose("Pin");
+  await expect(rows.first().locator(".active")).toBeVisible();
+  await choose("Unpin");
+  await page.goto(address);
+  await choose("Pin");
+  await page.reload();
+  await expect(rows.first().locator(".active")).toBeVisible();
+
+  await choose("Rename");
   await page.getByRole("dialog").getByLabel("Name").fill(name);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByRole("link", { name })).toBeVisible();
 
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await choose("Delete");
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await choose("Delete");
   await page.getByRole("button", { name: "Delete knowledge base" }).click();
   await expect(page.getByRole("link", { name })).toHaveCount(0);
   await expect(page).not.toHaveURL(address);

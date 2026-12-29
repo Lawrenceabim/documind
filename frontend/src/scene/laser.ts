@@ -570,8 +570,16 @@ export class Laser extends Stage {
       return clamp(height, -0.72, 0.8);
     }
     const [box] = this.boxes;
-    if (proven && box) return middleOf(box).y;
+    if (proven && box) return this.readAgain(middleOf(box).y);
     return 0.72 * Math.sin(this.time * 0.5);
+  }
+
+  /** Rests on the quote, and reads all the pages again every few seconds. */
+  private readAgain(quote: number): number {
+    const since = (this.age - 4) % 9;
+    if (!this.isMoving || this.age < 4 || since > 5) return quote;
+    const away = smooth(0, 0.8, since) * (1 - smooth(4.2, 5, since));
+    return mix(quote, Math.sin((since / 5) * Math.PI * 2) * 0.72, away);
   }
 
   /** The sentence leaves its page and comes towards the reader. */

@@ -923,6 +923,96 @@ aside .quiet {
   color: var(--soft);
 }
 
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-dots {
+  stroke-width: 2.4;
+}
+
+.icon-pin {
+  width: 13px;
+  height: 13px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+aside .new-kb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 16px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+}
+
+aside .new-kb:hover {
+  background: var(--raised);
+}
+
+.with-menu {
+  position: relative;
+}
+
+aside .with-menu a {
+  padding-right: 36px;
+}
+
+.dots {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+}
+
+/* With a mouse, the dots show up for the row under it and the open one. */
+@media (hover: hover) {
+  .with-menu:not(:hover, :focus-within, :has(.active, :popover-open)) .dots {
+    opacity: 0;
+  }
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  min-width: 150px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 8px 24px #0008;
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  background: none;
+  color: var(--ink);
+  font-weight: 500;
+  text-align: left;
+}
+
+.menu button:is(:hover, :focus-visible) {
+  background: var(--line);
+}
+
 .model {
   display: flex;
   flex-wrap: wrap;
@@ -1133,17 +1223,6 @@ h1 span {
   padding-bottom: 8px;
   color: var(--soft);
   overflow-wrap: anywhere;
-}
-
-.kb-actions {
-  display: flex;
-  gap: 4px;
-  margin-left: -8px;
-  padding-bottom: 8px;
-}
-
-.kb-actions .quiet {
-  color: var(--soft);
 }
 
 .tabs {
@@ -1974,10 +2053,10 @@ meter::-webkit-meter-suboptimum-value {
     width: 100%;
   }
 
-  aside nav > .quiet {
-    order: -1;
+  aside .new-kb {
     flex: none;
-    margin-right: 4px;
+    width: auto;
+    margin: 0 8px 0 0;
   }
 
   .model,

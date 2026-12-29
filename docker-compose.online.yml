@@ -1,0 +1,12 @@
+# Fills the database of the public demo, and writes the settings for Vercel. See docs/demo.md.
+#   docker compose -f docker-compose.online.yml run --rm --build prepare
+name: documind-online
+
+services:
+  prepare:
+    build: ./backend
+    command: python -m config.online /online
+    volumes:
+      - ./online:/online
+    # Writes one file into the folder above, which on Linux belongs to you and not to "app".
+    user: root

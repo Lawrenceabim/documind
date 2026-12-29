@@ -5,7 +5,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import APIException, NotFound, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -24,6 +24,11 @@ from .serializers import (
 from .services import set_new_password
 from .tasks import send_password_reset_task
 from .throttling import PasswordResetsPerHour, SignInsPerMinute
+
+
+class NoEmail(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "This site cannot send emails, so passwords cannot be reset here."
 
 
 def _session(user: User | None) -> Response:
@@ -111,6 +116,8 @@ class PasswordResetView(_SignedOutView):
         The response is the same whether or not the email has an account.
         """
         SessionAuthentication().enforce_csrf(request)
+        if not settings.EMAIL_ENABLED:
+            raise NoEmail
         body = PasswordResetSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         # The worker looks the account up. Doing it here would take longer for an email

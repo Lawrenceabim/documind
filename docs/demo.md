@@ -20,22 +20,52 @@ Expect one to three minutes for each hundred pages. Run it again after changing 
 
 `POST /api/v1/auth/demo/` now signs a visitor in, and `GET /api/v1/auth/session/` says `"demo_available": true`.
 
-## Settings for a public server
+## Put it online for free
 
-| Setting | Value | Why |
-| --- | --- | --- |
-| `DJANGO_DEBUG` | `false` | Error pages would show the inside of the program. This also turns the admin site off. |
-| `DJANGO_SECRET_KEY` | A long random text | Whoever knows it can sign in as anybody |
-| `DJANGO_ALLOWED_HOSTS` | The address of the site | |
-| `TRUSTED_PROXIES` | How many proxies the host puts in front | Otherwise all visitors count as one |
-| `ANSWERS_PER_DAY` | Less than the hosted model allows | All visitors together |
-| `PGSSLMODE` | `require` | Encrypts the connection to a hosted database |
+[Vercel](https://vercel.com) runs DocuMind, [Neon](https://neon.com) has the database, [Upstash](https://upstash.com) counts the questions and [Groq](https://groq.com) writes the answers. None of the four needs a credit card for this ([ADR 0017](adr/0017-hosting-the-demo.md)).
 
-For a hosted language model, set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY`. Models that think before they answer also need more room, because their thoughts count as well:
+**The keys are passwords.** Never send them to anybody, and never show them in a screenshot.
 
-| Setting | Example | |
-| --- | --- | --- |
-| `LLM_REASONING_EFFORT` | `low` | Leave it out for models without this setting |
-| `LLM_MAX_TOKENS` | `3000` | The default of 800 can cut an answer off |
+### 1. Collect three keys
 
-The scores in [ADR 0010](adr/0010-answers-with-checked-citations.md) are for the local model. Run `manage.py evaluate_answers` with a hosted one before you rely on it.
+Copy `online/accounts.example.env` to `online/accounts.env` and open the copy in an editor. In PowerShell, in the project's folder:
+
+```powershell
+Copy-Item online/accounts.example.env online/accounts.env
+notepad online/accounts.env
+```
+
+| Line | Where to find it |
+| --- | --- |
+| `NEON=` | [console.neon.tech](https://console.neon.tech): New Project, region **Europe (Frankfurt)**. Then **Connect**, and copy the text that starts with `postgresql://` |
+| `UPSTASH=` | [console.upstash.com](https://console.upstash.com): Redis, Create Database, primary region **Frankfurt (eu-central-1)**, plan **Free**. Then copy the command that starts with `redis-cli` under Details, with the password shown and not as dots |
+| `GROQ=` | [console.groq.com/keys](https://console.groq.com/keys): Create API Key |
+
+Paste each one directly after the `=` and save.
+
+### 2. Fill the database
+
+Docker Desktop has to be running. This takes 10 to 30 minutes, mostly for reading the documents:
+
+```powershell
+docker compose -f docker-compose.online.yml run --rm --build prepare
+```
+
+At the end it writes `online/vercel.env`, which has all settings for Vercel. If a key is wrong, it says which one.
+
+### 3. Create the project at Vercel
+
+1. Open [vercel.com/new](https://vercel.com/new) and import the `documind` repository.
+2. Leave the root directory and the build settings as they are, because `vercel.json` has them.
+3. Under **Environment Variables**, choose **Import .env** and pick `online/vercel.env`.
+4. Click **Deploy**.
+
+From then on, every change on `main` goes online by itself. Other branches do not.
+
+### After a change
+
+Run step 2 again if the public documents or the tables of the database changed. The settings stay the same, so nothing has to be done at Vercel. If you changed a key, replace it at Vercel too, and redeploy.
+
+## Settings on another host
+
+`backend/config/online.py` lists every setting that a public server needs, with the reasons. The scores in [ADR 0010](adr/0010-answers-with-checked-citations.md) are for the local model. Run `manage.py evaluate_answers` with a hosted one before you rely on it.

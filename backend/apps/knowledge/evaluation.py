@@ -68,11 +68,15 @@ def chunkers() -> dict[str, tuple[Chunker, dict[str, Any]]]:
     }
 
 
-def evaluate(golden_set: GoldenSet, corpus: Path) -> dict[str, Any]:
-    """Score every chunker with every search mode. Returns a run (docs/evaluation.md)."""
-    files = {path.name: path.read_bytes() for path in sorted(corpus.iterdir()) if path.is_file()}
+def evaluate(golden_set: GoldenSet, *folders: Path) -> dict[str, Any]:
+    """Score every chunker with every search mode. Returns a run (docs/evaluation.md).
+
+    The documents of all folders are searched together.
+    """
+    files = _read(folders)
     if missing := set(golden_set.documents) - set(files):
-        raise GoldenSetError(f"These documents are not in {corpus}: {', '.join(sorted(missing))}")
+        places = " or ".join(map(str, folders))
+        raise GoldenSetError(f"These documents are not in {places}: {', '.join(sorted(missing))}")
     documents = {name: parse_isolated(name, data) for name, data in files.items()}
     spans = {
         question.id: [
@@ -129,6 +133,16 @@ def evaluate(golden_set: GoldenSet, corpus: Path) -> dict[str, Any]:
         "depth": DEPTH,
         "configs": configs,
     }
+
+
+def _read(folders: Sequence[Path]) -> dict[str, bytes]:
+    files: dict[str, bytes] = {}
+    for path in sorted(path for folder in folders for path in folder.iterdir() if path.is_file()):
+        # Quotes name a document by its file name alone.
+        if path.name in files:
+            raise GoldenSetError(f"Two folders have a document called {path.name}.")
+        files[path.name] = path.read_bytes()
+    return files
 
 
 def build_index(documents: dict[str, ParsedDocument], chunker: Chunker) -> Index:

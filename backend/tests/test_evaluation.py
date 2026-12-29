@@ -208,7 +208,7 @@ def test_runs_agree_even_when_passages_tie(small_set: tuple[Path, Path]) -> None
 def test_command_saves_the_run(small_set: tuple[Path, Path], tmp_path: Path, capsys: Any) -> None:
     path, corpus = small_set
     output = tmp_path / "run.json"
-    call_command("evaluate_retrieval", golden_set=path, corpus=corpus, output=output)
+    call_command("evaluate_retrieval", golden_set=path, corpus=[corpus], output=output)
     validate(json.loads(output.read_text()), "retrieval-run")
     assert "1 questions, 1 documents" in capsys.readouterr().out
 
@@ -218,6 +218,29 @@ def test_golden_set_with_a_missing_document_is_refused(small_set: tuple[Path, Pa
     (corpus / HANDBOOK.name).unlink()
     with pytest.raises(GoldenSetError, match=HANDBOOK.name):
         evaluate(load_golden_set(path), corpus)
+
+
+@pytest.mark.django_db
+def test_folders_are_searched_together(small_set: tuple[Path, Path], tmp_path: Path) -> None:
+    path, corpus = small_set
+    more = tmp_path / "more"
+    more.mkdir()
+    (more / "other.txt").write_text("Employees who travel by train get their ticket paid back.")
+
+    run = evaluate(load_golden_set(path), corpus, more)
+
+    assert [document["document"] for document in run["corpus"]] == [HANDBOOK.name, "other.txt"]
+
+
+def test_two_folders_with_the_same_file_name_are_refused(
+    small_set: tuple[Path, Path], tmp_path: Path
+) -> None:
+    path, corpus = small_set
+    more = tmp_path / "more"
+    more.mkdir()
+    (more / HANDBOOK.name).write_text("Another text.")
+    with pytest.raises(GoldenSetError, match=HANDBOOK.name):
+        evaluate(load_golden_set(path), corpus, more)
 
 
 @pytest.mark.parametrize("content", ["[]", "{}", '{"format": "other", "format_version": 1}', "no"])
@@ -237,6 +260,7 @@ def test_malformed_golden_set_is_refused(tmp_path: Path, content: str) -> None:
         ("golden-set.json", "corpus"),
         ("golden-set-de.json", "corpus-de"),
         ("golden-set-de-en.json", "corpus"),
+        ("golden-set-demo.json", "corpus-demo"),
     ],
 )
 def test_bundled_golden_sets_fit_the_documents(golden_set_name: str, corpus: str) -> None:
@@ -253,7 +277,7 @@ def test_bundled_golden_sets_fit_the_documents(golden_set_name: str, corpus: str
                         find_quote(document, quote)
 
 
-@pytest.mark.parametrize("suffix", ["", "-de", "-de-en"])
+@pytest.mark.parametrize("suffix", ["", "-de", "-de-en", "-demo"])
 def test_published_baselines_are_valid_runs_of_the_bundled_golden_sets(suffix: str) -> None:
     run = json.loads((EVALUATION / f"baseline{suffix}.json").read_text(encoding="utf-8"))
     validate(run, "retrieval-run")

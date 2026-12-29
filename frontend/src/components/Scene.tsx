@@ -20,6 +20,7 @@ export function Scene({ kind, story, frame = "panel" }: Props) {
   const stage = useRef<Stage>(undefined);
   const latest = useRef(story);
   const [motion] = useSetting("motion");
+  const [theme] = useSetting("theme");
   const isMoving = motion === "on" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const moving = useRef(isMoving);
   const [isReady, setReady] = useState(false);
@@ -37,7 +38,7 @@ export function Scene({ kind, story, frame = "panel" }: Props) {
           ...FONTS.map((font) => document.fonts.load(font)),
         ]);
         if (isGone) return;
-        stage.current = new Kind(element, frame);
+        stage.current = new Kind(element, frame, theme === "light");
         stage.current.setMotion(moving.current);
         stage.current.tell(latest.current);
         setReady(true);
@@ -62,7 +63,7 @@ export function Scene({ kind, story, frame = "panel" }: Props) {
       stage.current = undefined;
       setReady(false);
     };
-  }, [kind, frame]);
+  }, [kind, frame, theme]);
 
   useEffect(() => stage.current?.setMotion(isMoving), [isMoving]);
   useEffect(() => stage.current?.tell(story), [story]);

@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   type BufferGeometry,
   type CanvasTexture,
   CircleGeometry,
@@ -74,8 +73,8 @@ export class Scanner extends Stage {
   };
   private readonly looks = {
     shell: new MeshPhysicalMaterial({
-      color: "#4b474a",
-      metalness: 0.6,
+      color: this.isLight ? "#dcd6d4" : "#4b474a",
+      metalness: this.isLight ? 0.05 : 0.6,
       roughness: 0.38,
       clearcoat: 0.5,
       clearcoatRoughness: 0.35,
@@ -107,21 +106,25 @@ export class Scanner extends Stage {
     super(...stage);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
-    this.scene.environment = studio(this.renderer, [
-      ["#fff6f2", 7, 5, 1.4, -2, 5, 2],
-      ["#ff2a3c", 9, 2, 5, 5, 1.5, -3],
-      ["#ff2a3c", 5, 5, 2, -4, 1, -5],
-      ["#ffffff", 5, 0.7, 4, -5, 2, 2],
-    ]);
+    this.scene.environment = studio(
+      this.renderer,
+      [
+        ["#fff6f2", 7, 5, 1.4, -2, 5, 2],
+        ["#ff2a3c", this.isLight ? 1.2 : 9, 2, 5, 5, 1.5, -3],
+        ["#ff2a3c", this.isLight ? 0.8 : 5, 5, 2, -4, 1, -5],
+        ["#ffffff", 5, 0.7, 4, -5, 2, 2],
+      ],
+      this.isLight ? "#cfc9c8" : undefined,
+    );
     this.scene.environmentIntensity = 0.75;
-    const lamp = new SpotLight("#fff6f1", 60, 14, 0.5, 0.7, 2);
+    const lamp = new SpotLight("#fff6f1", this.isLight ? 45 : 60, 14, 0.5, 0.7, 2);
     lamp.position.set(-2.6, 5, 2.2);
     lamp.castShadow = true;
     lamp.shadow.mapSize.set(1024, 1024);
     lamp.shadow.radius = 4;
     lamp.shadow.bias = -0.0004;
     lamp.shadow.normalBias = 0.02;
-    const back = new DirectionalLight("#ff3546", 3);
+    const back = new DirectionalLight("#ff3546", this.isLight ? 0.4 : 3);
     back.position.set(3, 1.6, -4);
     this.scene.add(lamp, lamp.target, back);
 
@@ -210,6 +213,7 @@ export class Scanner extends Stage {
     const look = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      uniforms: { uInk: { value: this.isLight ? 1 : 0 } },
       vertexShader: `
         varying vec2 vAt;
         void main() {
@@ -218,6 +222,7 @@ export class Scanner extends Stage {
         }`,
       fragmentShader: `
         varying vec2 vAt;
+        uniform float uInk;
         void main() {
           vec2 cell = abs(fract(vAt * 1.6) - 0.5);
           vec2 pixel = fwidth(vAt * 1.6) * 1.3;
@@ -229,6 +234,11 @@ export class Scanner extends Stage {
           vec2 outside = max(abs(vAt) - vec2(1.15, 1.25), 0.0); // the shadow under the machine
           color *= 1.0 - 0.92 * exp(-length(outside) * 3.4);
           gl_FragColor = vec4(color, 1.0 - smoothstep(1.4, 5.0, length(vAt * vec2(0.8, 1.0))));
+          if (uInk > 0.5) { // only the lines and the shadow, so that the page is the floor
+            float shadow = 0.5 * exp(-length(outside) * 5.5);
+            float grid = line * (0.12 + 0.3 * glow);
+            gl_FragColor = vec4(mix(vec3(0.5, 0.05, 0.08), vec3(0.05, 0.02, 0.025), shadow / (shadow + grid + 0.001)), max(shadow, grid) * gl_FragColor.a);
+          }
           #include <colorspace_fragment>
         }`,
     });
@@ -396,7 +406,7 @@ export class Scanner extends Stage {
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
-      blending: AdditiveBlending,
+      blending: this.glowing,
       vertexShader: `
         varying float vUp;
         void main() {
@@ -430,7 +440,9 @@ export class Scanner extends Stage {
   private writeState() {
     const lines = this.pages[this.shown]?.boxes.length ?? 0;
     const isFound = this.phase === "open" && lines > 0 && this.pen.uDrawn.value >= lines;
-    const text = isFound ? "QUOTE FOUND" : `READING PAGE ${this.shown + 1}`;
+    // "Page 46, Article 22"
+    const [page = ""] = this.story.sheets[this.shown]?.place.split(",") ?? [];
+    const text = isFound ? "QUOTE FOUND" : `READING ${page.toUpperCase()}`;
     const pen = this.display.getContext("2d");
     if (!pen || text === this.displayed) return;
     this.displayed = text;

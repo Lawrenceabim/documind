@@ -98,6 +98,14 @@ def test_typographic_apostrophes_do_not_matter() -> None:
 
 
 @pytest.mark.parametrize(
+    "quote", ["real\u2011time identi\u00adfication", "real\u2010time identification"]
+)
+def test_other_kinds_of_hyphens_do_not_matter(quote: str) -> None:
+    [citation] = ask(FakeModel((1, quote, "Yes.")), "The real-time identification system").citations
+    assert citation.quote == "real-time identification"
+
+
+@pytest.mark.parametrize(
     "statement",
     [
         (1, "gets 30 days", "You get 30 days."),  # not in the passage

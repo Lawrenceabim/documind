@@ -62,7 +62,7 @@ The worker does not reload code by itself. After changing a task, or anything it
 docker compose exec api python manage.py evaluate_retrieval
 ```
 
-This does not touch your documents. [evaluation.md](evaluation.md) explains the results. Run it before and after changing how text is parsed, split, embedded or ranked. If a change is kept, save the new runs as `backend/evaluation/baseline.json`, `baseline-de.json` and `baseline-de-en.json`, and update the tables.
+This does not touch your documents. [evaluation.md](evaluation.md) explains the results. Run it before and after changing how text is parsed, split, embedded or ranked. If a change is kept, save the new runs as `backend/evaluation/baseline.json`, `baseline-de.json`, `baseline-de-en.json` and `baseline-demo.json`, and update the tables.
 
 For German, name the questions and the documents:
 
@@ -72,6 +72,12 @@ docker compose exec api python manage.py evaluate_retrieval --golden-set evaluat
 ```
 
 The first asks German questions about German documents, and the second German questions about the English ones.
+
+For the documents of the public demo, search both folders:
+
+```bash
+docker compose exec api python manage.py evaluate_retrieval --golden-set evaluation/golden-set-demo.json --corpus evaluation/corpus evaluation/corpus-demo
+```
 
 ## Choose the language model
 

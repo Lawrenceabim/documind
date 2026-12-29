@@ -133,6 +133,33 @@ def test_key_for_one_knowledge_base_is_locked_inside_it(
     assert client.post(kb_list(acme), {"name": "x"}).status_code == 403
 
 
+@pytest.mark.parametrize("is_limited", [True, False])
+def test_no_key_can_rename_or_delete_a_knowledge_base(
+    acme: Tenant, request: pytest.FixtureRequest, is_limited: bool
+) -> None:
+    KnowledgeBase.objects.create(organisation=acme.organisation, name="Salaries")
+    client = with_key(make_key(acme, "write", acme.knowledge_base if is_limited else None)[1])
+    request.getfixturevalue("app_role")
+    detail = url(acme, "knowledge-base-detail")
+
+    assert client.get(detail).status_code == 200
+    # The same answer for a taken name and a free one.
+    for name in ("Salaries", "Free"):
+        assert client.patch(detail, {"name": name}).status_code == 403
+    assert client.delete(detail).status_code == 403
+
+
+def test_a_key_for_one_knowledge_base_ends_with_it(
+    acme: Tenant, request: pytest.FixtureRequest
+) -> None:
+    """It must not turn into a key for the whole organisation."""
+    client = with_key(make_key(acme, "write", acme.knowledge_base)[1])
+    request.getfixturevalue("app_role")
+
+    assert acme.client.delete(url(acme, "knowledge-base-detail")).status_code == 204
+    assert client.get(url(acme, "document-list")).status_code == 401
+
+
 def test_key_cannot_be_limited_to_another_orgs_knowledge_base(
     acme: Tenant, globex: Tenant, app_role: None
 ) -> None:

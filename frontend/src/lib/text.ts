@@ -18,16 +18,21 @@ export function markQuote(text: string, quote: string): Piece[] {
 const COMMON_WORDS = new Set(
   (
     "a an and are as at be by can could do does for from had has have how i if in is it its may " +
-    "me must my of on or our shall should that the their there they this to was we what when " +
+    "many me much must my of on or our shall should that the their there they this to was we what when " +
     "where which who why will with would you your"
   ).split(" "),
 );
 
-/** Mark the words of a search in a passage, ignoring words like "the". */
-export function markWords(text: string, query: string): Piece[] {
-  const words = (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+/** The words of a question that say what it is about, so not words like "the". */
+export function searchWords(query: string): string[] {
+  return (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
     (word) => word.length > 1 && !COMMON_WORDS.has(word),
   );
+}
+
+/** Mark the words of a search in a passage. */
+export function markWords(text: string, query: string): Piece[] {
+  const words = searchWords(query);
   if (words.length === 0) return [{ text, marked: false }];
   // Only letters and digits are left, so nothing in the query can act as a pattern.
   const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${words.join("|")})(?![\\p{L}\\p{N}])`, "giu");
@@ -48,6 +53,10 @@ export function splitCitations(answer: string, numbers: number[]): AnswerPart[] 
       const number = Number(/^\[(\d+)\]$/.exec(part)?.[1]);
       return numbers.includes(number) ? { citation: number } : { text: part };
     });
+}
+
+export function countPassages(count: number): string {
+  return `${count} ${count === 1 ? "passage" : "passages"}`;
 }
 
 /** Where a passage is in its document, such as "Page 2, Hotels > City limits". */
@@ -106,6 +115,22 @@ export function snippetOf(passage: Passage, query: string): Piece[] {
 /** A question about a heading. Some headings already are one. */
 export function questionAbout(heading: string): string {
   return heading.endsWith("?") ? heading : `What do these documents say about ${heading}?`;
+}
+
+export function formatDuration(milliseconds: number): string {
+  if (milliseconds < 1000) return `${Math.round(milliseconds)} ms`;
+  return `${(milliseconds / 1000).toFixed(1)} s`;
+}
+
+/** The time of day, with the date when that was not today. */
+export function formatTime(moment: number, now = new Date()): string {
+  const date = new Date(moment);
+  const isToday = date.toDateString() === now.toDateString();
+  return date.toLocaleString(undefined, {
+    ...(!isToday && { day: "numeric", month: "short" }),
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export function formatDate(value: string): string {

@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from "react";
-import { Link, useOutletContext } from "react-router";
+import { useId, useMemo, useRef, useState } from "react";
+import { useOutletContext } from "react-router";
 import { type Answer, type Exchange, useExchanges } from "../api/answers";
 import {
   type Passage,
@@ -8,14 +8,29 @@ import {
   useLanguageModel,
   useTopics,
 } from "../api/queries";
+import { NoDocuments } from "../components/NoDocuments";
+import { Scene } from "../components/Scene";
 import type { Place } from "../components/Shell";
 import { Source, SourceHead } from "../components/Source";
 import { Trace, TracePlan } from "../components/Trace";
-import { Empty, Marked, Problem, Section, Status } from "../components/ui";
-import { markQuote, markWords, questionAbout, snippetOf, splitCitations } from "../lib/text";
+import { Marked, Problem, Section, Status } from "../components/ui";
+import {
+  formatTime,
+  markQuote,
+  markWords,
+  questionAbout,
+  searchWords,
+  shortPlaceOf,
+  snippetOf,
+  splitCitations,
+} from "../lib/text";
+import type { Story } from "../scene/stage";
+
+/** The source that the scene shows: a number in one of the answers. */
+type Focus = { exchange: number; source: number };
 
 export function AskPage() {
-  const { path } = useOutletContext<Place>();
+  const { path, name } = useOutletContext<Place>();
   const { exchanges, ask } = useExchanges(path);
   const documents = useDocuments(path);
   const model = useLanguageModel();
@@ -24,6 +39,8 @@ export function AskPage() {
   const asked = new Set(exchanges.map((exchange) => exchange.question));
   const open = topics.filter(({ heading }) => !asked.has(questionAbout(heading)));
   const input = useRef<HTMLTextAreaElement>(null);
+  const [focus, setFocus] = useState<Focus>();
+  const story = useMemo(() => storyOf(name, exchanges, focus), [name, exchanges, focus]);
 
   // Only fills in the question. An answer takes a while, so there is time to change it first.
   function suggest(question: string) {
@@ -32,69 +49,106 @@ export function AskPage() {
     input.current.focus();
   }
 
+  if (hasNone) return <NoDocuments />;
   return (
-    <section>
-      <form
-        className="question"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const form = event.currentTarget;
-          const question = String(new FormData(form).get("question")).trim();
-          if (!question) return;
-          ask(question);
-          form.reset();
-        }}
-      >
-        <label htmlFor="question">Ask a question about these documents</label>
-        <div className="field-row">
-          <textarea
-            ref={input}
-            id="question"
-            name="question"
-            rows={1}
-            required
-            maxLength={1000}
-            onKeyDown={(event) => {
-              // isComposing: Enter also confirms a word in Chinese or Japanese keyboards.
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-          />
-          <button type="submit">Ask</button>
-        </div>
-      </form>
-      {model.data && !model.data.ready && <ModelNotReady name={model.data.name} />}
-      {hasNone && (
-        <Empty title="There is nothing to ask about yet">
-          <p>
-            <Link to="../documents">Upload a document</Link> first.
-          </p>
-        </Empty>
-      )}
-      {!hasNone && exchanges.length === 0 && (
-        <div className="start">
-          {open.length > 0 && (
-            <Section title="Start with one of these" note="Taken from headings in your documents.">
-              <Suggestions topics={open} onPick={suggest} />
+    <section className="ask">
+      <div>
+        <form
+          className="question"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const question = String(new FormData(form).get("question")).trim();
+            if (!question) return;
+            ask(question);
+            setFocus(undefined); // the scene follows the new question
+            form.reset();
+          }}
+        >
+          <label htmlFor="question">Ask a question about these documents</label>
+          <div className="field-row">
+            <textarea
+              ref={input}
+              id="question"
+              name="question"
+              rows={1}
+              required
+              maxLength={1000}
+              onKeyDown={(event) => {
+                // isComposing: Enter also confirms a word in Chinese or Japanese keyboards.
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+            />
+            <button type="submit">Ask</button>
+          </div>
+        </form>
+        {model.data && !model.data.ready && <ModelNotReady name={model.data.name} />}
+        {exchanges.length === 0 && (
+          <div className="start">
+            {open.length > 0 && (
+              <Section
+                title="Start with one of these"
+                note="Taken from headings in your documents."
+              >
+                <Suggestions topics={open} onPick={suggest} />
+              </Section>
+            )}
+            <Section title="How an answer is made" note="Questions and answers are not stored.">
+              <TracePlan />
             </Section>
-          )}
-          <Section title="How an answer is made" note="Questions and answers are not stored.">
-            <TracePlan />
+          </div>
+        )}
+        {exchanges.map((exchange) => (
+          <ExchangeView
+            key={exchange.id}
+            exchange={exchange}
+            shown={focus?.exchange === exchange.id ? focus.source : undefined}
+            onShow={(source) => setFocus({ exchange: exchange.id, source })}
+          />
+        ))}
+        {exchanges.length > 0 && open.length > 0 && (
+          <Section title="Ask next">
+            <Suggestions topics={open.slice(0, 4)} onPick={suggest} />
           </Section>
-        </div>
-      )}
-      {exchanges.map((exchange) => (
-        <ExchangeView key={exchange.id} exchange={exchange} />
-      ))}
-      {exchanges.length > 0 && open.length > 0 && (
-        <Section title="Ask next">
-          <Suggestions topics={open.slice(0, 4)} onPick={suggest} />
-        </Section>
-      )}
+        )}
+      </div>
+      <div className={exchanges.length > 0 ? "ask-scene" : "ask-scene idle"}>
+        <Scene kind={exchanges.length > 0 ? "laser" : "mind"} story={story} />
+      </div>
     </section>
   );
+}
+
+const SHEETS = 5;
+
+/** What the scene shows: the best passages as pages, and the quote that an answer rests on. */
+function storyOf(name: string, exchanges: Exchange[], focus?: Focus): Story {
+  const newest = exchanges[0];
+  const exchange = exchanges.find(({ id }) => id === focus?.exchange) ?? newest;
+  if (!newest || !exchange) return { sheets: [], run: 0, words: name };
+  const { answer, error, passages = [] } = exchange;
+  const citations = answer?.citations ?? [];
+  const citation = citations.find(({ number }) => number === focus?.source) ?? citations[0];
+
+  const pages = passages.slice(0, SHEETS);
+  const isCited = (page: Passage) => page.chunk_id === citation?.passage.chunk_id;
+  if (citation && !pages.some(isCited)) pages.splice(SHEETS - 1, 1, citation.passage);
+  return {
+    run: newest.id,
+    words: searchWords(exchange.question).join(" "),
+    waiting: !answer && !error,
+    sheets: pages.map((page) => ({
+      key: page.chunk_id,
+      name: page.document_name,
+      place: shortPlaceOf(page) || page.document_name,
+      text: page.text,
+      headings: page.section_path,
+    })),
+    proof: citation && { sheet: pages.findIndex(isCited), quote: citation.quote },
+  };
 }
 
 function ModelNotReady({ name }: { name: string }) {
@@ -110,14 +164,19 @@ function ModelNotReady({ name }: { name: string }) {
   );
 }
 
-function ExchangeView({ exchange }: { exchange: Exchange }) {
-  const { question, answer, error, passages } = exchange;
+type ExchangeViewProps = {
+  exchange: Exchange;
+  shown?: number;
+  onShow: (source: number) => void;
+};
+
+function ExchangeView({ exchange, shown, onShow }: ExchangeViewProps) {
+  const { question, askedAt, answer, error, passages } = exchange;
   const id = useId();
-  const [shown, setShown] = useState<number>();
   const sourceId = (number: number) => `${id}-source-${number}`;
 
   function show(number: number) {
-    setShown(number);
+    onShow(number);
     const source = document.getElementById(sourceId(number));
     source?.scrollIntoView({ block: "nearest" });
     source?.focus({ preventScroll: true });
@@ -126,7 +185,15 @@ function ExchangeView({ exchange }: { exchange: Exchange }) {
   return (
     <article className="exchange">
       <div className="exchange-answer">
-        <h2>{question}</h2>
+        <div className="asked">
+          <h2>{question}</h2>
+          <time
+            dateTime={new Date(askedAt).toISOString()}
+            title={new Date(askedAt).toLocaleString()}
+          >
+            {formatTime(askedAt)}
+          </time>
+        </div>
         <div aria-live="polite">
           {answer && <AnswerText answer={answer} shown={shown} onShow={show} />}
           <Problem error={error} />

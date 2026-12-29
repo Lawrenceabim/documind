@@ -8,15 +8,21 @@ from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import generics, status
 from rest_framework.exceptions import APIException
 from rest_framework.parsers import MultiPartParser
-from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
+from rest_framework.permissions import SAFE_METHODS, AllowAny, BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 from rest_framework.views import APIView
 
 from apps.tenancy.context import tenant_context
-from apps.tenancy.limits import AnswersPerDay, AnswersPerMinute, PerCaller, UploadsPerDay
-from apps.tenancy.permissions import CanEditOrReadOnly
+from apps.tenancy.limits import (
+    AnswersPerDay,
+    AnswersPerMinute,
+    PerAddress,
+    PerCaller,
+    UploadsPerDay,
+)
+from apps.tenancy.permissions import CanEditOrReadOnly, SignedInOrReadOnly
 from apps.tenancy.views import OrganisationScopedView
 from rag.answering import ModelUnavailable
 
@@ -38,14 +44,20 @@ from .serializers import (
     SearchResultsSerializer,
     TopicSerializer,
 )
-from .services import DocumentConflict, add_document, delete_document, update_document
+from .services import (
+    DocumentConflict,
+    add_document,
+    delete_document,
+    delete_knowledge_base,
+    update_document,
+)
 from .topics import find_topics
 
 logger = logging.getLogger(__name__)
 
 
 class _KnowledgeBaseView(OrganisationScopedView, generics.GenericAPIView[KnowledgeBase]):
-    permission_classes = (IsAuthenticated, CanEditOrReadOnly)
+    permission_classes: tuple[type[BasePermission], ...] = (IsAuthenticated, CanEditOrReadOnly)
     allows_api_keys = True
     serializer_class = KnowledgeBaseSerializer
     queryset = KnowledgeBase.objects.none()
@@ -63,10 +75,36 @@ class KnowledgeBaseListView(_KnowledgeBaseView, generics.ListCreateAPIView[Knowl
 
 
 @extend_schema(tags=["knowledge bases"])
-class KnowledgeBaseDetailView(_KnowledgeBaseView, generics.RetrieveAPIView[KnowledgeBase]):
+class KnowledgeBaseDetailView(
+    _KnowledgeBaseView, generics.RetrieveUpdateDestroyAPIView[KnowledgeBase]
+):
     """Show one knowledge base."""
 
+    # A key for one knowledge base could otherwise learn the names of others by trying them.
+    permission_classes = (*_KnowledgeBaseView.permission_classes, SignedInOrReadOnly)
+    http_method_names = ("get", "patch", "delete", "head", "options")
     lookup_url_kwarg = "kb_id"
+
+    def get_queryset(self) -> QuerySet[KnowledgeBase]:
+        queryset = super().get_queryset()
+        if self.request.method in SAFE_METHODS:
+            return queryset
+        # Waits for uploads that are still being saved, so that none of their files is missed.
+        return queryset.select_for_update(no_key=True)
+
+    def patch(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Change the name or the description (owners and editors)."""
+        return super().patch(request, *args, **kwargs)
+
+    def delete(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Delete a knowledge base with all its documents (owners and editors).
+
+        API keys that only work inside it are deleted too. This cannot be undone.
+        """
+        return super().delete(request, *args, **kwargs)
+
+    def perform_destroy(self, instance: KnowledgeBase) -> None:
+        delete_knowledge_base(instance)
 
 
 class Conflict(APIException):
@@ -300,7 +338,9 @@ class LanguageModelView(APIView):
 
 
 class SearchQualityView(APIView):
-    throttle_classes = (PerCaller,)
+    # The landing page shows this to visitors. It is all in the public repository too.
+    permission_classes = (AllowAny,)
+    throttle_classes = (PerAddress,)
 
     @extend_schema(tags=["search"], responses=SearchQualitySerializer)
     def get(self, request: Request) -> Response:

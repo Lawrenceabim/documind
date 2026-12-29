@@ -8,12 +8,15 @@ import {
   useRevokeApiKey,
   useUsage,
 } from "../api/queries";
+import { ConfirmDialog } from "../components/Dialog";
 import type { OrganisationPlace } from "../components/Shell";
 import { Loading, Problem, Section, Status } from "../components/ui";
 import { formatDate } from "../lib/text";
+import { useTitle } from "../lib/title";
 
 export function ApiPage() {
   const { organisation } = useOutletContext<OrganisationPlace>();
+  useTitle("API keys and usage");
   return (
     <>
       <header className="page-head">
@@ -116,32 +119,19 @@ function KeyRow({ orgId, apiKey, scope }: { orgId: string; apiKey: ApiKey; scope
     <tr>
       <td>
         <strong>{apiKey.name}</strong>
-        <Problem error={revoke.error} />
       </td>
       <td>
         <code>{apiKey.prefix}…</code>
       </td>
       <td>{apiKey.access === "write" ? "Read and write" : "Read"}</td>
       <td>{scope}</td>
-      <td title={apiKey.created_by ?? undefined}>{formatDate(apiKey.created_at)}</td>
-      <td>{apiKey.last_used_at ? formatDate(apiKey.last_used_at) : "Never"}</td>
+      <td className="date" title={apiKey.created_by ?? undefined}>
+        {formatDate(apiKey.created_at)}
+      </td>
+      <td className="date">{apiKey.last_used_at ? formatDate(apiKey.last_used_at) : "Never"}</td>
       <td>
         {apiKey.revoked_at ? (
           <Status tone="off">Revoked</Status>
-        ) : confirming ? (
-          <div className="actions">
-            <button
-              type="button"
-              className="danger"
-              disabled={revoke.isPending}
-              onClick={() => revoke.mutate(apiKey.id)}
-            >
-              Revoke for good
-            </button>
-            <button type="button" className="quiet" onClick={() => setConfirming(false)}>
-              Keep
-            </button>
-          </div>
         ) : (
           <div className="actions">
             <Status tone="ok">Active</Status>
@@ -153,6 +143,19 @@ function KeyRow({ orgId, apiKey, scope }: { orgId: string; apiKey: ApiKey; scope
             >
               Revoke
             </button>
+            {confirming && (
+              <ConfirmDialog
+                title={`Revoke ${apiKey.name}?`}
+                action="Revoke key"
+                pending={revoke.isPending}
+                error={revoke.error}
+                onClose={() => setConfirming(false)}
+                onConfirm={() => revoke.mutate(apiKey.id)}
+              >
+                Programs that use this key stop working at once. This cannot be undone, but you can
+                create a new key.
+              </ConfirmDialog>
+            )}
           </div>
         )}
       </td>
@@ -176,7 +179,13 @@ function NewKey({ orgId }: { orgId: string }) {
 
   if (create.data) return <Secret token={create.data.key} orgId={orgId} onDone={create.reset} />;
   return (
-    <form className="new-key" action={submit}>
+    <form
+      className="new-key"
+      onSubmit={(event) => {
+        event.preventDefault(); // keeps the fields when the server says no
+        submit(new FormData(event.currentTarget));
+      }}
+    >
       <label>
         Name
         <input name="name" required maxLength={100} autoComplete="off" />

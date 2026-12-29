@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
+import { useIsMutating } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useMatch, useNavigate, useOutletContext, useParams } from "react-router";
 import {
-  type KnowledgeBase,
   type Organisation,
   useCreateKnowledgeBase,
   useCreateOrganisation,
@@ -11,6 +11,13 @@ import {
   useOrganisations,
   useSession,
 } from "../api/queries";
+import { useTitle } from "../lib/title";
+import { Bits } from "./Bits";
+import { COPYRIGHT, REPOSITORY } from "./Copyright";
+import { FormDialog } from "./Dialog";
+import { Forward } from "./Forward";
+import { KnowledgeBaseActions, KnowledgeBaseFields, knowledgeBaseOf } from "./KnowledgeBase";
+import { LookSettings } from "./LookSettings";
 import { NameForm } from "./NameForm";
 import { Empty, Loading, Problem, Status } from "./ui";
 
@@ -18,7 +25,11 @@ const LAST_PLACE = "documind.last-place";
 
 /** What the pages get from the frame around them. */
 export type OrganisationPlace = { organisation: Organisation };
-export type Place = { path: { org_id: string; kb_id: string }; canEdit: boolean };
+export type Place = {
+  path: { org_id: string; kb_id: string };
+  name: string;
+  canEdit: boolean;
+};
 
 /** The frame of the site. It chooses the organisation from the address. */
 export function Shell() {
@@ -26,18 +37,25 @@ export function Shell() {
   const organisations = useOrganisations();
   const { orgId } = useParams();
 
+  const main = useRef<HTMLElement>(null);
+  // The model needs the whole processor while it writes an answer.
+  const working = useIsMutating() > 0;
+  // Ask has a scene of its own.
+  const isAsking = useMatch("/:orgId/:kbId/ask") !== null;
+
   if (organisations.isPending) return <Loading />;
   if (organisations.isError) return <Problem error={organisations.error} />;
 
   const organisation = organisations.data.find((o) => o.id === orgId);
   if (organisations.data.length === 0) return <FirstOrganisation />;
-  if (!orgId) return <Navigate to={lastPlace(organisations.data)} replace />;
+  if (!orgId) return <Forward to={lastPlace(organisations.data)} />;
 
   return (
     <div className="shell">
+      {!isAsking && <Bits under={main} paused={working} />}
       <aside>
         <NavLink to="/" className="logo">
-          <img src="/icon.svg" alt="" width="28" height="28" />
+          <img src="/icon.svg" alt="" width="30" height="30" />
           DocuMind
         </NavLink>
         <OrganisationPicker organisations={organisations.data} current={organisation} />
@@ -53,14 +71,21 @@ export function Shell() {
                 <li>
                   <NavLink to={`/${organisation.id}/api`}>API keys and usage</NavLink>
                 </li>
+                <li>
+                  <NavLink to="/about">About DocuMind</NavLink>
+                </li>
               </ul>
             </nav>
             <ModelStatus />
           </>
         )}
+        <LookSettings />
         <Account email={session.data?.user?.email ?? ""} />
+        <p className="copyright">
+          <a href={REPOSITORY}>{COPYRIGHT}</a>
+        </p>
       </aside>
-      <main>
+      <main ref={main}>
         {organisation ? (
           <Outlet key={organisation.id} context={{ organisation } satisfies OrganisationPlace} />
         ) : (
@@ -90,9 +115,16 @@ function lastPlace(organisations: Organisation[]): string {
 
 function FirstOrganisation() {
   const navigate = useNavigate();
+  const form = useRef<HTMLDivElement>(null);
   return (
     <main className="alone">
-      <Empty title="Name your organisation">
+      <Bits under={form} />
+      <div ref={form}>
+        <p className="logo">
+          <img src="/icon.svg" alt="" width="30" height="30" />
+          DocuMind
+        </p>
+        <h1>Name your organisation</h1>
         <p>It keeps your documents apart from everyone else's. A team or company name works.</p>
         <NameForm
           label="Organisation name"
@@ -100,7 +132,7 @@ function FirstOrganisation() {
           create={useCreateOrganisation()}
           onCreated={(created) => navigate(`/${created.id}`)}
         />
-      </Empty>
+      </div>
     </main>
   );
 }
@@ -122,6 +154,10 @@ function OrganisationPicker({ organisations, current }: PickerProps) {
   const navigate = useNavigate();
   const create = useCreateOrganisation();
   const [adding, setAdding] = useState(false);
+  const close = () => {
+    setAdding(false);
+    create.reset();
+  };
   return (
     <div className="organisation">
       <label htmlFor="organisation">Organisation</label>
@@ -141,15 +177,27 @@ function OrganisationPicker({ organisations, current }: PickerProps) {
         <option value="new">New organisation…</option>
       </select>
       {adding && (
-        <NameForm
-          label="Organisation name"
-          button="Create"
-          create={create}
-          onCreated={(created) => {
-            setAdding(false);
+        <FormDialog
+          title="New organisation"
+          action="Create organisation"
+          pending={create.isPending}
+          error={create.error}
+          onClose={close}
+          onSubmit={async (form) => {
+            const created = await create
+              .mutateAsync(String(form.get("name")).trim())
+              .catch(() => null);
+            if (!created) return;
+            close();
             navigate(`/${created.id}`);
           }}
-        />
+        >
+          <p>It has its own documents, members and API keys. Nobody else can see them.</p>
+          <label>
+            Name
+            <input name="name" required maxLength={120} autoComplete="off" />
+          </label>
+        </FormDialog>
       )}
     </div>
   );
@@ -160,41 +208,59 @@ const canEdit = (organisation: Organisation) => organisation.role !== "viewer";
 function KnowledgeBaseList({ organisation }: { organisation: Organisation }) {
   const knowledgeBases = useKnowledgeBases(organisation.id);
   const [adding, setAdding] = useState(false);
+  const { kbId } = useParams();
+  const list = useRef<HTMLUListElement>(null);
+  const count = knowledgeBases.data?.length;
+
+  // On a phone this list scrolls sideways, and the open one could be out of sight.
+  useEffect(() => {
+    const active = count && kbId && list.current?.querySelector<HTMLElement>(".active");
+    if (active && list.current) list.current.scrollLeft = active.offsetLeft - 12;
+  }, [kbId, count]);
+
   return (
     <nav aria-label="Knowledge bases">
       <h2>Knowledge bases</h2>
-      <ul>
+      <ul ref={list}>
         {knowledgeBases.data?.map((kb) => (
           <li key={kb.id}>
-            <NavLink to={`/${organisation.id}/${kb.id}`}>{kb.name}</NavLink>
+            <NavLink to={`/${organisation.id}/${kb.id}`} title={kb.name}>
+              {kb.name}
+            </NavLink>
           </li>
         ))}
       </ul>
-      {canEdit(organisation) &&
-        (adding ? (
-          <NewKnowledgeBase organisation={organisation} onDone={() => setAdding(false)} />
-        ) : (
-          <button type="button" className="quiet" onClick={() => setAdding(true)}>
-            New knowledge base
-          </button>
-        ))}
+      {canEdit(organisation) && (
+        <button type="button" className="quiet" onClick={() => setAdding(true)}>
+          New knowledge base
+        </button>
+      )}
+      {adding && <NewKnowledgeBase organisation={organisation} onClose={() => setAdding(false)} />}
     </nav>
   );
 }
 
-function NewKnowledgeBase(props: { organisation: Organisation; onDone?: () => void }) {
+function NewKnowledgeBase(props: { organisation: Organisation; onClose: () => void }) {
   const navigate = useNavigate();
   const { id } = props.organisation;
+  const create = useCreateKnowledgeBase(id);
   return (
-    <NameForm<KnowledgeBase>
-      label="Knowledge base name"
-      button="Create"
-      create={useCreateKnowledgeBase(id)}
-      onCreated={(created) => {
-        props.onDone?.();
-        navigate(`/${id}/${created.id}/documents`);
+    <FormDialog
+      title="New knowledge base"
+      action="Create and add documents"
+      pending={create.isPending}
+      error={create.error}
+      onClose={props.onClose}
+      onSubmit={async (form) => {
+        const created = await create.mutateAsync(knowledgeBaseOf(form)).catch(() => null);
+        if (!created) return;
+        props.onClose();
+        navigate(`/${id}/${created.id}`);
       }}
-    />
+    >
+      <p>A set of documents that you search and ask about together.</p>
+      <KnowledgeBaseFields />
+    </FormDialog>
   );
 }
 
@@ -221,17 +287,25 @@ export function KnowledgeBaseFrame() {
   const { organisation } = useOutletContext<OrganisationPlace>();
   const { kbId } = useParams();
   const knowledgeBases = useKnowledgeBases(organisation.id);
+  const [adding, setAdding] = useState(false);
+  const current = knowledgeBases.data?.find((kb) => kb.id === kbId);
+  useTitle(current?.name);
 
   if (knowledgeBases.isPending) return <Loading />;
   if (knowledgeBases.isError) return <Problem error={knowledgeBases.error} />;
 
   const [first] = knowledgeBases.data;
-  if (!kbId && first) return <Navigate to={`/${organisation.id}/${first.id}`} replace />;
+  if (!kbId && first) return <Forward to={`/${organisation.id}/${first.id}`} />;
   if (!kbId) {
     return canEdit(organisation) ? (
       <Empty title="Create your first knowledge base">
         <p>A knowledge base is a set of documents that you search and ask about together.</p>
-        <NewKnowledgeBase organisation={organisation} />
+        <button type="button" onClick={() => setAdding(true)}>
+          New knowledge base
+        </button>
+        {adding && (
+          <NewKnowledgeBase organisation={organisation} onClose={() => setAdding(false)} />
+        )}
       </Empty>
     ) : (
       <Empty title="No knowledge bases yet">
@@ -240,22 +314,26 @@ export function KnowledgeBaseFrame() {
     );
   }
 
-  const current = knowledgeBases.data.find((kb) => kb.id === kbId);
   if (!current) return <NotHere what="knowledge base" />;
 
   const base = `/${organisation.id}/${kbId}`;
   localStorage.setItem(LAST_PLACE, base);
   const place: Place = {
     path: { org_id: organisation.id, kb_id: kbId },
+    name: current.name,
     canEdit: canEdit(organisation),
   };
   return (
     <>
       <header className="kb-head">
-        <h1>
-          <span>{organisation.name} / </span>
-          {current.name}
-        </h1>
+        <div>
+          <h1>
+            <span>{organisation.name} / </span>
+            {current.name}
+          </h1>
+          {current.description && <p>{current.description}</p>}
+          {place.canEdit && <KnowledgeBaseActions key={kbId} knowledgeBase={current} {...place} />}
+        </div>
         <nav aria-label="Pages" className="tabs">
           <NavLink to={`${base}/ask`}>Ask</NavLink>
           <NavLink to={`${base}/search`}>Search</NavLink>

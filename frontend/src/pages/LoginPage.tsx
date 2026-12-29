@@ -1,42 +1,47 @@
-import { Navigate, useLocation } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { useLogin, useSession } from "../api/queries";
+import { Copyright } from "../components/Copyright";
+import { Scene } from "../components/Scene";
 import { Problem } from "../components/ui";
+import { EXAMPLES } from "../lib/example";
+import { useTitle } from "../lib/title";
 
 export function LoginPage() {
   const session = useSession();
   const login = useLogin();
   const { state } = useLocation();
+  useTitle("Sign in");
 
   if (session.data?.user) return <Navigate to={state?.from ?? "/"} replace />;
 
   return (
     <div className="login">
-      <section className="login-picture" aria-hidden="true">
-        <figure>
-          <p className="login-question">What is the hotel limit in Zurich?</p>
-          <p className="login-answer">
-            190 euros a night. <span className="cite">1</span>
-          </p>
-          <div className="login-source">
-            <span>travel-policy.pdf</span>
-            <span>Page 2, Hotels</span>
-            <p>
-              The company pays up to 140 euros a night for a hotel, breakfast included. In London,
-              Paris and <mark>Zurich the limit is 190 euros.</mark>
-            </p>
-          </div>
-        </figure>
-      </section>
+      <div className="login-picture">
+        <Scene kind="scanner" story={EXAMPLES[0].story} />
+      </div>
       <main>
+        <Link to="/" state={state} className="logo">
+          <img src="/icon.svg" alt="" width="30" height="30" />
+          DocuMind
+        </Link>
         <h1>Sign in to DocuMind</h1>
-        <p>Every answer points to the exact words that support it.</p>
+        <p>
+          Upload your documents and ask questions about them. DocuMind answers with the exact quote
+          that proves it, or says that it does not know.{" "}
+          <Link to="/" state={state}>
+            See how it works
+          </Link>
+        </p>
         <form
-          action={(form) =>
+          // Not `action`, which would empty the form after a wrong password.
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
             login.mutate({
               email: String(form.get("email")).trim(),
               password: String(form.get("password")),
-            })
-          }
+            });
+          }}
         >
           <label htmlFor="email">Email</label>
           <input id="email" name="email" type="email" required autoComplete="username" />
@@ -53,6 +58,7 @@ export function LoginPage() {
             {login.isPending ? "Signing in" : "Sign in"}
           </button>
         </form>
+        <Copyright />
       </main>
     </div>
   );

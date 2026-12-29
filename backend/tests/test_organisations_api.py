@@ -2,6 +2,8 @@
 
 import json
 import uuid
+from pathlib import Path
+from typing import Any
 from unittest import mock
 
 import pytest
@@ -9,10 +11,12 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
-from apps.knowledge.models import KnowledgeBase
+from apps.knowledge.models import Chunk, Document, KnowledgeBase
+from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Membership, Organisation, Role
 
-from .conftest import Tenant, add_member, client_for
+from .conftest import Tenant, add_member, client_for, files
+from .conftest import url as kb_url
 
 pytestmark = pytest.mark.django_db
 
@@ -140,6 +144,67 @@ def test_duplicate_knowledge_base_name_is_a_validation_error(
     response = acme.client.post(kb_list(acme.organisation.id), {"name": "Policies"})
     assert response.status_code == 400
     assert "name" in response.json()
+
+
+def test_rename_a_knowledge_base(acme: Tenant, app_role: None) -> None:
+    detail = kb_url(acme, "knowledge-base-detail")
+    acme.client.post(kb_list(acme.organisation.id), {"name": "Taken"})
+
+    response = acme.client.patch(detail, {"name": "Travel", "description": "Trips"})
+    assert (response.status_code, response.json()["name"]) == (200, "Travel")
+    assert acme.client.get(detail).json()["description"] == "Trips"
+    # Its own name is not a duplicate.
+    assert acme.client.patch(detail, {"name": "Travel"}).status_code == 200
+    assert acme.client.patch(detail, {"name": "Taken"}).status_code == 400
+
+
+def test_deleting_a_knowledge_base_deletes_what_is_in_it_and_nothing_else(
+    acme: Tenant,
+    globex: Tenant,
+    app_role: None,
+    upload: Any,
+    storage: Path,
+    django_capture_on_commit_callbacks: Any,
+) -> None:
+    upload(globex)
+    [theirs] = files(storage)
+    other = acme.client.post(kb_list(acme.organisation.id), {"name": "Other"}).json()
+    upload(acme)
+    upload(acme, "Our office is closed on Sundays.", "hours.txt")
+    assert len(files(storage)) == 3
+
+    with django_capture_on_commit_callbacks(execute=True):
+        assert acme.client.delete(kb_url(acme, "knowledge-base-detail")).status_code == 204
+
+    assert files(storage) == [theirs]
+    left = acme.client.get(kb_list(acme.organisation.id)).json()["results"]
+    assert [row["id"] for row in left] == [other["id"]]
+    assert acme.client.get(kb_url(acme, "document-list")).status_code == 404
+    with tenant_context(acme.organisation.id):
+        assert not Document.objects.exists()
+        assert not Chunk.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("role", "renamed", "deleted"),
+    [(Role.EDITOR, 200, 204), (Role.VIEWER, 403, 403), (None, 404, 404)],
+)
+def test_who_can_change_and_delete_a_knowledge_base(
+    acme: Tenant,
+    globex: Tenant,
+    request: pytest.FixtureRequest,
+    role: Role | None,
+    renamed: int,
+    deleted: int,
+) -> None:
+    colleague = add_member(acme.organisation, "colleague@acme.example", role) if role else None
+    request.getfixturevalue("app_role")
+    client = client_for(colleague or globex.owner)
+    detail = kb_url(acme, "knowledge-base-detail")
+
+    assert client.patch(detail, {"name": "New name"}).status_code == renamed
+    assert client.delete(detail).status_code == deleted
+    assert acme.client.get(detail).status_code == (404 if deleted == 204 else 200)
 
 
 def test_handled_errors_roll_back_partial_writes(acme: Tenant) -> None:

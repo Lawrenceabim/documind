@@ -211,24 +211,19 @@ test("show visitors what DocuMind does", async ({ page }) => {
   await expect(html).toHaveAttribute("data-theme", "light");
 });
 
-test("keep the text on dark areas light in light mode", async ({ page }) => {
-  const [light, dark] = ["rgb(245, 241, 239)", "rgb(26, 18, 20)"];
+test("show everything light in light mode, except the sidebar", async ({ page }) => {
+  const [light, dark] = ["rgb(179, 167, 169)", "rgb(26, 18, 20)"];
   await page.goto("/");
   await page.getByRole("button", { name: "Light mode" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", light);
-  await expect(page.getByRole("link", { name: "Source code" }).first()).toHaveCSS("color", light);
-  await expect(page.getByRole("heading", { name: "How it is built" })).toHaveCSS("color", dark);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", dark);
+  await expect(page.locator(".hero")).toHaveCSS("background-color", "rgb(246, 243, 242)");
+  await expect(page.locator(".hero .scene.ready canvas")).toBeVisible();
   await expect(page.getByRole("contentinfo")).toContainText("© 2026 · Bimbo Lawrence Damitan");
 
   await page.goto("/login");
-  await expect(page.locator(".login-picture .scene")).toHaveCSS("color", light);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", dark);
   await signIn(page);
-  await expect(page.locator(".shell > aside")).toBeVisible();
-  await expect(page.locator(".shell > aside .copyright a")).toHaveCSS(
-    "color",
-    "rgb(179, 167, 169)",
-  );
+  await expect(page.locator(".shell > aside .copyright a")).toHaveCSS("color", light);
+  await expect(page.locator(".shell > main")).toHaveCSS("color", dark);
 });
 
 test("create an API key, use it, and revoke it", async ({ page, playwright, baseURL }) => {

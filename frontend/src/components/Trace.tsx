@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { Exchange } from "../api/answers";
-import { formatDuration } from "../lib/text";
+import { countPassages, formatDuration } from "../lib/text";
 
 type State = "next" | "now" | "done" | "failed";
 type Step = { name: string; detail: ReactNode; state: State; time?: ReactNode };
@@ -58,7 +58,7 @@ function stepsOf({ askedAt, finishedAt, passages, searchMs, answer, error }: Exc
 
   const search: Step = {
     name: "Search",
-    detail: passages ? `${passages.length} passages found` : searched ? "Done" : "Searching",
+    detail: passages ? `${countPassages(passages.length)} found` : searched ? "Done" : "Searching",
     state: searched ? "done" : error ? "failed" : "now",
     time: searchMs !== undefined && formatDuration(searchMs),
   };

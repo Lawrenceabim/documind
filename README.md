@@ -46,7 +46,7 @@ React website / external apps / eval runner
 
 The [website](docs/adr/0012-website.md) lets people sign in, upload documents, search them and ask questions. It also shows how good the search is, and manages API keys. It uses the same public API as any other program.
 
-![The landing page, with the date written in 0s and 1s](docs/images/landing.png)
+![The landing page: a laser reads the pages of a travel policy and lifts out the quote that answers the question](docs/images/landing.png)
 
 ![Search results with their document, page, section and score](docs/images/search.png)
 

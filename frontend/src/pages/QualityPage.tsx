@@ -112,12 +112,12 @@ function Scores({ configs }: { configs: Config[] }) {
   );
 }
 
-/** Differences run from -RANGE to +RANGE. */
-const RANGE = 0.3;
-const place = (value: number) => `${(50 + (50 * value) / RANGE).toFixed(2)}%`;
-
 export function Differences({ configs }: { configs: Config[] }) {
   const base = configs.find((config) => config.is_default);
+  // 0 is in the middle, and the longest line just fits.
+  const ends = configs.flatMap(({ difference: d }) => (d ? [d.low, d.high] : []));
+  const range = Math.max(...ends.map(Math.abs));
+  const place = (value: number) => `${(50 + (50 * value) / range).toFixed(2)}%`;
   return (
     <Section
       title="Is the difference real?"

@@ -4,7 +4,7 @@ import { NoDocuments } from "../components/NoDocuments";
 import type { Place } from "../components/Shell";
 import { Source } from "../components/Source";
 import { Empty, Loading, Problem } from "../components/ui";
-import { formatDuration, markWords } from "../lib/text";
+import { countPassages, formatDuration, markWords } from "../lib/text";
 
 const MODES: { value: SearchMode; label: string }[] = [
   { value: "hybrid", label: "Meaning and words" },
@@ -58,8 +58,8 @@ export function SearchPage() {
       </search>
       {search.data && search.data.results.length > 0 && (
         <p className="summary">
-          {search.data.results.length} passages in {formatDuration(search.data.milliseconds)}, best
-          first.
+          {countPassages(search.data.results.length)} in {formatDuration(search.data.milliseconds)},
+          best first.
           {mode === "hybrid" && " The numbers say where each kind of search ranked a passage."}
         </p>
       )}

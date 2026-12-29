@@ -50,6 +50,10 @@ export function splitCitations(answer: string, numbers: number[]): AnswerPart[] 
     });
 }
 
+export function countPassages(count: number): string {
+  return `${count} ${count === 1 ? "passage" : "passages"}`;
+}
+
 /** Where a passage is in its document, such as "Page 2, Hotels > City limits". */
 export function placeOf(passage: Passage): string {
   const { page_start: first, page_end: last, section_path: sections } = passage;

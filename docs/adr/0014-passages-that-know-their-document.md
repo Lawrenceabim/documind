@@ -40,7 +40,7 @@ The multilingual model of ADR 0013 does not solve this by itself. With it, the p
 - The last place in a list can go to a keyword match that is not useful. In 152 test questions this cost one that the 8 would otherwise have covered.
 - A header that is not repeated within two pages is not recognised, and neither is one on a single page.
 - Names that are only in a picture, such as a logo, are still unknown to search.
-- The file name is not part of the context. It made no difference on the made-up copy, and many files are called "scan_0418.pdf".
+- The file name is not part of the context. It made no difference on the made-up copy, and many files are called "scan_0418.pdf". Search now uses it in another way ([ADR 0017](0017-questions-that-name-a-document.md)).
 - The upgrade indexes every document again.
 
 ## Revisit when

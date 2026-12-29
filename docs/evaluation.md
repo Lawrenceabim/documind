@@ -20,13 +20,15 @@ The website shows the English results, with every question, under **Search quali
 
 nDCG@10 is the main score. 1 is perfect. This is hybrid search with the paragraph chunker, which is what DocuMind uses:
 
-| Questions / documents | English model | Multilingual model | 95% interval of the difference | Now, with context |
+| Questions / documents | English model | Multilingual model | 95% interval of the difference | With context |
 | --- | --- | --- | --- | --- |
 | English / English (63) | 0.603 | 0.760 | +0.069 to +0.243 | **0.778** |
 | German / German (53) | 0.267 | 0.616 | +0.243 to +0.454 | **0.663** |
 | German / English (36) | 0.078 | 0.745 | +0.535 to +0.791 | **0.804** |
 
 The second step is a multilingual model, keyword rules for the language of each document, and less weight for keyword search ([ADR 0013](adr/0013-search-in-many-languages.md)). The third gives each passage its headings and page header ([ADR 0014](adr/0014-passages-that-know-their-document.md)). It was made for [forms and letters](#forms-and-letters), and its gain here is not proven.
+
+Since 29 December, search also uses the [names of documents](#questions-that-name-a-document). With that, the three scores are 0.778, 0.667 and 0.816. The tables below include it.
 
 ### English questions
 
@@ -35,7 +37,7 @@ The second step is a multilingual model, keyword rules for the language of each 
 | paragraph / hybrid (the default) | 1734 | 0.238 | 0.849 | 0.937 | 0.727 | 0.778 |
 | paragraph / semantic | 1734 | 0.248 | 0.881 | 0.952 | 0.778 | 0.821 |
 | paragraph / keyword | 1734 | 0.149 | 0.524 | 0.571 | 0.419 | 0.456 |
-| window / hybrid | 799 | 0.305 | 0.921 | 0.952 | 0.698 | 0.761 |
+| window / hybrid | 799 | 0.311 | 0.921 | 0.952 | 0.700 | 0.763 |
 | window / semantic | 799 | 0.302 | 0.921 | 0.952 | 0.711 | 0.771 |
 | window / keyword | 799 | 0.184 | 0.556 | 0.667 | 0.455 | 0.504 |
 
@@ -46,7 +48,7 @@ nDCG@10 by kind of question:
 | paragraph / hybrid (the default) | 0.775 | 1.000 | 0.617 | 0.692 |
 | paragraph / semantic | 0.766 | 1.000 | 0.728 | 0.758 |
 | paragraph / keyword | 0.689 | 0.671 | 0.028 | 0.483 |
-| window / hybrid | 0.872 | 0.859 | 0.585 | 0.738 |
+| window / hybrid | 0.872 | 0.866 | 0.585 | 0.738 |
 | window / semantic | 0.872 | 0.831 | 0.618 | 0.785 |
 | window / keyword | 0.762 | 0.686 | 0.057 | 0.583 |
 
@@ -61,10 +63,10 @@ The official German texts of the GDPR and NIS2.
 
 | Chunker / search | Chunks | Precision@5 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 |
 | --- | --- | --- | --- | --- | --- | --- |
-| paragraph / hybrid (the default) | 1560 | 0.196 | 0.792 | 0.849 | 0.603 | 0.663 |
+| paragraph / hybrid (the default) | 1560 | 0.196 | 0.792 | 0.849 | 0.608 | 0.667 |
 | paragraph / semantic | 1560 | 0.196 | 0.755 | 0.849 | 0.620 | 0.676 |
 | paragraph / keyword | 1560 | 0.079 | 0.358 | 0.585 | 0.239 | 0.318 |
-| window / hybrid | 930 | 0.223 | 0.755 | 0.849 | 0.546 | 0.620 |
+| window / hybrid | 930 | 0.226 | 0.774 | 0.868 | 0.555 | 0.632 |
 | window / semantic | 930 | 0.208 | 0.736 | 0.830 | 0.578 | 0.639 |
 | window / keyword | 930 | 0.087 | 0.396 | 0.491 | 0.280 | 0.330 |
 
@@ -72,10 +74,10 @@ nDCG@10 by kind of question:
 
 | Chunker / search | exact (11) | direct (14) | everyday (18) | short (10) |
 | --- | --- | --- | --- | --- |
-| paragraph / hybrid (the default) | 0.738 | 0.866 | 0.604 | 0.403 |
+| paragraph / hybrid (the default) | 0.757 | 0.866 | 0.604 | 0.403 |
 | paragraph / semantic | 0.738 | 0.804 | 0.691 | 0.400 |
 | paragraph / keyword | 0.473 | 0.467 | 0.079 | 0.371 |
-| window / hybrid | 0.635 | 0.798 | 0.581 | 0.423 |
+| window / hybrid | 0.692 | 0.798 | 0.581 | 0.423 |
 | window / semantic | 0.596 | 0.776 | 0.686 | 0.412 |
 | window / keyword | 0.368 | 0.568 | 0.051 | 0.458 |
 
@@ -85,10 +87,10 @@ The direct and everyday questions from the English set, in German, with the same
 
 | Chunker / search | Chunks | Precision@5 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 |
 | --- | --- | --- | --- | --- | --- | --- |
-| paragraph / hybrid (the default) | 1734 | 0.233 | 0.861 | 0.861 | 0.782 | 0.804 |
+| paragraph / hybrid (the default) | 1734 | 0.244 | 0.889 | 0.889 | 0.789 | 0.816 |
 | paragraph / semantic | 1734 | 0.233 | 0.861 | 0.861 | 0.801 | 0.818 |
 | paragraph / keyword | 1734 | 0.017 | 0.083 | 0.083 | 0.061 | 0.066 |
-| window / hybrid | 799 | 0.261 | 0.833 | 0.917 | 0.596 | 0.674 |
+| window / hybrid | 799 | 0.272 | 0.861 | 0.944 | 0.632 | 0.708 |
 | window / semantic | 799 | 0.261 | 0.833 | 0.917 | 0.591 | 0.670 |
 | window / keyword | 799 | 0.022 | 0.083 | 0.111 | 0.055 | 0.068 |
 
@@ -96,9 +98,9 @@ The direct and everyday questions from the English set, in German, with the same
 
 - **German works, and English got better too.** The largest gain is in everyday questions, which were the weakest kind: 0.28 to 0.62 in English and 0.02 to 0.60 in German.
 - **A question finds passages in another language**, about as well as in its own. Keyword search cannot do that, so this comes from the embedding model alone.
-- **German is still behind English** (0.663 and 0.778). The questions and documents differ, and nobody has looked yet for right passages missing from the German answer key, so part of the gap may come from the test. One-word German searches are the weakest kind.
+- **German is still behind English** (0.667 and 0.778). The questions and documents differ, and nobody has looked yet for right passages missing from the German answer key, so part of the gap may come from the test. One-word German searches are the weakest kind.
 - **Hybrid search does not beat semantic search.** With the paragraph chunker it is behind by 0.042 in English (interval -0.076 to -0.014). ADR 0013 says why keyword search was kept.
-- **The two chunkers are level, except across languages.** For German questions about English documents, the paragraph chunker is ahead by 0.130 (interval +0.008 to +0.250). The other two intervals include 0.
+- **The two chunkers are level.** The largest difference is for German questions about English documents, where the paragraph chunker is ahead by 0.108 (interval -0.016 to +0.229). All three intervals include 0.
 
 ## Answers in a chosen language
 
@@ -201,9 +203,34 @@ Search gets a little worse. The drop is not proven for English questions with th
 
 That is clearly lower than for the old questions. The 8 passages hold the full answer to 34 of the 44. With the default search, nDCG@10 is 0.815 for questions about the OWASP Top 10, 0.639 for the AI Act, 0.489 for DORA and 0.420 for the Cyber Resilience Act (11 questions each).
 
-**The main weakness is a law's name.** "DORA Article 30" does not find that article. The text of DORA never uses the word "DORA", and the Cyber Resilience Act gives its own name only in its title and in changes to two other laws, so a passage does not say which law it is from. The 14 questions that name a law or a risk number score 0.394, and the other 30 score 0.683. Search does not look at file names. Giving each passage the name of its document is the obvious next thing to try, before a public demo. It has not been tried yet.
+**The main weakness was a law's name.** "DORA Article 30" did not find that article, because the text of DORA never uses the word "DORA". The 14 questions that name a law or a risk number scored 0.394, and the other 30 scored 0.683. The next section is about the fix. The tables above are from before it.
 
 Claude wrote these questions, answers and quotes too, after reading the parts of the documents that they are about and before any search on them. **No person has checked them.** After the first run, Claude read top results of the paragraph chunker, added passages that answer a question and removed one weak quote, for all configurations alike. That raised the default search from 0.547 to 0.591. Questions that ask for an article or a number were left out of this step.
+
+## Questions that name a document
+
+Measured on 29 December 2026. When a question names a document, such as "DORA Article 30" for `dora.pdf`, search now also looks in that document alone ([ADR 0017](adr/0017-questions-that-name-a-document.md)). Hybrid search with the paragraph chunker, nDCG@10:
+
+| Questions | Documents | Before | After | 95% interval of the difference | Better / worse |
+| --- | --- | --- | --- | --- | --- |
+| 44 about the new documents | 8 | 0.591 | **0.662** | +0.019 to +0.138 | 7 / 1 |
+| 63 about the first four | 8 | 0.759 | 0.765 | 0.000 to +0.018 | 1 / 0 |
+| 63 about the first four | 4 | 0.778 | 0.778 | no change | 0 / 0 |
+| 53 German / German | 2 | 0.663 | 0.667 | 0.000 to +0.011 | 1 / 0 |
+| 36 German / English | 4 | 0.804 | 0.816 | 0.000 to +0.036 | 1 / 0 |
+
+Only the first row is a proven gain, and those questions had shown the problem in the first place. So Claude wrote 17 fresh ones after the design was settled, "What does Article 19 of DORA say?", for articles of the five laws, and counted how often the start of that article is among the 8 passages that the language model reads:
+
+| | Before | After |
+| --- | --- | --- |
+| "What does Article 19 of DORA say?" | 6 of 17 | 12 of 17 |
+| "dora article 19" | 5 of 17 | 9 of 17 |
+
+No person has checked these either. They also show what is left: 5 of the 17 are still missed, although the question names the law and the article.
+
+**It depends on the file's name.** With ordinary words as names, such as `security.pdf` and `risk.md`, no set scored lower than before the change, and the new questions gained nothing (0.591).
+
+**Tried and left out:** the file's name in the vector of every passage. The new questions rose to 0.633, but the others fell or stayed level (0.759 to 0.750, 0.663 to 0.641, 0.804 to 0.801).
 
 ## The metrics
 

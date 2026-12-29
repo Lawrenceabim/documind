@@ -326,7 +326,7 @@ def test_hybrid_search_reads_one_snapshot(
 ) -> None:
     """Two statements could see a document before and after an update."""
     upload(acme, OLD)
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(2) as queries:  # the first only looks up document names
         hits = HybridRetriever().search(
             org_id=acme.organisation.id,
             knowledge_base_id=acme.knowledge_base.id,
@@ -334,6 +334,7 @@ def test_hybrid_search_reads_one_snapshot(
             limit=5,
         )
     assert [hit.text for hit in hits] == [OLD]
+    assert ["knowledge_chunk" in query["sql"] for query in queries] == [False, True]
 
 
 def test_the_database_allows_one_ready_version(acme: Tenant, upload: Any) -> None:

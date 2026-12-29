@@ -15,6 +15,7 @@ import { Source, SourceHead } from "../components/Source";
 import { Trace, TracePlan } from "../components/Trace";
 import { Marked, Problem, Section, Status } from "../components/ui";
 import {
+  formatTime,
   markQuote,
   markWords,
   questionAbout,
@@ -170,7 +171,7 @@ type ExchangeViewProps = {
 };
 
 function ExchangeView({ exchange, shown, onShow }: ExchangeViewProps) {
-  const { question, answer, error, passages } = exchange;
+  const { question, askedAt, answer, error, passages } = exchange;
   const id = useId();
   const sourceId = (number: number) => `${id}-source-${number}`;
 
@@ -184,7 +185,15 @@ function ExchangeView({ exchange, shown, onShow }: ExchangeViewProps) {
   return (
     <article className="exchange">
       <div className="exchange-answer">
-        <h2>{question}</h2>
+        <div className="asked">
+          <h2>{question}</h2>
+          <time
+            dateTime={new Date(askedAt).toISOString()}
+            title={new Date(askedAt).toLocaleString()}
+          >
+            {formatTime(askedAt)}
+          </time>
+        </div>
         <div aria-live="polite">
           {answer && <AnswerText answer={answer} shown={shown} onShow={show} />}
           <Problem error={error} />

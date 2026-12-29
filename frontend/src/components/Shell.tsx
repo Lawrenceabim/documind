@@ -70,6 +70,9 @@ export function Shell() {
                 <li>
                   <NavLink to={`/${organisation.id}/api`}>API keys and usage</NavLink>
                 </li>
+                <li>
+                  <NavLink to="/about">About DocuMind</NavLink>
+                </li>
               </ul>
             </nav>
             <ModelStatus />

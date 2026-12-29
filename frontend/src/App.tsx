@@ -45,7 +45,8 @@ function RequireSession() {
   if (session.data?.user) return <Outlet />;
   if (session.isError) return <Problem error={session.error} />;
   if (pathname === "/") return <LandingPage />;
-  return <Navigate to="/login" replace state={{ from: pathname + search }} />;
+  // Visitors first see what this is. Signing in then leads to the address they opened.
+  return <Navigate to="/" replace state={{ from: pathname + search }} />;
 }
 
 /** A knowledge base opens on Ask, or on Documents while there is nothing to ask about. */
@@ -64,6 +65,7 @@ export function App({ client }: { client: QueryClient }) {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<NewPasswordPage />} />
+          <Route path="/about" element={<LandingPage />} />
           <Route element={<RequireSession />}>
             <Route path="/:orgId?" element={<Shell />}>
               <Route path="quality" element={<QualityPage />} />

@@ -90,10 +90,12 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
   await page.getByRole("button", { name: "Delete document" }).click();
   await expect(documents).toHaveCount(1);
 
+  // Signed out, every address leads to the landing page.
+  const welcome = page.getByRole("heading", { level: 1, name: /^Answers you can check/ });
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(welcome).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(welcome).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -122,6 +124,30 @@ test("stay on a new knowledge base when the page before it finishes late", async
   });
   await page.goto(before);
   await createKnowledgeBase(page);
+});
+
+test("meet the landing page first, and return to the address after signing in", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  const address = page.url();
+  await page.getByRole("link", { name: "About DocuMind" }).click();
+  const welcome = page.getByRole("heading", { level: 1, name: /^Answers you can check/ });
+  await expect(welcome).toBeVisible();
+  await page.getByRole("link", { name: "Open DocuMind" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+
+  await page.context().clearCookies();
+  await page.goto(address);
+  await expect(welcome).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "See how it works" }).click();
+  await expect(welcome).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await signIn(page);
+  await expect(page).toHaveURL(address);
 });
 
 test("rename and delete a knowledge base", async ({ page }) => {
@@ -194,6 +220,9 @@ test("create an API key, use it, and revoke it", async ({ page, playwright, base
 });
 
 test("show the password, and choose a new one after forgetting it", async ({ page, request }) => {
+  // This opens many pages with a 3D scene. Without a graphics card, each moving scene takes
+  // most of the processor, so let them hold still.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
   const password = page.getByLabel("Password", { exact: true });
   await password.fill("can you see me");
@@ -210,6 +239,8 @@ test("show the password, and choose a new one after forgetting it", async ({ pag
   };
   const before = await newestLink();
   await page.getByRole("link", { name: "Forgot your password?" }).click();
+  // The page before it has a field called Email too.
+  await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
@@ -228,7 +259,7 @@ test("show the password, and choose a new one after forgetting it", async ({ pag
   await page.getByRole("button", { name: "Save the new password" }).click();
   await expect(page.getByText("Your password is changed.")).toBeVisible();
   await signIn(page);
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await createKnowledgeBase(page);
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.goto(link ?? "");
@@ -296,6 +327,7 @@ test("show an answer with its source, and never as HTML", async ({ page }) => {
   await page.getByLabel("Ask a question about these documents").fill("How much holiday do I get?");
   await page.keyboard.press("Enter");
 
+  await expect(page.locator(".asked time")).toHaveText(/\d{1,2}:\d{2}/);
   await expect(page.locator(".answer")).toContainText("<b>Enjoy</b>");
   await expect(page.locator("mark")).toHaveText("28 days of paid holiday");
   await expect(page.locator(".sources")).toContainText("Page 3, Holiday");

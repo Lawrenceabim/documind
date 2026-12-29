@@ -7,7 +7,7 @@ from typing import Any
 from django.core.files.base import File
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import UploadedFile
-from django.db import transaction
+from django.db import connection, transaction
 
 from apps.tenancy.context import tenant_context
 from rag.chunking import Chunk as ParsedChunk
@@ -203,7 +203,10 @@ def index_document_version(org_id: uuid.UUID, version_id: uuid.UUID) -> None:
         with version.file.open("rb") as stored:
             data = stored.read()
 
-    # Outside a transaction, because embedding a large file takes minutes.
+    # Outside a transaction, because embedding a large file takes minutes. Without a connection
+    # too, because hosted databases close one that is quiet for so long.
+    if not connection.in_atomic_block:
+        connection.close()
     chunks: list[ParsedChunk] = []
     try:
         chunks = chunk_document(parse_isolated(version.name, data), _chunker)

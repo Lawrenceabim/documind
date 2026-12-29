@@ -5,17 +5,18 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
 from django.db import connection, transaction
 from django.urls import reverse
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
-from apps.knowledge import answers
-from apps.knowledge.models import Chunk, KnowledgeBase
+from apps.knowledge import answers, services
+from apps.knowledge.models import Chunk, DocumentVersion, KnowledgeBase
 from apps.tenancy.models import Organisation
 
-from .conftest import REFUNDS, Tenant, client_for
+from .conftest import REFUNDS, Tenant, client_for, files
 from .test_answers import FakeModel
 
 EMAIL = "demo@example.com"
@@ -158,3 +159,42 @@ def test_a_file_that_cannot_be_read_is_reported(prepare: Any, folder: Path) -> N
     (folder / "broken.pdf").write_bytes(b"not a pdf")
     with pytest.raises(CommandError, match=r"broken\.pdf"):
         prepare()
+
+
+def test_preparing_again_after_an_interruption_reads_the_file_again(
+    prepare: Any, storage: Path
+) -> None:
+    prepare()
+    # What a run leaves behind when it stops halfway, on a computer that is gone.
+    the_demo()
+    DocumentVersion.objects.update(status=DocumentVersion.Status.PENDING)
+    Chunk.objects.all().delete()
+    for file in files(storage):
+        file.unlink()
+
+    prepare()
+
+    the_demo()
+    assert DocumentVersion.objects.get().status == DocumentVersion.Status.READY
+    assert Chunk.objects.get().text == REFUNDS
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_connection_waits_while_a_document_is_embedded(
+    acme: Tenant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Hosted databases close a connection that is quiet for minutes."""
+    embedder = services.get_embedder()
+    open_connections = []
+
+    class Slow:
+        def embed_passages(self, *args: Any) -> Any:
+            open_connections.append(connection.connection)
+            return embedder.embed_passages(*args)
+
+    monkeypatch.setattr(services, "get_embedder", Slow)
+    file = SimpleUploadedFile("refunds.txt", REFUNDS.encode())
+    services.add_document(knowledge_base=acme.knowledge_base, upload=file)
+
+    assert open_connections == [None]
+    assert DocumentVersion.objects.get().status == DocumentVersion.Status.READY

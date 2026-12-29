@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useForgotPassword, useSession } from "../api/queries";
 import { SignInFrame } from "../components/SignInFrame";
 import { Problem } from "../components/ui";
@@ -6,6 +6,7 @@ import { useTitle } from "../lib/title";
 
 export function ForgotPasswordPage() {
   const session = useSession(); // also sets the cookie that the form needs
+  const { state } = useLocation(); // where to go after signing in
   const forgot = useForgotPassword();
   useTitle("Forgot password");
 
@@ -23,7 +24,9 @@ export function ForgotPasswordPage() {
             arrives in <a href={test_inbox}>its test inbox</a>.
           </p>
         )}
-        <Link to="/login">Back to sign in</Link>
+        <Link to="/login" state={state}>
+          Back to sign in
+        </Link>
       </SignInFrame>
     );
   }
@@ -43,7 +46,9 @@ export function ForgotPasswordPage() {
         <button type="submit" disabled={forgot.isPending || session.isPending}>
           {forgot.isPending ? "Sending" : "Send the link"}
         </button>
-        <Link to="/login">Back to sign in</Link>
+        <Link to="/login" state={state}>
+          Back to sign in
+        </Link>
       </form>
     </SignInFrame>
   );

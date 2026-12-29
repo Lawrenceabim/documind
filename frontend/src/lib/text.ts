@@ -122,6 +122,17 @@ export function formatDuration(milliseconds: number): string {
   return `${(milliseconds / 1000).toFixed(1)} s`;
 }
 
+/** The time of day, with the date when that was not today. */
+export function formatTime(moment: number, now = new Date()): string {
+  const date = new Date(moment);
+  const isToday = date.toDateString() === now.toDateString();
+  return date.toLocaleString(undefined, {
+    ...(!isToday && { day: "numeric", month: "short" }),
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function formatDate(value: string): string {
   return new Date(value).toLocaleDateString(undefined, {
     day: "numeric",

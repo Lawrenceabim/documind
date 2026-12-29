@@ -18,7 +18,13 @@ export function LoginPage() {
       {state?.passwordChanged ? (
         <p role="status">Your password is changed. Sign in with the new one.</p>
       ) : (
-        <p>Every answer points to the exact words that support it.</p>
+        <p>
+          Upload your documents and ask questions about them. DocuMind answers with the exact quote
+          that proves it, or says that it does not know.{" "}
+          <Link to="/" state={state}>
+            See how it works
+          </Link>
+        </p>
       )}
       <form
         // Not `action`, which would empty the form after a wrong password.
@@ -38,7 +44,9 @@ export function LoginPage() {
         <button type="submit" disabled={login.isPending}>
           {login.isPending ? "Signing in" : "Sign in"}
         </button>
-        <Link to="/forgot-password">Forgot your password?</Link>
+        <Link to="/forgot-password" state={state}>
+          Forgot your password?
+        </Link>
       </form>
     </SignInFrame>
   );

@@ -37,7 +37,9 @@ SERVER = {
     "FILE_STORAGE_ROOT": "/tmp/files",  # noqa: S108 - nobody can upload here
     "PRELOAD_EMBEDDING_MODEL": "true",
     "POSTGRES_CONN_MAX_AGE": "0",
-    "PGSSLMODE": "require",
+    # Also check that the server is Neon's. "require" would only encrypt.
+    "PGSSLMODE": "verify-full",
+    "PGSSLROOTCERT": "/etc/ssl/certs/ca-certificates.crt",
     "DEMO_EMAIL": "demo@example.com",
     # Groq's free plan has 100 answers a day and 10 requests a minute.
     "ANSWERS_PER_DAY": "90",

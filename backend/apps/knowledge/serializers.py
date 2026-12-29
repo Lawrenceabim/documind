@@ -8,6 +8,7 @@ from rag.answering import NoAnswerReason
 from rag.parsing import SUPPORTED_EXTENSIONS, content_matches, is_supported
 from rag.retrieval import Passage
 
+from .languages import LANGUAGES
 from .models import Document, DocumentVersion, KnowledgeBase
 from .retrieval import RETRIEVERS
 
@@ -153,6 +154,15 @@ class TopicSerializer(serializers.Serializer[Any]):
 
 class QuestionSerializer(serializers.Serializer[Any]):
     question = serializers.CharField(max_length=1000)
+    language = serializers.ChoiceField(
+        choices=[(code, language.english_name) for code, language in LANGUAGES.items()],
+        allow_null=True,
+        default=None,
+        help_text=(
+            "The language of the answer. Without it, the answer is in the language of the "
+            "question. Quotes always stay in the language of the document."
+        ),
+    )
 
 
 class CitationSerializer(serializers.Serializer[Any]):

@@ -1246,8 +1246,42 @@ h1 span {
   max-height: 820px;
 }
 
-.question label {
-  margin-bottom: 6px;
+.question {
+  display: grid;
+  grid-template: "ask in ." auto "text language send" auto / minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 6px 8px;
+}
+
+.question [for="question"] {
+  grid-area: ask;
+}
+
+.question [for="answer-language"] {
+  grid-area: in;
+}
+
+.question textarea {
+  grid-area: text;
+}
+
+.question select {
+  grid-area: language;
+}
+
+.question button {
+  grid-area: send;
+}
+
+/* On a narrow screen the question gets a line of its own. */
+@media (max-width: 520px) {
+  .question {
+    grid-template: "ask ask ask" auto "text text text" auto "in language send" auto / auto 1fr auto;
+  }
+
+  .question [for="answer-language"] {
+    align-self: center;
+  }
 }
 
 .exchange {

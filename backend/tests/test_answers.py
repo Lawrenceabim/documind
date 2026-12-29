@@ -21,7 +21,13 @@ from apps.knowledge.models import KnowledgeBase
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Role
 from rag import llm_download
-from rag.answering import Answer, ModelUnavailable, NoAnswerReason, answer_question
+from rag.answering import (
+    SYSTEM_PROMPT,
+    Answer,
+    ModelUnavailable,
+    NoAnswerReason,
+    answer_question,
+)
 from rag.chat import OpenAiCompatibleModel
 from rag.retrieval import Passage
 
@@ -41,9 +47,11 @@ class FakeModel:
         body = {"statements": [dict(zip(keys, s, strict=True)) for s in statements]}
         self.reply = json.dumps(body) if reply is None else reply
         self.prompts: list[dict[str, Any]] = []
+        self.instructions: list[str] = []
 
     def complete(self, *, system: str, user: str, schema: dict[str, Any]) -> str:
         self.prompts.append(json.loads(user))
+        self.instructions.append(system)
         return self.reply
 
 
@@ -187,6 +195,28 @@ def test_says_so_when_the_documents_do_not_answer(
     body = post(acme).json()
     assert (body["answered"], body["no_answer_reason"]) == (False, "failed_checks")
     assert "60" not in json.dumps(body)
+
+
+@pytest.mark.django_db
+def test_choose_the_language_of_the_answer(
+    acme: Tenant, app_role: None, upload: Any, use: Any
+) -> None:
+    upload(acme)
+    model = use(FakeModel())
+
+    def answer_in(**language: Any) -> Any:
+        body = {"question": "How do I return damaged goods?", **language}
+        return acme.client.post(url(acme, "answer"), body, format="json")
+
+    assert answer_in(language="de").json()["answer"].startswith("Das weiß ich nicht.")
+    for automatic in ({}, {"language": None}):
+        assert answer_in(**automatic).json()["answer"].startswith("I don't know.")
+    chosen, *unchosen = model.instructions
+    assert "in German, whatever language the question is in" in chosen
+    assert unchosen == [SYSTEM_PROMPT] * 2
+    assert "in the language of the question" in SYSTEM_PROMPT
+    assert answer_in(language="tlh").status_code == 400
+    assert len(model.prompts) == 3
 
 
 @pytest.mark.django_db

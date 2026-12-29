@@ -7,12 +7,16 @@ import uuid
 from dataclasses import replace
 from typing import Any
 
+from django.contrib.postgres.search import SearchQuery
 from django.db import connection
+from django.db.models import F
 
+from rag.names import names_document, possible_name
 from rag.retrieval import Passage, Retriever, fuse
 
 from .embedder import get_embedder
 from .keywords import ANY_LANGUAGE, CONFIGS
+from .models import Chunk, Document
 
 # plainto_tsquery normalises the words ("refunds" finds "refund") and joins them with
 # AND. A question rarely has all its words in one passage, so match any of them.
@@ -50,11 +54,14 @@ _KEYWORD_SEARCH = """
     SELECT c.id, c.document_id, d.name, c.position, c.text,
            c.section_path, c.page_start, c.page_end, scored.score, c.context
     FROM scored
-    JOIN knowledge_chunk c ON c.id = scored.id
+    JOIN knowledge_chunk c ON c.id = scored.id {only}
     JOIN knowledge_document d ON d.id = c.document_id
     ORDER BY score DESC, c.document_id, c.position
     LIMIT %(limit)s
 """
+
+# Filled in for {only} to search the documents that a question names.
+_ONLY_NAMED = "AND c.document_id = ANY(%(named)s)"
 
 # <=> is cosine distance: 0 for the same meaning, 1 for unrelated.
 _SEMANTIC_SEARCH = """
@@ -64,7 +71,7 @@ _SEMANTIC_SEARCH = """
     FROM knowledge_chunk c JOIN knowledge_document d ON d.id = c.document_id
     WHERE c.organisation_id = %(org_id)s
       AND c.knowledge_base_id = %(knowledge_base_id)s
-      AND c.embedding <=> %(embedding)s::halfvec <= %(max_distance)s
+      AND c.embedding <=> %(embedding)s::halfvec <= %(max_distance)s {only}
     ORDER BY score DESC, c.document_id, c.position
     LIMIT %(limit)s
 """
@@ -100,7 +107,7 @@ class KeywordRetriever:
         self, *, org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str, limit: int
     ) -> list[Passage]:
         return _run(
-            _KEYWORD_SEARCH,
+            _KEYWORD_SEARCH.format(only=""),
             {
                 "query": query,
                 "configs": _SEARCH_CONFIGS,
@@ -119,7 +126,7 @@ class SemanticRetriever:
     ) -> list[Passage]:
         embedding = get_embedder().embed_question(query)
         return _run(
-            _SEMANTIC_SEARCH,
+            _SEMANTIC_SEARCH.format(only=""),
             {
                 "embedding": str(embedding),
                 "max_distance": 1 - MIN_SIMILARITY,
@@ -130,8 +137,30 @@ class SemanticRetriever:
         )
 
 
+def _named_documents(
+    org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str
+) -> list[uuid.UUID]:
+    """The documents that the question names."""
+    here = {"organisation_id": org_id, "knowledge_base_id": knowledge_base_id}
+    named = []
+    for document_id, name in Document.objects.filter(**here).values_list("id", "name"):
+        if names_document(query, name):
+            named.append(document_id)
+        elif word := possible_name(query, name):
+            # A word that other documents use too is not a name.
+            others = Chunk.objects.filter(**here).exclude(document_id=document_id)
+            match = SearchQuery(word, config=F("search_config"))
+            if not others.filter(search_vector=match).exists():
+                named.append(document_id)
+    return named
+
+
 class HybridRetriever:
     """Runs both searches and merges their rankings.
+
+    If the question names documents, both searches also run on those documents alone, and
+    their results count as much again. A law rarely repeats its own name, so "DORA Article 30"
+    would otherwise find Article 30 of any law.
 
     The best match by keywords always gets a place, the last one if it earns none. Search by
     meaning can miss a form with many short facts, because one vector stands for all of them.
@@ -140,35 +169,48 @@ class HybridRetriever:
     def search(
         self, *, org_id: uuid.UUID, knowledge_base_id: uuid.UUID, query: str, limit: int
     ) -> list[Passage]:
-        embedding = get_embedder().embed_question(query)
-        # One statement, so both searches see the same moment. As two, a document
+        named = _named_documents(org_id, knowledge_base_id, query)
+        searches = {
+            "semantic": _SEMANTIC_SEARCH.format(only=""),
+            "keyword": _KEYWORD_SEARCH.format(only=""),
+        }
+        if named:
+            searches |= {
+                "named_semantic": _SEMANTIC_SEARCH.format(only=_ONLY_NAMED),
+                "named_keyword": _KEYWORD_SEARCH.format(only=_ONLY_NAMED),
+            }
+        # One statement, so all searches see the same moment. As several, a document
         # updated in between would give old passages from one and new from the other.
-        sql = f"""
-            SELECT 'semantic' AS ranking, s.* FROM ({_SEMANTIC_SEARCH}) s
-            UNION ALL
-            SELECT 'keyword' AS ranking, k.* FROM ({_KEYWORD_SEARCH}) k
-            ORDER BY score DESC, document_id, position
-        """  # noqa: S608 - built from constants
+        sql = " UNION ALL ".join(
+            f"SELECT '{ranking}' AS ranking, s.* FROM ({search}) s"  # noqa: S608 - constants
+            for ranking, search in searches.items()
+        )
         params: dict[str, Any] = {
             "query": query,
             "configs": _SEARCH_CONFIGS,
-            "embedding": str(embedding),
+            "embedding": str(get_embedder().embed_question(query)),
             "max_distance": 1 - MIN_SIMILARITY,
             "org_id": org_id,
             "knowledge_base_id": knowledge_base_id,
             "limit": CANDIDATES,  # not `limit`, or a longer list would have another order
+            "named": named,
         }
-        rankings: dict[str, list[Passage]] = {"semantic": [], "keyword": []}
+        rankings: dict[str, list[Passage]] = {name: [] for name in searches}
         with connection.cursor() as cursor:
-            cursor.execute(sql, params)
+            cursor.execute(f"{sql} ORDER BY score DESC, document_id, position", params)
             for ranking, *row in cursor.fetchall():
                 rankings[ranking].append(Passage(*row))
         merged = fuse(
-            [(1, rankings["semantic"]), (KEYWORD_WEIGHT, rankings["keyword"])], limit=2 * CANDIDATES
+            [
+                (KEYWORD_WEIGHT if name.endswith("keyword") else 1, ranking)
+                for name, ranking in rankings.items()
+            ],
+            limit=len(rankings) * CANDIDATES,
         )
         best = merged[:limit]
-        if limit > 1 and rankings["keyword"]:
-            exact = rankings["keyword"][0].chunk_id
+        by_keyword = rankings.get("named_keyword") or rankings["keyword"]
+        if limit > 1 and by_keyword:
+            exact = by_keyword[0].chunk_id
             best[-1:] = [p for p in merged[limit - 1 :] if p.chunk_id == exact] or best[-1:]
         ranks = {
             name: {passage.chunk_id: rank for rank, passage in enumerate(ranking, start=1)}

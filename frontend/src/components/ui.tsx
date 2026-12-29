@@ -56,3 +56,24 @@ export function Section(props: { title: string; note?: ReactNode; children: Reac
     </section>
   );
 }
+
+const ICONS = {
+  plus: "M8 3v10M3 8h10",
+  dots: "M3 8h.01M8 8h.01M13 8h.01",
+  pin: "M5.5 2.5h5M6.5 2.5v4L4 9.5h8l-2.5-3v-4M8 9.5v4",
+};
+
+/** Decoration. The name of a button or link has to say the same. */
+export function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg
+      className={`icon icon-${name}`}
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      aria-hidden="true"
+    >
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}

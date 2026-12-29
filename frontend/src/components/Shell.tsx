@@ -2,6 +2,7 @@ import { useIsMutating } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useMatch, useNavigate, useOutletContext, useParams } from "react-router";
 import {
+  type KnowledgeBase,
   type Organisation,
   useCreateKnowledgeBase,
   useCreateOrganisation,
@@ -11,17 +12,16 @@ import {
   useOrganisations,
   useSession,
 } from "../api/queries";
+import { LAST_PLACE, usePins } from "../lib/settings";
 import { useTitle } from "../lib/title";
 import { Bits } from "./Bits";
 import { COPYRIGHT, REPOSITORY } from "./Copyright";
 import { FormDialog } from "./Dialog";
 import { Forward } from "./Forward";
-import { KnowledgeBaseActions, KnowledgeBaseFields, knowledgeBaseOf } from "./KnowledgeBase";
+import { KnowledgeBaseFields, KnowledgeBaseMenu, knowledgeBaseOf } from "./KnowledgeBase";
 import { LookSettings } from "./LookSettings";
 import { NameForm } from "./NameForm";
-import { Empty, Loading, Problem, Status } from "./ui";
-
-const LAST_PLACE = "documind.last-place";
+import { Empty, Icon, Loading, Problem, Status } from "./ui";
 
 /** What the pages get from the frame around them. */
 export type OrganisationPlace = { organisation: Organisation };
@@ -211,6 +211,10 @@ function KnowledgeBaseList({ organisation }: { organisation: Organisation }) {
   const { kbId } = useParams();
   const list = useRef<HTMLUListElement>(null);
   const count = knowledgeBases.data?.length;
+  const [pins, togglePin] = usePins();
+  const isPinned = (kb: KnowledgeBase) => pins.includes(kb.id);
+  const items = knowledgeBases.data ?? [];
+  const pinnedFirst = [...items.filter(isPinned), ...items.filter((kb) => !isPinned(kb))];
 
   // On a phone this list scrolls sideways, and the open one could be out of sight.
   useEffect(() => {
@@ -220,21 +224,30 @@ function KnowledgeBaseList({ organisation }: { organisation: Organisation }) {
 
   return (
     <nav aria-label="Knowledge bases">
-      <h2>Knowledge bases</h2>
-      <ul ref={list}>
-        {knowledgeBases.data?.map((kb) => (
-          <li key={kb.id}>
-            <NavLink to={`/${organisation.id}/${kb.id}`} title={kb.name}>
-              {kb.name}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
       {canEdit(organisation) && (
-        <button type="button" className="quiet" onClick={() => setAdding(true)}>
+        <button type="button" className="new-kb" onClick={() => setAdding(true)}>
+          <Icon name="plus" />
           New knowledge base
         </button>
       )}
+      <h2>Knowledge bases</h2>
+      <ul ref={list}>
+        {pinnedFirst.map((kb) => (
+          <li key={kb.id} className="with-menu">
+            <NavLink to={`/${organisation.id}/${kb.id}`} title={kb.name}>
+              {isPinned(kb) && <Icon name="pin" />}
+              {kb.name}
+            </NavLink>
+            <KnowledgeBaseMenu
+              path={{ org_id: organisation.id, kb_id: kb.id }}
+              knowledgeBase={kb}
+              canEdit={canEdit(organisation)}
+              isPinned={isPinned(kb)}
+              onPin={() => togglePin(kb.id)}
+            />
+          </li>
+        ))}
+      </ul>
       {adding && <NewKnowledgeBase organisation={organisation} onClose={() => setAdding(false)} />}
     </nav>
   );
@@ -332,7 +345,6 @@ export function KnowledgeBaseFrame() {
             {current.name}
           </h1>
           {current.description && <p>{current.description}</p>}
-          {place.canEdit && <KnowledgeBaseActions key={kbId} knowledgeBase={current} {...place} />}
         </div>
         <nav aria-label="Pages" className="tabs">
           <NavLink to={`${base}/ask`}>Ask</NavLink>

@@ -32,3 +32,7 @@ uploads/
 
 # Embedding model (see docs/development.md)
 /backend/models/
+
+# Keys for the public demo (see docs/demo.md)
+/online/*.env
+!/online/accounts.example.env

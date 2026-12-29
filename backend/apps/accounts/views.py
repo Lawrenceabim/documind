@@ -5,7 +5,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, NotFound, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -26,8 +26,15 @@ from .tasks import send_password_reset_task
 from .throttling import PasswordResetsPerHour, SignInsPerMinute
 
 
+class NoEmail(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "This site cannot send emails, so passwords cannot be reset here."
+
+
 def _session(user: User | None) -> Response:
-    return Response(SessionSerializer({"user": user}).data)
+    return Response(
+        SessionSerializer({"user": user, "demo_available": bool(settings.DEMO_EMAIL)}).data
+    )
 
 
 class _SignedOutView(APIView):
@@ -75,6 +82,21 @@ class LoginView(_SignedOutView):
 
 
 @extend_schema(tags=["sign in"])
+class DemoView(_SignedOutView):
+    throttle_classes = (PerAddress,)
+
+    @extend_schema(request=None, responses=SessionSerializer)
+    def post(self, request: Request) -> Response:
+        """Sign in to the public demo, which needs no password and can only read."""
+        SessionAuthentication().enforce_csrf(request)
+        user = User.objects.filter(email=settings.DEMO_EMAIL, is_active=True).first()
+        if not settings.DEMO_EMAIL or user is None:
+            raise NotFound("There is no demo here.")
+        login(request._request, user)
+        return _session(user)
+
+
+@extend_schema(tags=["sign in"])
 class LogoutView(APIView):
     @extend_schema(request=None, responses={204: None})
     def post(self, request: Request) -> Response:
@@ -94,6 +116,8 @@ class PasswordResetView(_SignedOutView):
         The response is the same whether or not the email has an account.
         """
         SessionAuthentication().enforce_csrf(request)
+        if not settings.EMAIL_ENABLED:
+            raise NoEmail
         body = PasswordResetSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         # The worker looks the account up. Doing it here would take longer for an email

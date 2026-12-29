@@ -23,7 +23,7 @@ export function TracePlan() {
         {
           name: "Read and write",
           detail:
-            "The language model writes an answer and copies the words that prove it. It runs on the same computer as DocuMind, so this takes 10 seconds to 2 minutes.",
+            "The language model writes an answer and copies the words that prove it. On an ordinary computer this takes 10 seconds to 2 minutes, with a hosted model a few seconds.",
           state: "next",
         },
         {
@@ -87,7 +87,7 @@ function stepsOf({ askedAt, finishedAt, passages, searchMs, answer, error }: Exc
     }
   } else if (searched) {
     write.state = "now";
-    write.detail = "The model reads the passages, then writes. This takes 10 seconds to 2 minutes.";
+    write.detail = "The model reads the passages, then writes. This can take up to 2 minutes.";
     write.time = <Elapsed since={askedAt} />;
   }
   return [search, write, check];

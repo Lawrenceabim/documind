@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { Link } from "react-router";
-import { useSearchQuality } from "../api/queries";
+import { Link, useLocation } from "react-router";
+import { useSearchQuality, useSession } from "../api/queries";
 import { LookSettings } from "../components/LookSettings";
 import { Scene } from "../components/Scene";
 import { TracePlan } from "../components/Trace";
@@ -15,6 +15,8 @@ const REPOSITORY = "https://github.com/Lawrenceabim/documind";
 /** What a visitor sees first. */
 export function LandingPage() {
   const [example, setExample] = useState<Example>(EXAMPLES[0]);
+  const isSignedIn = Boolean(useSession().data?.user);
+  const { state } = useLocation();
   useTitle();
   return (
     <div className="landing">
@@ -27,9 +29,15 @@ export function LandingPage() {
           </span>
           <LookSettings />
           <a href={REPOSITORY}>Source code</a>
-          <Link to="/login" className="button">
-            Sign in
-          </Link>
+          {isSignedIn ? (
+            <Link to="/" className="button">
+              Open DocuMind
+            </Link>
+          ) : (
+            <Link to="/login" state={state} className="button">
+              Sign in
+            </Link>
+          )}
         </header>
         <div className="hero-main">
           <h1>Answers you can check, word for word</h1>

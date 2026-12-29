@@ -90,10 +90,12 @@ test("sign in, upload, replace, search, delete and sign out", async ({ page }) =
   await page.getByRole("button", { name: "Delete document" }).click();
   await expect(documents).toHaveCount(1);
 
+  // Signed out, every address leads to the landing page.
+  const welcome = page.getByRole("heading", { level: 1, name: /^Answers you can check/ });
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(welcome).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(welcome).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -122,6 +124,30 @@ test("stay on a new knowledge base when the page before it finishes late", async
   });
   await page.goto(before);
   await createKnowledgeBase(page);
+});
+
+test("meet the landing page first, and return to the address after signing in", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  const address = page.url();
+  await page.getByRole("link", { name: "About DocuMind" }).click();
+  const welcome = page.getByRole("heading", { level: 1, name: /^Answers you can check/ });
+  await expect(welcome).toBeVisible();
+  await page.getByRole("link", { name: "Open DocuMind" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+
+  await page.context().clearCookies();
+  await page.goto(address);
+  await expect(welcome).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "See how it works" }).click();
+  await expect(welcome).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await signIn(page);
+  await expect(page).toHaveURL(address);
 });
 
 test("rename and delete a knowledge base", async ({ page }) => {

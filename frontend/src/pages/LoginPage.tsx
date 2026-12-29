@@ -19,12 +19,18 @@ export function LoginPage() {
         <Scene kind="scanner" story={EXAMPLES[0].story} />
       </div>
       <main>
-        <Link to="/" className="logo">
+        <Link to="/" state={state} className="logo">
           <img src="/icon.svg" alt="" width="30" height="30" />
           DocuMind
         </Link>
         <h1>Sign in to DocuMind</h1>
-        <p>Every answer points to the exact words that support it.</p>
+        <p>
+          Upload your documents and ask questions about them. DocuMind answers with the exact quote
+          that proves it, or says that it does not know.{" "}
+          <Link to="/" state={state}>
+            See how it works
+          </Link>
+        </p>
         <form
           // Not `action`, which would empty the form after a wrong password.
           onSubmit={(event) => {

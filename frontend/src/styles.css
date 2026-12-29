@@ -411,6 +411,12 @@ td .status + .quiet {
   margin-left: 6px;
 }
 
+/* Chrome makes saved logins blue. Only a shadow can cover that. */
+input:autofill {
+  box-shadow: inset 0 0 0 100px var(--panel);
+  -webkit-text-fill-color: var(--ink);
+}
+
 /* --- 3D scenes --- */
 
 /* Dark in both themes, like a studio. */

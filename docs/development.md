@@ -21,6 +21,7 @@ The first run downloads the images and the embedding model, and takes a few minu
 | API readiness (checks Postgres and Redis) | http://localhost:8000/api/v1/health/ready/ |
 | Interactive API docs | http://localhost:8000/api/docs/ |
 | Admin (user accounts) | http://localhost:8000/admin/ |
+| Test inbox (emails that DocuMind sends) | http://localhost:8025/ |
 
 Create an account in a second terminal:
 
@@ -55,6 +56,18 @@ Uploaded files live in the `files` Docker volume ([ADR 0005](adr/0005-file-stora
 When parsing, chunking or the embedding model changes, raise `INDEX_VERSION` in `apps/knowledge/services.py`. The `migrate` step then queues every older document for indexing again. A document that cannot be read again keeps its old passages.
 
 The worker does not reload code by itself. After changing a task, or anything it imports, run `docker compose restart worker`.
+
+## Forgotten passwords
+
+"Forgot your password?" on the sign-in page emails a link ([ADR 0015](adr/0015-forgotten-passwords.md)). Until you set up real email, every email arrives in the test inbox at http://localhost:8025/. To send real ones, fill in `EMAIL_HOST` and the lines below it in `.env`, set `SITE_URL` to the address of the site, and run `docker compose up -d`.
+
+You can also set a password from a terminal. This asks for it twice and shows nothing while you type:
+
+```bash
+docker compose exec api python manage.py changepassword you@example.com
+```
+
+Write the email in lowercase.
 
 ## Measure search quality
 

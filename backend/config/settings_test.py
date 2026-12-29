@@ -4,6 +4,7 @@ import os
 
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only-not-secret")
 os.environ.setdefault("DJANGO_SECURE_SSL_REDIRECT", "false")
+os.environ.setdefault("ADMIN_ENABLED", "true")
 os.environ.setdefault("CELERY_TASK_ALWAYS_EAGER", "true")  # run tasks inline, no worker needed
 
 from .settings import *  # noqa: F403

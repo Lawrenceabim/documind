@@ -10,7 +10,7 @@ from email.message import Message
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from django.core.management import call_command
@@ -285,11 +285,14 @@ def server() -> Iterator[Any]:
     class Handler(BaseHTTPRequestHandler):
         status, body = 200, b""
         seen: tuple[Any, ...] = ()
+        reply_headers: ClassVar[dict[str, str]] = {}
 
         def do_POST(self) -> None:
             request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             type(self).seen = (self.path, self.headers["Authorization"], request)
             self.send_response(self.status)
+            for name, value in self.reply_headers.items():
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(self.body)
 
@@ -327,6 +330,27 @@ def test_model_client_reports_unusable_replies(server: Any, status: int, body: b
     server.status, server.body = status, body
     with pytest.raises(ModelUnavailable):
         OpenAiCompatibleModel(base_url=server.url, name="m").complete(system="", user="", schema={})
+
+
+def test_a_model_that_thinks_gets_its_settings(server: Any) -> None:
+    server.body = json.dumps({"choices": [{"message": {"content": "{}"}}]}).encode()
+    model = OpenAiCompatibleModel(
+        base_url=server.url, name="m", max_tokens=3000, reasoning_effort="low"
+    )
+    model.complete(system="", user="", schema={})
+    assert (server.seen[2]["max_tokens"], server.seen[2]["reasoning_effort"]) == (3000, "low")
+
+
+@pytest.mark.django_db
+def test_a_model_at_its_limit_says_when_to_try_again(
+    acme: Tenant, upload: Any, use: Any, server: Any
+) -> None:
+    upload(acme)
+    use(OpenAiCompatibleModel(base_url=server.url, name="m"))
+    server.status, server.reply_headers = 429, {"Retry-After": "7"}
+    response = post(acme)
+    assert (response.status_code, response["Retry-After"]) == (503, "7")
+    assert "Try again in a minute" in response.json()["detail"]
 
 
 def test_model_is_ready_when_its_server_says_so(server: Any) -> None:

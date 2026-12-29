@@ -23,6 +23,8 @@ from rest_framework.request import Request
 from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
+
 from .models import ApiKey
 
 if TYPE_CHECKING:
@@ -115,7 +117,10 @@ class PerAddress(UsageLimit):
 
 
 class PerCaller(UsageLimit):
-    """Counts each API key and each signed-in person separately."""
+    """Counts each API key and each signed-in person separately.
+
+    Visitors of the demo share one account, so they are told apart by address.
+    """
 
     name = "requests_per_minute"
     window = MINUTE
@@ -124,6 +129,8 @@ class PerCaller(UsageLimit):
     def subject(self, request: Request, view: APIView) -> str:
         if isinstance(request.auth, ApiKey):
             return f"key:{request.auth.pk}"
+        if isinstance(request.user, User) and request.user.is_demo:
+            return f"demo:{self.get_ident(request)}"
         return f"user:{request.user.pk}"
 
 

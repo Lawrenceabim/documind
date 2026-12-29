@@ -5,7 +5,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -27,7 +27,9 @@ from .throttling import PasswordResetsPerHour, SignInsPerMinute
 
 
 def _session(user: User | None) -> Response:
-    return Response(SessionSerializer({"user": user}).data)
+    return Response(
+        SessionSerializer({"user": user, "demo_available": bool(settings.DEMO_EMAIL)}).data
+    )
 
 
 class _SignedOutView(APIView):
@@ -70,6 +72,21 @@ class LoginView(_SignedOutView):
         if not isinstance(user, User):
             # The same words for every cause, so nobody can find out who has an account.
             raise ValidationError({"detail": "The email or password is not right."})
+        login(request._request, user)
+        return _session(user)
+
+
+@extend_schema(tags=["sign in"])
+class DemoView(_SignedOutView):
+    throttle_classes = (PerAddress,)
+
+    @extend_schema(request=None, responses=SessionSerializer)
+    def post(self, request: Request) -> Response:
+        """Sign in to the public demo, which needs no password and can only read."""
+        SessionAuthentication().enforce_csrf(request)
+        user = User.objects.filter(email=settings.DEMO_EMAIL, is_active=True).first()
+        if not settings.DEMO_EMAIL or user is None:
+            raise NotFound("There is no demo here.")
         login(request._request, user)
         return _session(user)
 

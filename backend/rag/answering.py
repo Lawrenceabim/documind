@@ -21,6 +21,14 @@ class ModelUnavailable(Exception):
     """The language model did not reply, or not in a way we can read."""
 
 
+class ModelBusy(ModelUnavailable):
+    """The model server works, but has had too many questions. Hosted ones have limits."""
+
+    def __init__(self, message: str, retry_after: int | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after  # seconds, if the server said so
+
+
 class InvalidAnswer(Exception):
     """The model's reply breaks the rules, so nobody should read it."""
 

@@ -318,7 +318,7 @@ class AnswerView(OrganisationScopedView):
             )
             passages = find_passages(knowledge_base, question)
         try:
-            answer = answer_question(question, passages)
+            answer = answer_question(question, passages, params.validated_data["language"])
         except ModelUnavailable as error:
             logger.warning("Could not answer a question: %s", error)
             raise LanguageModelUnavailable from error

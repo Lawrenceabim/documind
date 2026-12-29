@@ -14,6 +14,7 @@ from django.db import transaction
 
 from apps.knowledge.answers import answer_question, find_passages, get_chat_model
 from apps.knowledge.evaluation import build_index, store_index
+from apps.knowledge.languages import LANGUAGES
 from apps.knowledge.models import KnowledgeBase
 from apps.tenancy.context import tenant_context
 from rag.answering import ModelUnavailable, NoAnswerReason
@@ -35,6 +36,11 @@ class Command(BaseCommand):
             "--questions", type=Path, default=_BASE / "evaluation" / "answer-questions.json"
         )
         parser.add_argument("--set", help="Only run the set with this name.")
+        parser.add_argument(
+            "--language",
+            choices=LANGUAGES,
+            help="Ask for answers in this language.",
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:
         sets = json.loads(options["questions"].read_text(encoding="utf-8"))["sets"]
@@ -43,20 +49,20 @@ class Command(BaseCommand):
             raise CommandError(f"There is no set named {options['set']}.")
         self.stdout.write(f"Model: {get_chat_model().name}")
         try:
-            tables = [self._run(s) for s in sets]
+            tables = [self._run(s, options["language"]) for s in sets]
         except ModelUnavailable as error:
             raise CommandError(str(error)) from error
         for table in tables:
             self.stdout.write(table)
 
-    def _run(self, question_set: dict[str, Any]) -> str:
+    def _run(self, question_set: dict[str, Any], language: str | None) -> str:
         questions = question_set["questions"]
         found = _search(_BASE / question_set["corpus"], [q["question"] for q in questions])
         outcomes: Counter[str] = Counter()
         seconds = []
         for question, passages in zip(questions, found, strict=True):
             started = time.perf_counter()
-            answer = answer_question(question["question"], passages)
+            answer = answer_question(question["question"], passages, language)
             seconds.append(time.perf_counter() - started)
             outcome = judge(question["expect"], answer)
             outcomes[outcome] += 1

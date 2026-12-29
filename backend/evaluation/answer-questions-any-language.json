@@ -1,0 +1,62 @@
+{
+  "sets": [
+    {
+      "name": "english documents",
+      "corpus": "tests/data",
+      "questions": [
+        {
+          "question": "How many days of holiday do I get?",
+          "expect": [
+            "28"
+          ]
+        },
+        {
+          "question": "What does a large cappuccino cost?",
+          "expect": [
+            "4[.,]10"
+          ]
+        },
+        {
+          "question": "Can baristas work from home?",
+          "expect": [
+            "."
+          ]
+        },
+        {
+          "question": "My coffee bag arrived broken. What do I do?",
+          "expect": [
+            "."
+          ]
+        },
+        {
+          "question": "Wie viele Urlaubstage bekomme ich?",
+          "expect": [
+            "28"
+          ]
+        },
+        {
+          "question": "What is the wifi password?",
+          "expect": null
+        }
+      ]
+    },
+    {
+      "name": "german documents",
+      "corpus": "evaluation/corpus-de",
+      "questions": [
+        {
+          "question": "Kann ich meine Einwilligung zurücknehmen?",
+          "expect": [
+            "."
+          ]
+        },
+        {
+          "question": "When is the early warning about a significant security incident due?",
+          "expect": [
+            "24"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -113,6 +113,8 @@ docker compose exec api python manage.py evaluate_answers
 
 This asks the language model the questions in `backend/evaluation/answer-questions.json` about the sample documents, and prints every answer with its quotes. It does not touch your documents, and takes about 15 minutes. Add `--set "made-up company"` for the short documents only, or `--questions evaluation/answer-questions-de.json` for German questions.
 
+`--language pt` asks for the answers in Portuguese. Use it with `--questions evaluation/answer-questions-any-language.json`, because the other files expect English or German words.
+
 ## Run checks without Docker
 
 With Postgres and Redis reachable on localhost (for example `docker compose up db redis`):

@@ -100,6 +100,24 @@ The direct and everyday questions from the English set, in German, with the same
 - **Hybrid search does not beat semantic search.** With the paragraph chunker it is behind by 0.042 in English (interval -0.076 to -0.014). ADR 0013 says why keyword search was kept.
 - **The two chunkers are level, except across languages.** For German questions about English documents, the paragraph chunker is ahead by 0.130 (interval +0.008 to +0.250). The other two intervals include 0.
 
+## Answers in a chosen language
+
+The reader can choose the language of the answer. This was tried with Qwen3.5 4B: 8 questions in English and German, about documents in English and German, in each of 9 languages. Claude, an AI model, read every answer. No native speaker has checked them.
+
+| | English, German, Portuguese, French, Spanish, Italian, Dutch | Polish, Turkish |
+| --- | --- | --- |
+| Right facts, where the documents have an answer | 49 of 49 | 13 of 14 |
+| Refused, where they do not | 7 of 7 | 2 of 2 |
+| Sentences | Readable, with small grammar mistakes | Some with invented or missing words |
+| On the list | Yes | No |
+
+- **Polish and Turkish were left out.** Asked about withdrawing consent, the model wrote a Polish word that does not exist, and in Turkish it lost the word "consent".
+- **Asking in German and reading in English works.** On the 20 German questions about the made-up company, all 12 answers were right and all 8 questions without an answer were refused. `evaluate_answers` counts 7 of the 12 as wrong, because its patterns expect German words.
+- **Single words can be off.** For "paid holiday" the German answer to an English question says "Feiertage" (public holidays) instead of "Urlaubstage". The quote below the answer shows the original.
+- **The language is named twice,** in the instructions and after the question. Named only in the instructions, the model mixed languages: "Volledige tijdsemployees", "Herifull-time". That wording was chosen on some of these same questions, so others may do a little worse.
+
+Without a choice, the model gets the same instructions as before, so the other results on this page still apply.
+
 ## Earlier changes
 
 Measured on 26 December with the English model. nDCG@10 with the paragraph chunker, on the same 63 questions:

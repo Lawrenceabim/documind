@@ -86,6 +86,8 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+PASSWORD_RESET_TIMEOUT = 60 * 60  # how long a reset link works, in seconds
+
 LANGUAGE_CODE = "en-gb"
 TIME_ZONE = "UTC"
 USE_I18N = True
@@ -145,6 +147,24 @@ SPECTACULAR_SETTINGS = {
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
 }
 
+# --- Email -------------------------------------------------------------------
+
+# Where people open the site. Links in emails start with it.
+SITE_URL = env_str("SITE_URL", default="http://localhost:3000").rstrip("/")
+
+EMAIL_HOST = env_str("EMAIL_HOST", default="")
+EMAIL_PORT = env_int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env_str("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env_str("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", default=True)
+EMAIL_TIMEOUT = 20
+DEFAULT_FROM_EMAIL = env_str("EMAIL_FROM", default="DocuMind <documind@localhost>")
+
+# Docker Compose has an inbox for trying emails out. It is used until EMAIL_HOST is set.
+TEST_INBOX_URL = "" if EMAIL_HOST else env_str("TEST_INBOX_URL", default="")
+if TEST_INBOX_URL:
+    EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS = "mail", 1025, False
+
 # --- Celery -----------------------------------------------------------------
 
 REDIS_URL = env_str("REDIS_URL", default="redis://localhost:6379/0")
@@ -171,6 +191,9 @@ CACHES = {
 USAGE_LIMITS = {
     "requests_per_minute_per_address": env_int("REQUESTS_PER_MINUTE_PER_ADDRESS", default=600),
     "sign_ins_per_minute_per_account": env_int("SIGN_INS_PER_MINUTE_PER_ACCOUNT", default=10),
+    "password_resets_per_hour_per_account": env_int(
+        "PASSWORD_RESETS_PER_HOUR_PER_ACCOUNT", default=5
+    ),
     "requests_per_minute": env_int("REQUESTS_PER_MINUTE", default=120),
     "uploads_per_day": env_int("UPLOADS_PER_DAY", default=200),
     "answers_per_minute": env_int("ANSWERS_PER_MINUTE", default=10),

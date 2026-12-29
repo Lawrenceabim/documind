@@ -57,6 +57,25 @@ export function useLogout() {
   });
 }
 
+/** Email a link for choosing a new password. */
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (email: string) =>
+      unwrap(api.POST("/api/v1/auth/password-reset/", { body: { email } })),
+  });
+}
+
+export function useNewPassword() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { token: string; password: string }) =>
+      unwrap(api.POST("/api/v1/auth/password-reset/confirm/", { body })),
+    // The new password signs everybody out, maybe also in this browser.
+    onSuccess: () => client.invalidateQueries({ queryKey: SESSION }),
+    gcTime: 0, // do not keep the password in memory
+  });
+}
+
 /** After a 401 or 403, find out whether the session has ended. The site then shows the login page. */
 export function checkSessionAfter(error: Error, client: QueryClient) {
   if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {

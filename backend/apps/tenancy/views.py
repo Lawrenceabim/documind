@@ -9,7 +9,6 @@ from django.http.response import HttpResponseBase
 from drf_spectacular.utils import OpenApiExample, extend_schema
 from rest_framework import generics, status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.exceptions import Throttled
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -27,7 +26,7 @@ from .limits import (
     PerAddress,
     PerCaller,
     UploadsPerDay,
-    UsageLimit,
+    check_limits,
 )
 from .models import ApiKey, Membership, Organisation
 from .permissions import IsOwner
@@ -70,21 +69,13 @@ class UserScopedView(APIView):
             super().initial(request, *args, **kwargs)
 
     def perform_authentication(self, request: Request) -> None:
-        self._check_limit(PerAddress(), request)
+        check_limits([PerAddress()], request, self)
         super().perform_authentication(request)
         if isinstance(request.user, User):
             set_current_user(request.user.id)
 
     def check_throttles(self, request: Request) -> None:
-        # DRF asks every throttle even after one refuses. A client stuck in a loop would
-        # then use up its organisation's daily limit with calls that did nothing.
-        for throttle in self.get_throttles():
-            self._check_limit(throttle, request)
-
-    def _check_limit(self, throttle: BaseThrottle, request: Request) -> None:
-        if not throttle.allow_request(request, self):
-            detail = throttle.text() if isinstance(throttle, UsageLimit) else None
-            raise Throttled(throttle.wait(), detail)
+        check_limits(self.get_throttles(), request, self)
 
     @property
     def current_user(self) -> User:

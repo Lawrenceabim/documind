@@ -130,10 +130,19 @@ input[type="checkbox"] {
   accent-color: var(--accent);
 }
 
+/* Grows with the text, and scrolls when it gets long. */
 textarea {
   field-sizing: content;
+  height: auto;
+  min-height: 34px;
   max-height: 200px;
   resize: vertical;
+}
+
+@supports not (field-sizing: content) {
+  textarea {
+    min-height: 82px;
+  }
 }
 
 button {
@@ -1246,11 +1255,12 @@ h1 span {
   max-height: 820px;
 }
 
+/* The question has the whole width, so that a long one stays readable. */
 .question {
   display: grid;
-  grid-template: "ask in ." auto "text language send" auto / minmax(0, 1fr) auto auto;
-  align-items: start;
-  gap: 6px 8px;
+  grid-template: "ask ask ask" auto "text text text" auto "in language send" auto / 1fr auto auto;
+  align-items: center;
+  gap: 8px;
 }
 
 .question [for="question"] {
@@ -1259,6 +1269,7 @@ h1 span {
 
 .question [for="answer-language"] {
   grid-area: in;
+  justify-self: end;
 }
 
 .question textarea {
@@ -1267,21 +1278,11 @@ h1 span {
 
 .question select {
   grid-area: language;
+  width: auto;
 }
 
 .question button {
   grid-area: send;
-}
-
-/* On a narrow screen the question gets a line of its own. */
-@media (max-width: 520px) {
-  .question {
-    grid-template: "ask ask ask" auto "text text text" auto "in language send" auto / auto 1fr auto;
-  }
-
-  .question [for="answer-language"] {
-    align-self: center;
-  }
 }
 
 .exchange {

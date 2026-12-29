@@ -331,6 +331,11 @@ test("choose the language of answers, and keep the choice", async ({ page }) => 
   const question = page.getByLabel("Ask a question about these documents");
   const language = page.getByLabel("Answer in");
 
+  // The box grows until all of a long question is visible.
+  const hidden = () => question.evaluate((box) => box.scrollHeight - box.clientHeight);
+  await question.fill("What do these documents say about tea in the afternoon? ".repeat(4));
+  expect(await hidden()).toBeLessThanOrEqual(0);
+
   await expect(language).toHaveValue("");
   await question.fill("When is tea?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();

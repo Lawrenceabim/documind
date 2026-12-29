@@ -1,8 +1,8 @@
-import { useRef } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { useLogin, useSession } from "../api/queries";
-import { Bits } from "../components/Bits";
+import { Scene } from "../components/Scene";
 import { Problem } from "../components/ui";
+import { EXAMPLES } from "../lib/example";
 import { useTitle } from "../lib/title";
 
 export function LoginPage() {
@@ -10,32 +10,17 @@ export function LoginPage() {
   const login = useLogin();
   const { state } = useLocation();
   useTitle("Sign in");
-  const figure = useRef<HTMLElement>(null);
 
   if (session.data?.user) return <Navigate to={state?.from ?? "/"} replace />;
 
   return (
     <div className="login">
-      <section className="login-picture" aria-hidden="true">
-        <Bits under={figure} />
-        <figure ref={figure}>
-          <p className="login-question">What is the hotel limit in Zurich?</p>
-          <p className="login-answer">
-            190 euros a night. <span className="cite">1</span>
-          </p>
-          <div className="login-source">
-            <span>travel-policy.pdf</span>
-            <span>Page 2, Hotels</span>
-            <p>
-              The company pays up to 140 euros a night for a hotel, breakfast included. In London,
-              Paris and <mark>Zurich the limit is 190 euros.</mark>
-            </p>
-          </div>
-        </figure>
-      </section>
+      <div className="login-picture">
+        <Scene kind="scanner" story={EXAMPLES[0].story} />
+      </div>
       <main>
         <Link to="/" className="logo">
-          <img src="/icon.svg" alt="" width="28" height="28" />
+          <img src="/icon.svg" alt="" width="30" height="30" />
           DocuMind
         </Link>
         <h1>Sign in to DocuMind</h1>

@@ -1,6 +1,14 @@
 import { useIsMutating } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
+import {
+  Navigate,
+  NavLink,
+  Outlet,
+  useMatch,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from "react-router";
 import {
   type Organisation,
   useCreateKnowledgeBase,
@@ -33,6 +41,8 @@ export function Shell() {
   const main = useRef<HTMLElement>(null);
   // The model needs the whole processor while it writes an answer.
   const working = useIsMutating() > 0;
+  // Ask has a scene of its own.
+  const isAsking = useMatch("/:orgId/:kbId/ask") !== null;
 
   if (organisations.isPending) return <Loading />;
   if (organisations.isError) return <Problem error={organisations.error} />;
@@ -43,10 +53,10 @@ export function Shell() {
 
   return (
     <div className="shell">
-      <Bits under={main} paused={working} />
+      {!isAsking && <Bits under={main} paused={working} />}
       <aside>
         <NavLink to="/" className="logo">
-          <img src="/icon.svg" alt="" width="28" height="28" />
+          <img src="/icon.svg" alt="" width="30" height="30" />
           DocuMind
         </NavLink>
         <OrganisationPicker organisations={organisations.data} current={organisation} />
@@ -106,7 +116,7 @@ function FirstOrganisation() {
       <Bits under={form} />
       <div ref={form}>
         <p className="logo">
-          <img src="/icon.svg" alt="" width="28" height="28" />
+          <img src="/icon.svg" alt="" width="30" height="30" />
           DocuMind
         </p>
         <h1>Name your organisation</h1>

@@ -1,62 +1,73 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useSearchQuality } from "../api/queries";
-import { Bits } from "../components/Bits";
 import { LookSettings } from "../components/LookSettings";
+import { Scene } from "../components/Scene";
 import { TracePlan } from "../components/Trace";
-import { Loading, Marked, Section } from "../components/ui";
-import { markQuote } from "../lib/text";
+import { Loading } from "../components/ui";
+import { EXAMPLES, type Example } from "../lib/example";
 import { useTitle } from "../lib/title";
+import { SCAN_SECONDS } from "../scene/math";
 import { Differences, Kinds } from "./QualityPage";
 
 const REPOSITORY = "https://github.com/Lawrenceabim/documind";
 
+/** One search, without pages. */
+const SEARCH = { sheets: [], run: 1 };
+
 /** What a visitor sees first. */
 export function LandingPage() {
-  const intro = useRef<HTMLDivElement>(null);
+  const [example, setExample] = useState<Example>(EXAMPLES[0]);
   useTitle();
   return (
     <div className="landing">
       <div className="hero">
-        <Bits under={intro} />
-        <div ref={intro}>
-          <header className="landing-head">
-            <span className="logo">
-              <img src="/icon.svg" alt="" width="28" height="28" />
-              DocuMind
-            </span>
-            <LookSettings />
-            <a href={REPOSITORY}>Source code</a>
-            <Link to="/login">Sign in</Link>
-          </header>
-          <div className="hero-main">
-            <div>
-              <h1>Answers you can check, word for word</h1>
-              <p>
-                DocuMind answers questions about your documents and shows the exact quote behind
-                every sentence. If the documents do not say, it says “I don't know”.
-              </p>
-              <div className="hero-actions">
-                <Link to="/login" className="button">
-                  Sign in
-                </Link>
-                <a href="#how">See how it works</a>
-              </div>
-            </div>
-            <Example />
-          </div>
+        <Scene kind="laser" frame="hero" story={example.story} />
+        <header className="landing-head">
+          <span className="logo">
+            <img src="/icon.svg" alt="" width="30" height="30" />
+            DocuMind
+          </span>
+          <LookSettings />
+          <a href={REPOSITORY}>Source code</a>
+          <Link to="/login" className="button">
+            Sign in
+          </Link>
+        </header>
+        <div className="hero-main">
+          <h1>Answers you can check, word for word</h1>
+          <p>
+            DocuMind answers questions about your documents and shows the exact quote behind every
+            sentence. If the documents do not say, it says “I don't know”.
+          </p>
+          <fieldset className="example-questions">
+            <legend>Try it with the travel policy of a made-up company:</legend>
+            {EXAMPLES.map((other) => (
+              <button
+                key={other.question}
+                type="button"
+                aria-pressed={other === example}
+                onClick={() => setExample(other)}
+              >
+                {other.question}
+              </button>
+            ))}
+          </fieldset>
+          <Reply key={example.question} example={example} />
         </div>
-        <p className="hero-note">These 0s and 1s are the ASCII code of the date they write.</p>
       </div>
       <main>
         <Part
-          id="how"
+          title="Search finds the eight passages that fit"
+          text="DocuMind searches by meaning and by exact words at the same time, and merges the two lists. The language model reads only the best eight passages, not the whole document. The brain is made of 0s and 1s, and the ring around it writes the date in its own ASCII code."
+          scene={<Scene kind="mind" story={SEARCH} />}
+        />
+        <Part
           title="Code checks every quote"
-          text="A language model can make things up. So DocuMind has it copy the words that prove each sentence, and ordinary code looks for those words in the document. An answer that fails the check is never shown."
+          text="A language model can make things up. So DocuMind has it copy the words that prove each sentence, and ordinary code looks for those words in the document. An answer that fails the check is never shown. Move the lens to read the page yourself."
+          scene={<Scene kind="scanner" story={EXAMPLES[1].story} />}
         >
-          <div className="panel">
-            <TracePlan />
-          </div>
+          <TracePlan />
         </Part>
         <Quality />
         <Part
@@ -107,17 +118,46 @@ const BUILT = [
   ["Website", "React and TypeScript, on the same public API"],
 ] as const;
 
-type PartProps = { id?: string; title: string; text: ReactNode; children: ReactNode };
+type PartProps = { title: string; text: ReactNode; scene?: ReactNode; children?: ReactNode };
 
-function Part({ id, title, text, children }: PartProps) {
+function Part({ title, text, scene, children }: PartProps) {
+  if (scene) {
+    return (
+      <section className="part with-scene">
+        <div>
+          <h2>{title}</h2>
+          <p>{text}</p>
+          {children}
+        </div>
+        {scene}
+      </section>
+    );
+  }
   return (
-    <section className="part" id={id}>
+    <section className="part">
       <div>
         <h2>{title}</h2>
         <p>{text}</p>
       </div>
       <div>{children}</div>
     </section>
+  );
+}
+
+const SCAN = SCAN_SECONDS * 1000;
+
+/** The answer appears when the laser has read the pages. */
+function Reply({ example }: { example: Example }) {
+  const [isRead, setRead] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setRead(true), SCAN);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className="example" aria-live="polite">
+      <p className="answer">{isRead ? example.answer : "Reading the pages"}</p>
+      {isRead && <p>{example.from}</p>}
+    </div>
   );
 }
 
@@ -144,57 +184,5 @@ function Quality() {
         <Kinds configs={configs} questions={questions} />
       </div>
     </section>
-  );
-}
-
-const PASSAGE =
-  "The company pays up to 140 euros a night for a hotel, breakfast included. In London, Paris and Zurich the limit is 190 euros.";
-
-/** Two made-up exchanges: one that the document answers, and one that it does not. */
-function Example() {
-  const [known, setKnown] = useState(true);
-  return (
-    <Section
-      title="Try the difference"
-      note="An example with the travel policy of a made-up company."
-    >
-      <div className="example-questions">
-        <button type="button" aria-pressed={known} onClick={() => setKnown(true)}>
-          What is the hotel limit in Zurich?
-        </button>
-        <button type="button" aria-pressed={!known} onClick={() => setKnown(false)}>
-          Can I bring my dog?
-        </button>
-      </div>
-      <div className="example" aria-live="polite">
-        {known ? (
-          <>
-            <p className="answer">
-              The limit in Zurich is 190 euros a night. <span className="cite">1</span>
-            </p>
-            <div className="example-source">
-              <p className="source-head">
-                <span className="cite">1</span>
-                <strong>travel-policy.pdf</strong>
-                <span className="place">Page 2, Hotels</span>
-              </p>
-              <p className="passage">
-                <Marked
-                  pieces={markQuote(PASSAGE, "In London, Paris and Zurich the limit is 190 euros.")}
-                />
-              </p>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="answer">I don't know. I could not find the answer in these documents.</p>
-            <p className="example-reason">
-              The policy says nothing about dogs, so there is no quote to show and no answer to
-              invent.
-            </p>
-          </>
-        )}
-      </div>
-    </Section>
   );
 }

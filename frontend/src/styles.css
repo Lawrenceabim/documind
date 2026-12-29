@@ -1,22 +1,28 @@
 :root {
   color-scheme: dark;
-  --page: light-dark(#f3f5f4, #06231c);
-  --panel: light-dark(#ffffff, #0b2f26);
-  --raised: light-dark(#ebefed, #143d32);
-  --ink: light-dark(#17211e, #eaf4ef);
-  --soft: light-dark(#56655f, #9fc0b5);
-  --line: light-dark(#d3dbd7, #21493d);
-  --accent: light-dark(#00634f, #5cc9a7);
-  --on-accent: light-dark(#ffffff, #06231c);
-  --highlight: light-dark(#e0f484, #dff27f);
-  --on-highlight: #17211e;
-  --ok: light-dark(#1f7a43, #63d391);
-  --wait: light-dark(#8a5a00, #e0ad4a);
-  --bad: light-dark(#b32d1c, #ff8b78);
-  --bit: light-dark(#5f8f82, #dff27f);
+  --page: light-dark(#f6f3f2, #0b090a);
+  --panel: light-dark(#ffffff, #151112);
+  --raised: light-dark(#ece6e5, #241d1f);
+  --ink: light-dark(#1a1214, #f5f1ef);
+  --soft: light-dark(#6b5d60, #b3a7a9);
+  --line: light-dark(#ddd3d2, #352a2d);
+
+  /* Red as text or a line, and red behind white text. */
+  --accent: light-dark(#c4122a, #ff5a66);
+  --fill: #dc1a2f;
+  --on-fill: #ffffff;
+  --highlight: light-dark(#ffc7cb, #ffaab0);
+  --on-highlight: #1a0a0d;
+
+  /* Red is the brand, so states use brightness and shape. Only a problem has a colour. */
+  --ok: light-dark(#1a1214, #f5f1ef);
+  --wait: light-dark(#6b5d60, #b3a7a9);
+  --bad: light-dark(#a34700, #ffa066);
+  --bit: light-dark(#c98a90, #ff4452);
   --mono: "Red Hat Mono Variable", ui-monospace, Consolas, monospace;
+  --title: "Saira Extra Condensed", "Arial Narrow", sans-serif;
   font:
-    14px / 1.5 "Schibsted Grotesk Variable",
+    15px / 1.5 "Saira Variable",
     system-ui,
     sans-serif;
   background: var(--page);
@@ -80,7 +86,7 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: var(--raised);
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 mark {
@@ -113,7 +119,7 @@ textarea {
   padding: 5px 10px;
   background: var(--panel);
   border: 1px solid color-mix(in srgb, var(--soft) 70%, transparent);
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 input[type="radio"],
@@ -134,9 +140,9 @@ button {
   min-height: 34px;
   padding: 0 14px;
   border: 0;
-  border-radius: 4px;
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: 2px;
+  background: var(--fill);
+  color: var(--on-fill);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -165,8 +171,9 @@ button.quiet:hover {
 }
 
 button.danger {
-  background: var(--bad);
-  color: var(--panel);
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--bad);
+  color: var(--bad);
 }
 
 label {
@@ -197,6 +204,20 @@ label {
 
 .problem {
   margin-block: 8px;
+}
+
+.problem::before {
+  content: "!";
+  display: inline-grid;
+  place-items: center;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: var(--bad);
+  color: var(--page);
+  font-weight: 700;
+  line-height: 1;
 }
 
 .loading {
@@ -279,7 +300,7 @@ label {
   padding: 12px 14px;
   background: var(--panel);
   border: 1px solid var(--wait);
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 .notice .status {
@@ -306,7 +327,7 @@ label {
   padding: 14px 16px 16px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 .panel-head {
@@ -390,32 +411,119 @@ td .status + .quiet {
   margin-left: 6px;
 }
 
+/* --- 3D scenes --- */
+
+/* Dark in both themes, like a studio. */
+.scene {
+  position: relative;
+  overflow: hidden;
+  color-scheme: dark;
+  color: var(--ink);
+  background: radial-gradient(60% 70% at 55% 45%, #3a0c12, #190a0c 48%, #0b090a);
+}
+
+.scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.scene.ready canvas {
+  opacity: 1;
+}
+
+/* A ring on the place, a line, and a few words. */
+.scene-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+
+.scene-note.on {
+  opacity: 1;
+}
+
+.scene-note::before {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border: 1.5px solid #ff2f40;
+  border-radius: 50%;
+}
+
+.scene-note::after {
+  content: "";
+  position: absolute;
+  width: 46px;
+  height: 1px;
+  background: #ff2f40;
+  transform: rotate(-38deg);
+  transform-origin: 0 0;
+}
+
+.scene-note.left.down::after {
+  transform: rotate(142deg);
+}
+
+.scene-note span {
+  position: absolute;
+  top: -46px;
+  left: 42px;
+  max-width: 250px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 3px 9px;
+  background: rgb(21 17 18 / 88%);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+
+.scene-note.left.down span {
+  top: 24px;
+  right: 42px;
+  left: auto;
+}
+
 /* --- Landing page --- */
 
 .landing-head,
 .hero-main,
 .landing > main {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1800px;
   margin-inline: auto;
-  padding-inline: clamp(16px, 3vw, 32px);
+  padding-inline: clamp(16px, 3.4vw, 52px);
 }
 
 .hero {
   position: relative;
   isolation: isolate;
-  min-height: 100vh;
-
-  /* Room for the date that the bits write. */
-  padding-bottom: calc(min(18px, 100vh / 55, 1.8vw) * 16 + 48px);
-  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: max(100vh, 560px);
+  background: #0b090a;
+  color-scheme: dark;
+  color: var(--ink);
 }
 
-.hero .bits,
-.login-picture .bits {
+.hero .scene {
   position: absolute;
+  z-index: -1;
   inset: 0;
-  width: 100%;
+  background: radial-gradient(60% 75% at 72% 45%, #3a0c12, #190a0c 45%, #0b090a);
 }
 
 .landing-head {
@@ -435,42 +543,57 @@ td .status + .quiet {
   margin: 0;
 }
 
+.landing-head > a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.landing-head > a:hover {
+  color: var(--accent);
+}
+
+.landing-head > a.button {
+  padding: 8px 20px;
+  color: var(--on-fill);
+}
+
+/* The scene is behind the text, and reacts to the pointer between the words. */
 .hero-main {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: 32px 64px;
-  padding-block: clamp(16px, 5vh, 64px) 8px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: start;
+  padding-block: 8px 24px;
+  pointer-events: none;
+}
+
+.hero-main > * {
+  max-width: min(41%, 35rem);
+}
+
+.hero-main button {
+  pointer-events: auto;
 }
 
 .hero h1 {
-  font-size: clamp(2.25rem, 4.6vw, 3.75rem);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.05;
+  max-width: 5.6em;
+  font: 600 clamp(3.4rem, min(6.6vw, 12.4vh), 8rem) / 0.87 var(--title);
+  text-transform: uppercase;
   text-wrap: balance;
 }
 
 .hero h1 + p {
-  max-width: 34rem;
-  margin-block: 20px 28px;
-  font-size: 1.2rem;
+  margin-block: 16px;
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
   color: var(--soft);
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-  font-size: 1.07rem;
 }
 
 .button {
   padding: 10px 22px;
-  border-radius: 4px;
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: 2px;
+  background: var(--fill);
+  color: var(--on-fill);
   font-weight: 600;
   text-decoration: none;
 }
@@ -479,54 +602,50 @@ td .status + .quiet {
   filter: brightness(1.12);
 }
 
-.hero-note {
-  position: absolute;
-  bottom: 6px;
-  width: 100%;
-  padding-inline: 16px;
-  font-size: 0.86rem;
-  color: var(--soft);
-  text-align: center;
-}
-
-.hero .panel {
-  margin: 0;
-}
-
 .example-questions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
+.example-questions legend {
+  float: left;
+  width: 100%;
+  font-size: 0.93rem;
+  color: var(--soft);
+}
+
 .example-questions button {
-  background: var(--raised);
+  min-height: 38px;
+  background: rgb(11 9 10 / 60%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--soft) 45%, transparent);
   color: var(--ink);
   font-weight: 500;
 }
 
-.example-questions button[aria-pressed="true"] {
-  background: var(--highlight);
-  color: var(--on-highlight);
+.example-questions button:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-/* Both examples are as high, so the page does not jump. */
+.example-questions button[aria-pressed="true"] {
+  background: var(--fill);
+  box-shadow: none;
+  color: var(--on-fill);
+}
+
+/* Room for the longest answer, so the page does not jump. */
 .example {
-  min-height: 12.5rem;
+  min-height: 5.6rem;
+  margin-top: 14px;
+  color: var(--soft);
 }
 
 .example .answer {
-  margin-block: 16px;
-}
-
-.example-source {
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-
-.example-reason {
-  color: var(--soft);
+  margin: 0 0 2px;
+  font-size: 1.3rem;
+  font-weight: 560;
+  line-height: 1.3;
+  color: var(--ink);
 }
 
 .part {
@@ -545,16 +664,53 @@ td .status + .quiet {
   border-top: 1px solid var(--line);
 }
 
+/* The scene reaches the edge of the window, first on the right and then on the left. */
+.part.with-scene {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  padding-block: 0;
+}
+
+.with-scene > div:first-child {
+  padding-block: 32px;
+}
+
+.with-scene .scene {
+  height: clamp(440px, 88vh, 760px);
+  margin-right: calc(-1 * clamp(16px, 3.4vw, 52px));
+  mask-image: linear-gradient(90deg, transparent, #000 22%);
+}
+
+.with-scene:nth-of-type(even) {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.with-scene:nth-of-type(even) .scene {
+  order: -1;
+  mask-image: linear-gradient(-90deg, transparent, #000 22%);
+  margin-right: 0;
+  margin-left: calc(-1 * clamp(16px, 3.4vw, 52px));
+}
+
+.with-scene .trace {
+  margin-top: 24px;
+}
+
+.with-scene .trace li::before {
+  background: var(--page);
+}
+
 .part h2 {
-  font-size: 1.75rem;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
+  font: 600 clamp(2.4rem, 4.2vw, 3.8rem) / 0.95 var(--title);
+  text-transform: uppercase;
   text-wrap: balance;
 }
 
 .part .panel h2 {
-  font-size: 1rem;
-  letter-spacing: 0;
+  font:
+    600 1rem / 1.35 "Saira Variable",
+    sans-serif;
+  text-transform: none;
 }
 
 .part h2 + p {
@@ -622,8 +778,8 @@ td .status + .quiet {
 
 .login h1 {
   margin-bottom: 6px;
-  font-size: 1.75rem;
-  letter-spacing: -0.01em;
+  font: 600 3rem / 0.95 var(--title);
+  text-transform: uppercase;
 }
 
 .login main > p {
@@ -644,70 +800,23 @@ td .status + .quiet {
   margin-top: 20px;
 }
 
-.login-picture {
-  display: grid;
-  place-items: center;
-  padding: 40px;
-  background: #00382e;
-  color: #fff;
-
-  /* A dark panel in both themes. */
-  position: relative;
-  isolation: isolate;
-  color-scheme: dark;
+.login-picture .scene {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  mask-image: linear-gradient(-90deg, transparent, #000 18%);
 }
 
-.login-picture figure {
-  width: min(100%, 30rem);
-  font-size: 1.125rem;
-}
-
-.login-question {
-  color: #a5cabf;
-}
-
-.login-answer {
-  margin: 6px 0 28px;
-  font-size: 2rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.login-picture .cite {
-  background: #dff27f;
-  color: #17211e;
-  vertical-align: 0.35em;
-}
-
-.login-source {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 20px;
-  padding: 18px 22px 24px;
-  background: #fff;
-  color: #17211e;
-  border-radius: 4px;
-}
-
-.login-source span {
-  font: 0.875rem / 1.5 var(--mono);
-  color: #56655f;
-}
-
-.login-source p {
-  width: 100%;
-  line-height: 1.7;
-}
-
-.login-source mark {
-  background: #dff27f;
+/* A fade from black to white would look like smoke. */
+:root[data-theme="light"] .scene {
+  mask-image: none;
 }
 
 /* --- Frame --- */
 
 .shell {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   isolation: isolate;
   min-height: 100%;
 }
@@ -723,14 +832,11 @@ td .status + .quiet {
   padding: 16px 12px 12px;
   background: var(--panel);
 
-  /* Always dark, and marked with the same highlighter as the quotes. */
+  border-right: 1px solid var(--line);
+
+  /* Always dark, like the scenes. */
   color-scheme: dark;
   color: var(--ink);
-  --panel: #00382e;
-  --raised: #0b4a3e;
-  --line: #1d5a4d;
-  --soft: #a5cabf;
-  --accent: #dff27f;
 }
 
 .logo {
@@ -757,7 +863,7 @@ aside h2 {
 aside li a {
   display: block;
   padding: 5px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   color: var(--ink);
   overflow: hidden;
   text-decoration: none;
@@ -770,8 +876,8 @@ aside li a:hover {
 }
 
 aside li a.active {
-  background: var(--accent);
-  color: #17211e;
+  background: var(--fill);
+  color: var(--on-fill);
   font-weight: 600;
 }
 
@@ -815,8 +921,8 @@ aside .quiet {
 .bits {
   position: fixed;
   z-index: -1;
-  inset: 0 0 0 232px;
-  width: calc(100% - 232px);
+  inset: 0 0 0 248px;
+  width: calc(100% - 248px);
   height: 100%;
   font-family: var(--mono);
   color: var(--bit);
@@ -865,7 +971,7 @@ aside .quiet {
 
 .alone h1 {
   margin-bottom: 6px;
-  font-size: 1.75rem;
+  font: 600 2.6rem / 1 var(--title);
 }
 
 .alone h1 + p {
@@ -887,7 +993,7 @@ dialog {
   background: var(--panel);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 dialog::backdrop {
@@ -901,7 +1007,7 @@ dialog > div {
 
 dialog h2 {
   margin-bottom: 6px;
-  font-size: 1.25rem;
+  font: 600 1.8rem / 1.1 var(--title);
   overflow-wrap: anywhere;
 }
 
@@ -952,7 +1058,7 @@ dialog textarea {
 
 .kb-head h1,
 .page-head h1 {
-  font-size: 1.25rem;
+  font: 600 1.9rem / 1.1 var(--title);
   overflow-wrap: anywhere;
 }
 
@@ -1054,8 +1160,8 @@ h1 span {
 }
 
 .cite {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--fill);
+  color: var(--on-fill);
 }
 
 .rank {
@@ -1065,26 +1171,42 @@ h1 span {
 
 /* --- Ask --- */
 
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 12fr);
+  gap: 24px;
+}
+
+.ask-scene .scene {
+  position: sticky;
+  top: 16px;
+  height: calc(100vh - 128px);
+  min-height: 340px;
+  max-height: 820px;
+}
+
 .question label {
   margin-bottom: 6px;
 }
 
 .exchange {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   margin-top: 16px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 .exchange-answer,
 .exchange-sources {
-  padding: 16px 18px 18px;
+  padding: 14px 16px 16px;
 }
 
 .exchange-sources {
-  border-left: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+}
+
+.exchange-sources:empty {
+  display: none;
 }
 
 .exchange h2 {
@@ -1099,9 +1221,10 @@ h1 span {
 }
 
 .answer {
-  margin-block: 10px 20px;
-  font-size: 1.25rem;
-  line-height: 1.5;
+  margin-block: 8px 16px;
+  font-size: 1.4rem;
+  font-weight: 540;
+  line-height: 1.4;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -1223,7 +1346,7 @@ h1 span {
 .sources li {
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 .sources li + li {
@@ -1314,7 +1437,7 @@ summary {
 .results {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 .results:empty {
@@ -1339,7 +1462,7 @@ summary {
   padding: 10px;
   color: var(--soft);
   border: 1px dashed var(--soft);
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 .drop.first {
@@ -1351,7 +1474,7 @@ summary {
 }
 
 .drop.first h2 {
-  font-size: 1.25rem;
+  font: 600 1.8rem / 1.1 var(--title);
   color: var(--ink);
 }
 
@@ -1433,30 +1556,30 @@ meter {
   appearance: none;
   background: var(--raised);
   border: 0;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 meter::-webkit-meter-bar {
   height: 8px;
   background: var(--raised);
   border: 0;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 /* One rule per browser: a browser skips the whole rule if it does not know a name in it. */
 meter::-webkit-meter-optimum-value {
   background: var(--accent);
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 meter::-moz-meter-bar {
   background: var(--accent);
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 meter::-webkit-meter-suboptimum-value {
   background: var(--wait);
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 .new-key {
@@ -1650,19 +1773,25 @@ meter::-webkit-meter-suboptimum-value {
 /* --- Small screens --- */
 
 @media (max-width: 1100px) {
-  .hero-main,
-  .part {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .exchange,
+  .part,
+  .ask,
   .side-by-side {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .exchange-sources {
-    border-left: 0;
-    border-top: 1px solid var(--line);
+  /* The scene is above the question, and only when there is something to show. */
+  .ask-scene {
+    order: -1;
+  }
+
+  .ask-scene.idle {
+    display: none;
+  }
+
+  .ask-scene .scene {
+    position: relative;
+    top: 0;
+    height: 340px;
   }
 }
 
@@ -1686,13 +1815,44 @@ meter::-webkit-meter-suboptimum-value {
     grid-template-rows: auto 1fr;
   }
 
-  .login-picture {
-    padding: 24px;
+  .ask-scene {
+    display: none;
   }
 
-  .login-answer {
-    margin-bottom: 16px;
-    font-size: 1.5rem;
+  .login-picture .scene {
+    position: relative;
+    height: 240px;
+    mask-image: none;
+  }
+
+  .hero-main {
+    flex: none;
+  }
+
+  .hero-main > * {
+    max-width: none;
+  }
+
+  /* Below the text instead of behind it. */
+  .hero .scene {
+    position: relative;
+    z-index: 0;
+    order: 1;
+    height: 380px;
+    background: none;
+  }
+
+  .part.with-scene,
+  .with-scene:nth-of-type(even) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .with-scene .scene,
+  .with-scene:nth-of-type(even) .scene {
+    order: 0;
+    height: 380px;
+    mask-image: none;
+    margin-inline: calc(-1 * clamp(16px, 3.4vw, 52px));
   }
 
   .login main {

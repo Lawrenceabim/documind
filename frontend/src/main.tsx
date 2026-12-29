@@ -1,5 +1,6 @@
 import "@fontsource-variable/red-hat-mono";
-import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/saira";
+import "@fontsource/saira-extra-condensed/600.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App, createQueryClient } from "./App";

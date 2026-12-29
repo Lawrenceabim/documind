@@ -13,6 +13,7 @@ import {
 } from "../api/queries";
 import { useTitle } from "../lib/title";
 import { Bits } from "./Bits";
+import { COPYRIGHT, REPOSITORY } from "./Copyright";
 import { FormDialog } from "./Dialog";
 import { Forward } from "./Forward";
 import { KnowledgeBaseActions, KnowledgeBaseFields, knowledgeBaseOf } from "./KnowledgeBase";
@@ -80,6 +81,9 @@ export function Shell() {
         )}
         <LookSettings />
         <Account email={session.data?.user?.email ?? ""} />
+        <p className="copyright">
+          <a href={REPOSITORY}>{COPYRIGHT}</a>
+        </p>
       </aside>
       <main ref={main}>
         {organisation ? (

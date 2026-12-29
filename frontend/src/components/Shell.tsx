@@ -47,7 +47,8 @@ export function Shell() {
   if (organisations.isError) return <Problem error={organisations.error} />;
 
   const organisation = organisations.data.find((o) => o.id === orgId);
-  if (organisations.data.length === 0) return <FirstOrganisation />;
+  const isDemo = session.data?.user?.is_demo ?? false;
+  if (organisations.data.length === 0 && !isDemo) return <FirstOrganisation />;
   if (!orgId) return <Forward to={lastPlace(organisations.data)} />;
 
   return (
@@ -58,7 +59,9 @@ export function Shell() {
           <img src="/icon.svg" alt="" width="30" height="30" />
           DocuMind
         </NavLink>
-        <OrganisationPicker organisations={organisations.data} current={organisation} />
+        {!isDemo && (
+          <OrganisationPicker organisations={organisations.data} current={organisation} />
+        )}
         {organisation && (
           <>
             <KnowledgeBaseList organisation={organisation} />
@@ -80,12 +83,18 @@ export function Shell() {
           </>
         )}
         <LookSettings />
-        <Account email={session.data?.user?.email ?? ""} />
+        <Account name={isDemo ? "Demo visitor" : (session.data?.user?.email ?? "")} />
         <p className="copyright">
           <a href={REPOSITORY}>{COPYRIGHT}</a>
         </p>
       </aside>
       <main ref={main}>
+        {isDemo && (
+          <p className="demo-note">
+            This is a read-only demo about public documents. An outside AI service may write the
+            answers, so do not type anything private.
+          </p>
+        )}
         {organisation ? (
           <Outlet key={organisation.id} context={{ organisation } satisfies OrganisationPlace} />
         ) : (
@@ -277,11 +286,11 @@ function NewKnowledgeBase(props: { organisation: Organisation; onClose: () => vo
   );
 }
 
-function Account({ email }: { email: string }) {
+function Account({ name }: { name: string }) {
   const logout = useLogout();
   return (
     <div className="account">
-      <span title={email}>{email}</span>
+      <span title={name}>{name}</span>
       <button
         type="button"
         className="quiet"

@@ -9,7 +9,7 @@ from django.http.response import HttpResponseBase
 from drf_spectacular.utils import OpenApiExample, extend_schema
 from rest_framework import generics, status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
@@ -52,6 +52,8 @@ class UserScopedView(APIView):
     """
 
     one_transaction = True
+    # Closed by default: strangers share the demo account, so it can only read.
+    allows_demo_changes: ClassVar[bool] = False
     throttle_classes: tuple[type[BaseThrottle], ...] = (PerCaller,)
 
     def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
@@ -76,6 +78,16 @@ class UserScopedView(APIView):
 
     def check_throttles(self, request: Request) -> None:
         check_limits(self.get_throttles(), request, self)
+
+    def check_permissions(self, request: Request) -> None:
+        if (
+            isinstance(request.user, User)
+            and request.user.is_demo
+            and request.method not in SAFE_METHODS
+            and not self.allows_demo_changes
+        ):
+            self.permission_denied(request, "The demo is read-only.")
+        super().check_permissions(request)
 
     @property
     def current_user(self) -> User:

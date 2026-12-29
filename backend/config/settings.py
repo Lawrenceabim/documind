@@ -19,6 +19,8 @@ SECRET_KEY = env_str(
 )
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1")
+# Some hosts put the visitor's address for the site here, and their own in "Host".
+USE_X_FORWARDED_HOST = env_bool("DJANGO_USE_X_FORWARDED_HOST", default=False)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -79,6 +81,13 @@ DATABASES = {
 
 AUTH_USER_MODEL = "accounts.User"
 
+# The admin site has no limit on sign-in attempts, so a public server leaves it off.
+ADMIN_ENABLED = env_bool("ADMIN_ENABLED", default=DEBUG)
+
+# Visitors can look around as this account without a password (ADR 0016). `manage.py
+# prepare_demo` creates it. Empty means that there is no demo.
+DEMO_EMAIL = env_str("DEMO_EMAIL", default="").strip().lower()
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -107,6 +116,9 @@ MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_BYTES", default=25 * 1024 * 1024)
 
 # Filled by `python -m rag.model_download`. The Docker image already contains it.
 EMBEDDING_MODEL_DIR = env_str("EMBEDDING_MODEL_DIR", default=str(BASE_DIR / "models"))
+# Loading takes seconds. With this, a server that starts for its first visitor begins at once
+# and not at their first question.
+PRELOAD_EMBEDDING_MODEL = env_bool("PRELOAD_EMBEDDING_MODEL", default=False)
 
 # --- Language model ----------------------------------------------------------
 
@@ -116,6 +128,13 @@ LLM_BASE_URL = env_str("LLM_BASE_URL", default="http://localhost:8080/v1")
 LLM_MODEL = env_str("LLM_MODEL", default="qwen3.5-4b")
 LLM_API_KEY = env_str("LLM_API_KEY", default="")
 LLM_TIMEOUT_SECONDS = env_int("LLM_TIMEOUT_SECONDS", default=180)
+# Models that think first need more room, because their thoughts count too.
+LLM_MAX_TOKENS = env_int("LLM_MAX_TOKENS", default=800)
+# "low", "medium" or "high" for models that have this setting. Empty: do not send it.
+LLM_REASONING_EFFORT = env_str("LLM_REASONING_EFFORT", default="")
+# Some models answer an English question in German. This tells the model which language the
+# question is in, whenever that is certain.
+LLM_NAME_QUESTION_LANGUAGE = env_bool("LLM_NAME_QUESTION_LANGUAGE", default=False)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -164,6 +183,7 @@ DEFAULT_FROM_EMAIL = env_str("EMAIL_FROM", default="DocuMind <documind@localhost
 TEST_INBOX_URL = "" if EMAIL_HOST else env_str("TEST_INBOX_URL", default="")
 if TEST_INBOX_URL:
     EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS = "mail", 1025, False
+EMAIL_ENABLED = bool(EMAIL_HOST)
 
 # --- Celery -----------------------------------------------------------------
 

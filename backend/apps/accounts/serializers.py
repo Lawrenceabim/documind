@@ -29,11 +29,19 @@ class NewPasswordSerializer(serializers.Serializer[Any]):
 
 
 class UserSerializer(serializers.ModelSerializer[User]):
+    is_demo = serializers.BooleanField(
+        read_only=True,
+        help_text="Everyone who tries the demo shares this account. It can only read.",
+    )
+
     class Meta:
         model = User
-        fields = ("id", "email")
+        fields = ("id", "email", "is_demo")
         read_only_fields = fields
 
 
 class SessionSerializer(serializers.Serializer[Any]):
     user = UserSerializer(allow_null=True, help_text="Null when nobody is signed in.")
+    demo_available = serializers.BooleanField(
+        help_text="Whether visitors can look around without an account."
+    )

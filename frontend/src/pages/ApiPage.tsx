@@ -8,11 +8,17 @@ import {
   useRevokeApiKey,
   useUsage,
 } from "../api/queries";
+import { REPOSITORY } from "../components/Copyright";
 import { ConfirmDialog } from "../components/Dialog";
 import type { OrganisationPlace } from "../components/Shell";
 import { Loading, Problem, Section, Status } from "../components/ui";
 import { formatDate } from "../lib/text";
 import { useTitle } from "../lib/title";
+
+// Only the Docker setup serves the pages with the reference. Elsewhere the plain file has to do.
+const API_REFERENCE = ["localhost", "127.0.0.1"].includes(location.hostname)
+  ? "http://localhost:8000/api/docs/"
+  : `${REPOSITORY}/blob/main/frontend/openapi.yml`;
 
 export function ApiPage() {
   const { organisation } = useOutletContext<OrganisationPlace>();
@@ -25,7 +31,7 @@ export function ApiPage() {
         </h1>
         <p>
           Scripts and other apps use the same API as this site.{" "}
-          <a href="http://localhost:8000/api/docs/" target="_blank" rel="noreferrer">
+          <a href={API_REFERENCE} target="_blank" rel="noreferrer">
             API reference
           </a>
         </p>

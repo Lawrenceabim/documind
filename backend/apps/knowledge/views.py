@@ -24,7 +24,7 @@ from apps.tenancy.limits import (
 )
 from apps.tenancy.permissions import CanEditOrReadOnly, SignedInOrReadOnly
 from apps.tenancy.views import OrganisationScopedView
-from rag.answering import ModelUnavailable
+from rag.answering import ModelBusy, ModelUnavailable
 
 from .answers import answer_question, find_passages, get_chat_model
 from .models import Document, DocumentVersion, KnowledgeBase
@@ -281,8 +281,20 @@ class LanguageModelUnavailable(APIException):
     )
 
 
+class LanguageModelBusy(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = (
+        "Many people are asking questions right now. Try again in a minute. Search still works."
+    )
+
+    def __init__(self, wait: int | None) -> None:
+        super().__init__()
+        self.wait = wait  # sent as Retry-After
+
+
 class AnswerView(OrganisationScopedView):
-    # Asking changes nothing, so viewers may do it too.
+    # Asking changes nothing, so viewers and visitors of the demo may do it too.
+    allows_demo_changes = True
     permission_classes = (IsAuthenticated,)
     allows_api_keys = True
     throttle_classes = (
@@ -321,6 +333,8 @@ class AnswerView(OrganisationScopedView):
             answer = answer_question(question, passages, params.validated_data["language"])
         except ModelUnavailable as error:
             logger.warning("Could not answer a question: %s", error)
+            if isinstance(error, ModelBusy):
+                raise LanguageModelBusy(error.retry_after) from error
             raise LanguageModelUnavailable from error
         return Response(AnswerSerializer(answer).data)
 

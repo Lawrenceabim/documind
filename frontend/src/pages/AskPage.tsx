@@ -6,6 +6,7 @@ import {
   type Topic,
   useDocuments,
   useLanguageModel,
+  useSession,
   useTopics,
 } from "../api/queries";
 import { asLanguage, LanguageChoice } from "../components/LanguageChoice";
@@ -154,6 +155,15 @@ function storyOf(name: string, exchanges: Exchange[], focus?: Focus): Story {
 }
 
 function ModelNotReady({ name }: { name: string }) {
+  const isDemo = useSession().data?.user?.is_demo;
+  if (isDemo) {
+    return (
+      <div className="notice" role="status">
+        <Status tone="wait">The language model does not reply right now</Status>
+        <p>Search works in the meantime. This page notices by itself when the model is back.</p>
+      </div>
+    );
+  }
   return (
     <div className="notice" role="status">
       <Status tone="wait">The language model is not ready</Status>

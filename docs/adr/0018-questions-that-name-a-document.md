@@ -1,4 +1,4 @@
-# ADR 0017: Search a document on its own when the question names it
+# ADR 0018: Search a document on its own when the question names it
 
 - Status: Accepted
 - Date: 2026-12-29

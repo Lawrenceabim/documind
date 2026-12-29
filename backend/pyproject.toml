@@ -56,7 +56,7 @@ plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 exclude = ["^tests/"]
 
 [[tool.mypy.overrides]]
-module = ["drf_spectacular.*", "onnxruntime", "py3langid"]
+module = ["drf_spectacular.*", "onnxruntime", "py3langid.*"]
 ignore_missing_imports = true
 
 [tool.django-stubs]

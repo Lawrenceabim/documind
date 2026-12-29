@@ -597,6 +597,20 @@ input:autofill {
   pointer-events: auto;
 }
 
+.try-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 20px;
+}
+
+.demo-note {
+  margin: 0 0 16px;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
 /* Room for two questions beside each other. */
 @media (width > 820px) {
   .hero-main > fieldset {

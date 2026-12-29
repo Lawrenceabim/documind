@@ -1,11 +1,11 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { Link, useLocation } from "react-router";
-import { useSearchQuality, useSession } from "../api/queries";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useDemo, useSearchQuality, useSession } from "../api/queries";
 import { Copyright, REPOSITORY } from "../components/Copyright";
 import { LookSettings } from "../components/LookSettings";
 import { Scene } from "../components/Scene";
 import { TracePlan } from "../components/Trace";
-import { Loading } from "../components/ui";
+import { Loading, Problem } from "../components/ui";
 import { EXAMPLES, type Example } from "../lib/example";
 import { useTitle } from "../lib/title";
 import { SCAN_SECONDS } from "../scene/math";
@@ -14,7 +14,9 @@ import { Differences, Kinds } from "./QualityPage";
 /** What a visitor sees first. */
 export function LandingPage() {
   const [example, setExample] = useState<Example>(EXAMPLES[0]);
-  const isSignedIn = Boolean(useSession().data?.user);
+  const session = useSession().data;
+  const isSignedIn = Boolean(session?.user);
+  const hasDemo = !isSignedIn && session?.demo_available;
   const { state } = useLocation();
   useTitle();
   return (
@@ -33,7 +35,7 @@ export function LandingPage() {
               Open DocuMind
             </Link>
           ) : (
-            <Link to="/login" state={state} className="button">
+            <Link to="/login" state={state} className={hasDemo ? undefined : "button"}>
               Sign in
             </Link>
           )}
@@ -44,6 +46,7 @@ export function LandingPage() {
             DocuMind answers questions about your documents and shows the exact quote behind every
             sentence. If the documents do not say, it says “I don't know”.
           </p>
+          {hasDemo && <TryDemo />}
           <fieldset className="example-questions">
             <legend>Try it with two EU laws, the GDPR and the NIS2 Directive:</legend>
             {EXAMPLES.map((other) => (
@@ -84,9 +87,10 @@ export function LandingPage() {
           title="How it is built"
           text={
             <>
-              Everything runs on one computer with Docker, the language model too, so documents stay
-              there. The <a href={`${REPOSITORY}/tree/main/docs/adr`}>decision records</a> say why
-              each part was chosen.
+              Everything can run on one computer with Docker, the language model too, so that
+              documents stay there. The{" "}
+              <a href={`${REPOSITORY}/tree/main/docs/adr`}>decision records</a> say why each part
+              was chosen.
             </>
           }
         >
@@ -111,6 +115,24 @@ export function LandingPage() {
   );
 }
 
+function TryDemo() {
+  const demo = useDemo();
+  const navigate = useNavigate();
+  return (
+    <div className="try-demo">
+      <button
+        type="button"
+        disabled={demo.isPending}
+        onClick={() => demo.mutate(undefined, { onSuccess: () => navigate("/") })}
+      >
+        {demo.isPending ? "Opening the demo" : "Try the demo"}
+      </button>
+      <span>No account needed</span>
+      <Problem error={demo.error} />
+    </div>
+  );
+}
+
 // From backend/apps/tenancy/rls.py.
 const POLICY = `ALTER TABLE knowledge_chunk ENABLE ROW LEVEL SECURITY;
 
@@ -124,7 +146,7 @@ const BUILT = [
   ["API", "Django and Django REST Framework"],
   ["Data", "Postgres for rows, full-text search and vectors (pgvector)"],
   ["Search", "By meaning and by words, merged by rank"],
-  ["Answers", "Qwen 3.5 4B with llama.cpp"],
+  ["Answers", "Qwen 3.5 4B with llama.cpp, or a hosted model"],
   ["Background jobs", "Celery and Redis"],
   ["Website", "React and TypeScript, on the same public API"],
 ] as const;

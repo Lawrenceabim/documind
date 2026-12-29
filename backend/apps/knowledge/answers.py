@@ -8,6 +8,7 @@ from django.conf import settings
 
 import rag.answering
 from rag.chat import OpenAiCompatibleModel
+from rag.language import certain_language
 from rag.retrieval import Passage
 
 from .languages import LANGUAGES
@@ -26,6 +27,8 @@ def get_chat_model() -> OpenAiCompatibleModel:
         name=settings.LLM_MODEL,
         api_key=settings.LLM_API_KEY,
         timeout_seconds=settings.LLM_TIMEOUT_SECONDS,
+        max_tokens=settings.LLM_MAX_TOKENS,
+        reasoning_effort=settings.LLM_REASONING_EFFORT,
     )
 
 
@@ -47,8 +50,11 @@ def answer_question(
     `language` is a code from LANGUAGES. None means the language of the question.
     """
     model = get_chat_model()
+    asked_in = language
+    if language is None and settings.LLM_NAME_QUESTION_LANGUAGE:
+        asked_in = certain_language(question, LANGUAGES)
     answer = rag.answering.answer_question(
-        question, passages, model, LANGUAGES[language].english_name if language else None
+        question, passages, model, LANGUAGES[asked_in].english_name if asked_in else None
     )
     reason = answer.no_answer_reason
     return {

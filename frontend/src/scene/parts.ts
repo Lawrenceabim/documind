@@ -13,15 +13,17 @@ import {
 } from "three";
 
 export const RED = new Color("#ff2436");
+/** Red ink for a light page. The shaders write it as it is, so it stays in screen values. */
+export const INK_RED = new Color().setRGB(0.86, 0.1, 0.18);
 export const MONO = '"Red Hat Mono Variable", monospace';
 
 /** Colour, strength, width, height, and place. */
 export type Light = [string, number, number, number, number, number, number];
 
-/** A dark room with a few soft lights, so that metal and paper have something to reflect. */
-export function studio(renderer: WebGLRenderer, lights: Light[]): Texture {
+/** A room with a few soft lights, so that metal and paper have something to reflect. */
+export function studio(renderer: WebGLRenderer, lights: Light[], walls = "#0b090a"): Texture {
   const room = new Scene();
-  room.background = new Color("#0b090a");
+  room.background = new Color(walls);
   for (const [color, strength, width, height, x, y, z] of lights) {
     const light = new Mesh(
       new PlaneGeometry(width, height),

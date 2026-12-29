@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BufferGeometry,
   CatmullRomCurve3,
   CircleGeometry,
@@ -19,6 +18,7 @@ import {
   MeshStandardMaterial,
   MultiplyBlending,
   type Object3D,
+  PCFShadowMap,
   PlaneGeometry,
   PointLight,
   Points,
@@ -34,7 +34,7 @@ import { Reflector } from "three/addons/objects/Reflector.js";
 import { drawWithBits, MOST_BITS, toLetters } from "../lib/bits";
 import { clamp, ease, mix, SCAN_SECONDS, smooth } from "./math";
 import { type Box, drawQuote, drawSheet, HEIGHT, type Sheet, WIDTH } from "./paper";
-import { DIGIT, digits, halo, pictureOf, RED, randomBit, ruler, studio } from "./parts";
+import { DIGIT, digits, halo, INK_RED, pictureOf, RED, randomBit, ruler, studio } from "./parts";
 import { release, Stage, type Story, type View } from "./stage";
 
 const TALL = HEIGHT / WIDTH; // a page is 1 wide
@@ -58,7 +58,8 @@ export class Laser extends Stage {
     uHeight: { value: 0.7 },
     uPower: { value: 1 },
     uTime: { value: 0 },
-    uRed: { value: RED },
+    uRed: { value: this.isLight ? INK_RED : RED },
+    uInk: { value: this.isLight ? 1 : 0 },
     uDigits: { value: digits() },
   };
   private pages: Page[] = [];
@@ -75,19 +76,31 @@ export class Laser extends Stage {
   private hovered = -1;
   private dim = 0;
   private y = 0.7;
+  protected override mostTurn = 0.3; // further, and the pages would be too thin to read
 
   constructor(...stage: ConstructorParameters<typeof Stage>) {
     super(...stage);
     this.scene.add(this.world);
-    this.scene.environment = studio(this.renderer, [
-      ["#ffffff", 9, 2.2, 5, -5, 3, 3],
-      ["#dfe6ff", 3, 1, 5, 5, 2, -4],
-      ["#ffffff", 2, 6, 1, 0, 6, 0],
-    ]);
-    this.scene.environmentIntensity = 0.75;
-    const front = new DirectionalLight("#fff6f0", 4.2);
+    this.scene.environment = studio(
+      this.renderer,
+      [
+        ["#ffffff", 9, 2.2, 5, -5, 3, 3],
+        ["#dfe6ff", 3, 1, 5, 5, 2, -4],
+        ["#ffffff", 2, 6, 1, 0, 6, 0],
+      ],
+      this.isLight ? "#d8d2d1" : undefined,
+    );
+    this.scene.environmentIntensity = this.isLight ? 0.5 : 0.75;
+    const front = new DirectionalLight(
+      this.isLight ? "#ffffff" : "#fff6f0",
+      this.isLight ? 3.7 : 4.2,
+    );
     front.position.set(-3.2, 2.6, 3.4);
-    const back = new DirectionalLight("#c9d4ff", 1.6);
+    if (this.isLight) {
+      front.position.set(2.8, 2.8, 4); // so that no page shades the one with the quote
+      this.castShadows(front);
+    }
+    const back = new DirectionalLight("#c9d4ff", this.isLight ? 0.5 : 1.6);
     back.position.set(3, 1.5, -4);
     this.scene.add(front, back, this.card);
     this.world.add(this.marks);
@@ -100,13 +113,30 @@ export class Laser extends Stage {
     this.addNotes();
   }
 
+  /** On a light page only shadows keep white paper apart from white paper. */
+  private castShadows(lamp: DirectionalLight) {
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(1024, 1024);
+    lamp.shadow.radius = 5;
+    lamp.shadow.normalBias = 0.03;
+    Object.assign(lamp.shadow.camera, { left: -2.2, right: 2.2, top: 1.8, bottom: -1.8 });
+    this.card.castShadow = true;
+  }
+
   protected view(width: number, height: number): View {
     const place = { yaw: 0.5, pitch: 0.34, target: [0.22, -0.12, 0.25] as View["target"] };
     if (this.frame === "panel")
       return { ...place, at: [0.52, 0.5], fit: [0.98, 0.96], size: [3.1, 2.8] };
+    this.menu = 0;
     if (width < 820) return { ...place, at: [0.55, 0.5], fit: [1, 0.96], size: [3, 2.6] };
-    const isLow = height < 600;
-    return { ...place, at: [0.69, isLow ? 0.51 : 0.5], fit: [0.6, 0.95], size: [3.3, 2.95] };
+    this.menu = 80;
+    const part = this.menu / height;
+    // On a light page the dark machine must not touch the headline.
+    const at: View["at"] = [this.isLight ? 0.71 : 0.69, 0.5 + part / 2];
+    const fit: View["fit"] = [this.isLight ? 0.56 : 0.6, 0.97 - part];
+    return { ...place, at, fit, size: [3.3, 2.95] };
   }
 
   protected change(before: Story) {
@@ -146,6 +176,7 @@ export class Laser extends Stage {
       });
       this.cutWithLaser(material);
       const mesh = new Mesh(bentPaper(index), material);
+      mesh.castShadow = mesh.receiveShadow = this.isLight;
       this.world.add(mesh);
       return { sheet, canvas, mesh, out: 0, lift: 0 };
     });
@@ -171,7 +202,7 @@ export class Laser extends Stage {
           "#include <common>",
           `#include <common>
           varying float vHeight;
-          uniform float uHeight, uPower;
+          uniform float uHeight, uPower, uInk;
           uniform vec3 uRed;`,
         )
         .replace(
@@ -181,21 +212,29 @@ export class Laser extends Stage {
           float line = (1.0 - smoothstep(pixel * 0.6, pixel * 1.8 + 0.0022, away)) * uPower;
           float near = (exp(-away * 22.0) * 0.6 + exp(-away * 5.0) * 0.26) * uPower;
           float paper = smoothstep(0.0, 0.3, diffuseColor.r); // 0 where there is ink
+          if (uInk > 0.5) {
+            outgoingLight *= mix(vec3(1.0), vec3(1.0, 0.36, 0.4), clamp(near * 1.1, 0.0, 1.0));
+            outgoingLight = mix(outgoingLight, vec3(0.95, 0.02, 0.05), line);
+          } else {
           outgoingLight *= 1.0 - 0.7 * near;
           outgoingLight += uRed * near * (0.3 + paper * 1.5);
           outgoingLight += vec3(1.0, 0.8, 0.78) * paper * exp(-away * 9.0) * 0.34 * uPower;
           outgoingLight += (uRed * 2.2 + vec3(0.9, 0.45, 0.45)) * line;
+          }
           #include <opaque_fragment>`,
         );
     };
   }
 
   private makeCard() {
-    const edge = new MeshStandardMaterial({ color: "#d9d4d0", roughness: 0.6 });
+    const edge = new MeshStandardMaterial({
+      color: this.isLight ? "#dc1a2f" : "#d9d4d0",
+      roughness: 0.6,
+    });
     const face = new MeshStandardMaterial({
       roughness: 0.6,
       emissive: "#ffffff",
-      emissiveIntensity: 0.16,
+      emissiveIntensity: this.isLight ? 0.4 : 0.16,
     });
     const card = new Mesh<BufferGeometry, Material[]>(new BufferGeometry(), [
       edge,
@@ -270,7 +309,8 @@ export class Laser extends Stage {
       new Vector3(-0.4, -0.45, -0.12),
       new Vector3(-0.2, -0.7, -0.1),
     ]);
-    add(head, new TubeGeometry(cable, 40, 0.013, 10), dark, 0, 0, 0);
+    // On a light page it would run through the headline.
+    if (!this.isLight) add(head, new TubeGeometry(cable, 40, 0.013, 10), dark, 0, 0, 0);
 
     const light = new PointLight("#ff2a3a", 3.4, 4, 1.6);
     light.position.set(0.42, 0, 0.12);
@@ -279,7 +319,7 @@ export class Laser extends Stage {
         map: halo(),
         color: "#ff3b48",
         opacity: 0.8,
-        blending: AdditiveBlending,
+        blending: this.glowing,
         depthWrite: false,
       }),
     );
@@ -299,7 +339,7 @@ export class Laser extends Stage {
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
-      blending: AdditiveBlending,
+      blending: this.glowing,
       uniforms: this.laser,
       vertexShader: `
         varying vec2 vUv;
@@ -312,7 +352,7 @@ export class Laser extends Stage {
       fragmentShader: `
         varying vec2 vUv;
         varying vec3 vAt;
-        uniform float uTime, uPower;
+        uniform float uTime, uPower, uInk;
         uniform vec3 uRed;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); }
         float noise(vec2 p) {
@@ -330,6 +370,7 @@ export class Laser extends Stage {
           float light = side * rays * (0.14 + 0.55 * smoke) * exp(-away * 0.34);
           light *= 1.0 - smoothstep(2.3, 3.2, away);
           gl_FragColor = vec4(uRed * 1.25 + vec3(0.14, 0.05, 0.05), min(light * 3.4, 0.95) * uPower);
+          if (uInk > 0.5) gl_FragColor = vec4(uRed, min(light * 1.5, 0.42) * uPower);
         }`,
     });
     const fan = new Mesh(shape, look);
@@ -351,7 +392,7 @@ export class Laser extends Stage {
     const look = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
+      blending: this.glowing,
       uniforms: { ...this.laser, uSize: { value: 1 } },
       vertexShader: `
         attribute vec2 bit;
@@ -371,11 +412,13 @@ export class Laser extends Stage {
         }`,
       fragmentShader: `${DIGIT}
         uniform vec3 uRed;
+        uniform float uInk;
         varying float vBit, vLight;
         void main() {
           float shape = digit(vec2(gl_PointCoord.x, 1.0 - gl_PointCoord.y), vBit);
           float light = clamp(vLight, 0.0, 1.0);
           gl_FragColor = vec4(mix(vec3(0.75, 0.7, 0.72), uRed * 1.7 + 0.2, light), shape * min(light * 1.5, 1.0));
+          if (uInk > 0.5) gl_FragColor.rgb = mix(vec3(0.55, 0.38, 0.41), uRed, light);
         }`,
     });
     const dust = new Points(shape, look);
@@ -389,7 +432,7 @@ export class Laser extends Stage {
     const look = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
+      blending: this.glowing,
       uniforms: this.laser,
       vertexShader: `
         attribute vec3 bit;
@@ -401,7 +444,7 @@ export class Laser extends Stage {
           gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `${DIGIT}
-        uniform float uTime;
+        uniform float uTime, uInk;
         uniform vec3 uRed;
         varying vec2 vUv;
         varying vec3 vBit; // 0 or 1, place in the line, and when it appears
@@ -410,6 +453,7 @@ export class Laser extends Stage {
           float shown = smoothstep(vBit.z, vBit.z + 0.25, uTime * 0.45 + 0.05);
           gl_FragColor = vec4(uRed * 1.9 + vec3(0.5, 0.22, 0.22) + shine * 0.6,
                               digit(vUv, vBit.x) * shown * (0.8 + shine * 0.2));
+          if (uInk > 0.5) gl_FragColor.rgb = mix(uRed, vec3(0.13, 0.06, 0.08), shine * 0.6);
         }`,
     });
     const words = new InstancedMesh(new PlaneGeometry(1, 1), look, MOST_BITS);
@@ -466,14 +510,19 @@ export class Laser extends Stage {
           }`,
         fragmentShader: `
           uniform sampler2D tDiffuse;
-          uniform float uPower, uHeight;
+          uniform float uPower, uHeight, uInk;
           varying vec4 vMirror;
           varying vec3 vAt;
           void main() {
             vec3 mirrored = vec3(0);
+            float covered = 0.0;
             for (int i = -2; i <= 2; i++)
               for (int j = -1; j <= 1; j++)
-                mirrored += min(texture2D(tDiffuse, vMirror.xy / vMirror.w + vec2(j, i) * vec2(0.0035, 0.0056)).rgb, vec3(1.0)); // no sparks
+              {
+                vec4 seen = texture2D(tDiffuse, vMirror.xy / vMirror.w + vec2(j, i) * vec2(0.0035, 0.0056));
+                mirrored += min(seen.rgb, vec3(1.0)); // no sparks
+                covered += seen.a / 15.0;
+              }
             float away = length(vAt.xz);
             float glow = exp(-away * 1.1) * (0.35 + 0.65 * exp(-(uHeight + 0.86) * 1.2)) * uPower;
             vec2 grid = abs(fract(vAt.xz * 2.0 + 0.5) - 0.5) / 2.0;
@@ -481,13 +530,26 @@ export class Laser extends Stage {
             vec3 color = mirrored / 15.0 * 0.22 + vec3(0.42, 0.02, 0.04) * glow * 0.32;
             if (isCross) color += vec3(0.16, 0.13, 0.14);
             gl_FragColor = vec4(color, (1.0 - smoothstep(1.2, 4.6, away)) * 0.95);
+            if (uInk > 0.5) { // see-through where nothing is mirrored, so that the page is the floor
+              float seen = covered * 0.3;
+              float red = glow * 0.16;
+              float cross = isCross ? 0.35 : 0.0;
+              float all = max(max(seen, red), cross);
+              color = (mirrored / 15.0 * 0.55 * 0.3 + vec3(0.72, 0.02, 0.05) * red + vec3(0.3, 0.2, 0.22) * cross)
+                / max(seen + red + cross, 0.001);
+              gl_FragColor = vec4(color, all * (1.0 - smoothstep(1.2, 3.4, away)));
+            }
             #include <colorspace_fragment>
           }`,
       },
     });
     const look = floor.material as ShaderMaterial;
     look.transparent = true;
-    Object.assign(look.uniforms, { uPower: this.laser.uPower, uHeight: this.laser.uHeight });
+    Object.assign(look.uniforms, {
+      uPower: this.laser.uPower,
+      uHeight: this.laser.uHeight,
+      uInk: this.laser.uInk,
+    });
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = FLOOR;
     const mirror = floor.onBeforeRender;
@@ -555,7 +617,7 @@ export class Laser extends Stage {
         ((this.pages.length - 1) / 2 - index) * (GAP + this.look.x * 0.06),
       );
       page.mesh.rotation.y = page.out * -0.05;
-      const plain = mix(0.3, 0.13, this.dim);
+      const plain = this.isLight ? mix(0.95, 0.72, this.dim) : mix(0.3, 0.13, this.dim);
       page.mesh.material.color.setScalar(mix(plain, 1, Math.max(page.out, page.lift * 0.5)));
     });
     this.moveProof(proven);
@@ -570,8 +632,16 @@ export class Laser extends Stage {
       return clamp(height, -0.72, 0.8);
     }
     const [box] = this.boxes;
-    if (proven && box) return middleOf(box).y;
+    if (proven && box) return this.readAgain(middleOf(box).y);
     return 0.72 * Math.sin(this.time * 0.5);
+  }
+
+  /** Rests on the quote, and reads all the pages again every few seconds. */
+  private readAgain(quote: number): number {
+    const since = (this.age - 4) % 9;
+    if (!this.isMoving || this.age < 4 || since > 5) return quote;
+    const away = smooth(0, 0.8, since) * (1 - smooth(4.2, 5, since));
+    return mix(quote, Math.sin((since / 5) * Math.PI * 2) * 0.72, away);
   }
 
   /** The sentence leaves its page and comes towards the reader. */

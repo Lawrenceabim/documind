@@ -24,6 +24,8 @@ export type Story = {
   waiting?: boolean;
   /** The words that prove the answer, and the sheet they are on. */
   proof?: { sheet: number; quote: string };
+  /** What the laser and the brain write in 0s and 1s, such as the words of the question. */
+  words?: string;
 };
 
 /** Where the object is on the screen, how much room it gets, and from where we look at it. */

@@ -1,4 +1,5 @@
 import type { Sheet, Story } from "../scene/stage";
+import { searchWords } from "./text";
 
 /** The travel policy of a made-up company, for visitors who have no documents here yet. */
 const POLICY: [string, string][] = [
@@ -68,21 +69,30 @@ const SHEETS: Sheet[] = POLICY.map(([title, text], index) => ({
   headings: text.split("\n").filter((line) => line && !line.endsWith(".")),
 }));
 
-export type Example = { question: string; answer: string; from: string; story: Story };
+export type Example = {
+  question: string;
+  answer: string;
+  from: string;
+  story: Story;
+  search: Story;
+};
 
 function example(run: number, question: string, answer: string, quote = ""): Example {
   const sheet = SHEETS.findIndex(({ text }) => quote && text.includes(quote));
   const page = SHEETS[sheet];
+  const words = searchWords(question).join(" ");
+  const search: Story = { sheets: [], run, words }; // one search, without pages
   if (!page) {
     const from = "The policy says nothing about dogs, so there is no quote to show.";
-    return { question, answer, from, story: { sheets: SHEETS, run } };
+    return { question, answer, from, search, story: { sheets: SHEETS, run, words } };
   }
   const start = page.text.indexOf(quote);
   return {
     question,
     answer,
     from: `Quote found on page ${sheet + 1}, characters ${start + 1} to ${start + quote.length}.`,
-    story: { sheets: SHEETS, run, proof: { sheet, quote } },
+    search,
+    story: { sheets: SHEETS, run, words, proof: { sheet, quote } },
   };
 }
 

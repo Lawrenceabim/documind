@@ -23,7 +23,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
-import { dateLines, drawWithBits } from "../lib/bits";
+import { drawWithBits, MOST_BITS, toLetters } from "../lib/bits";
 import { brain, type Spot, seeded } from "./brain";
 import { clamp, ease, SCAN_SECONDS } from "./math";
 import { DIGIT, digits, halo, RED, randomBit } from "./parts";
@@ -39,7 +39,7 @@ export class Mind extends Stage {
   private readonly head = new Group();
   private readonly ring = new Group();
   private readonly glow: Sprite;
-  private readonly date: InstancedMesh;
+  private readonly words: InstancedMesh;
   private readonly uniforms = {
     uDigits: { value: digits() },
     uTime: { value: 0 },
@@ -74,7 +74,7 @@ export class Mind extends Stage {
     this.glow.scale.set(5.6, 4.8, 1);
     this.glow.position.z = -1.2;
     this.scene.add(this.glow, this.buildAir());
-    this.date = this.buildRing();
+    this.words = this.buildRing();
     this.places = this.choosePlaces(1);
     this.note("right", (at) => {
       const [best] = this.places;
@@ -237,7 +237,7 @@ export class Mind extends Stage {
     return air;
   }
 
-  /** A dial around the brain. Its letters are the ASCII code of the date they write. */
+  /** A dial around the brain. Its letters are made of their own ASCII code. */
   private buildRing() {
     const look = new ShaderMaterial({
       transparent: true,
@@ -265,9 +265,9 @@ export class Mind extends Stage {
           gl_FragColor = vec4(color, digit(vUv, vBit) * vFront);
         }`,
     });
-    const date = new InstancedMesh(new PlaneGeometry(1, 1), look, 1400);
-    date.frustumCulled = false;
-    this.ring.add(date);
+    const words = new InstancedMesh(new PlaneGeometry(1, 1), look, 2 * MOST_BITS);
+    words.frustumCulled = false;
+    this.ring.add(words);
 
     for (const [radius, opacity] of [
       [RING + 0.01, 0.5],
@@ -295,15 +295,16 @@ export class Mind extends Stage {
     marks.setAttribute("position", new Float32BufferAttribute(ends, 3));
     const line = new LineBasicMaterial({ color: "#ff8088", transparent: true, opacity: 0.5 });
     this.ring.add(new LineSegments(marks, line));
-    return date;
+    return words;
   }
 
-  private writeDate() {
-    const text = dateLines(new Date()).join(" ");
+  private writeWords() {
+    const text = toLetters(this.story.words ?? "");
     if (text === this.written) return;
     this.written = text;
     const { bits, columns } = drawWithBits([text]);
-    const step = Math.PI / (columns + 10); // twice around
+    // Not wider than what faces the reader. The other half says the same.
+    const step = Math.min(Math.PI / 130, 1.75 / Math.max(columns, 1));
     const cell = RING * step;
     const size = new Vector3(cell * 1.5, cell * 1.75, 1);
     const up = new Vector3(0, 1, 0);
@@ -316,19 +317,19 @@ export class Mind extends Stage {
         const at = new Vector3(Math.sin(angle), 0, Math.cos(angle)).multiplyScalar(RING);
         at.y = (3 - row) * cell * 1.15;
         place.compose(at, turn.setFromAxisAngle(up, angle), size);
-        this.date.setMatrixAt(values.length, place);
+        this.words.setMatrixAt(values.length, place);
         values.push(Number(value));
       }
     }
-    this.date.count = values.length;
-    this.date.instanceMatrix.needsUpdate = true;
+    this.words.count = values.length;
+    this.words.instanceMatrix.needsUpdate = true;
     const attribute = new InstancedBufferAttribute(new Float32Array(values), 1);
-    this.date.geometry.setAttribute("bit", attribute);
+    this.words.geometry.setAttribute("bit", attribute);
   }
 
   protected update(seconds: number) {
     const { uniforms, time } = this;
-    this.writeDate();
+    this.writeWords();
     uniforms.uTime.value = time;
     uniforms.uShape.value = this.width / this.height;
     uniforms.uSize.value =
@@ -338,7 +339,7 @@ export class Mind extends Stage {
     if (this.isInside) uniforms.uPointer.value.lerp(this.pointer, 1 - Math.exp(-12 * seconds));
 
     this.head.rotation.set(0, TURN + Math.sin(time * 0.22) * 0.22 + this.look.x * 0.35, 0.04);
-    this.ring.rotation.y = Math.sin(time * 0.16) * 0.5;
+    this.ring.rotation.y = Math.sin(time * 0.16) * 0.22;
     this.glow.quaternion.copy(this.camera.quaternion);
 
     this.places.forEach((place, index) => {

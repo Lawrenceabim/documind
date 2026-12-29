@@ -12,9 +12,6 @@ import { Differences, Kinds } from "./QualityPage";
 
 const REPOSITORY = "https://github.com/Lawrenceabim/documind";
 
-/** One search, without pages. */
-const SEARCH = { sheets: [], run: 1 };
-
 /** What a visitor sees first. */
 export function LandingPage() {
   const [example, setExample] = useState<Example>(EXAMPLES[0]);
@@ -59,8 +56,8 @@ export function LandingPage() {
       <main>
         <Part
           title="Search finds the eight passages that fit"
-          text="DocuMind searches by meaning and by exact words at the same time, and merges the two lists. The language model reads only the best eight passages, not the whole document. The brain is made of 0s and 1s, and the ring around it writes the date in its own ASCII code."
-          scene={<Scene kind="mind" story={SEARCH} />}
+          text="DocuMind searches by meaning and by exact words at the same time, and merges the two lists. The language model reads only the best eight passages, not the whole document. The ring around the brain shows the words of your question, written in their own ASCII code."
+          scene={<Scene kind="mind" story={example.search} />}
         />
         <Part
           title="Code checks every quote"

@@ -213,10 +213,16 @@ export interface paths {
         get: operations["v1_organisations_knowledge_bases_retrieve"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * @description Delete a knowledge base with all its documents (owners and editors).
+         *
+         *     API keys that only work inside it are deleted too. This cannot be undone.
+         */
+        delete: operations["v1_organisations_knowledge_bases_destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description Change the name or the description (owners and editors). */
+        patch: operations["v1_organisations_knowledge_bases_partial_update"];
         trace?: never;
     };
     "/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/answers/": {
@@ -701,6 +707,10 @@ export interface components {
             /** @description The same for the passages that share words with the search. */
             keyword_rank: number | null;
         };
+        PatchedKnowledgeBaseRequest: {
+            name?: string;
+            description?: string;
+        };
         QuestionRequest: {
             question: string;
         };
@@ -1130,6 +1140,55 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeBase"];
+                };
+            };
+        };
+    };
+    v1_organisations_knowledge_bases_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_organisations_knowledge_bases_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedKnowledgeBaseRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedKnowledgeBaseRequest"];
+                "multipart/form-data": components["schemas"]["PatchedKnowledgeBaseRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

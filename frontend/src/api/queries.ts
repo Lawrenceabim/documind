@@ -136,6 +136,42 @@ export function useCreateKnowledgeBase(org_id: string) {
   });
 }
 
+/** Change the name or the description. */
+export function useUpdateKnowledgeBase(path: KbPath) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; description: string }) =>
+      unwrap(
+        api.PATCH("/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/", {
+          params: { path },
+          body,
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["knowledge-bases", path.org_id] }),
+  });
+}
+
+export function useDeleteKnowledgeBase(path: KbPath) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.DELETE("/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/", {
+          params: { path },
+        }),
+      ),
+    onSuccess: () => {
+      const queryKey = ["knowledge-bases", path.org_id];
+      client.setQueryData<KnowledgeBase[]>(queryKey, (items) =>
+        items?.filter(({ id }) => id !== path.kb_id),
+      );
+      client.invalidateQueries({ queryKey });
+      // The keys that only worked inside it are gone too.
+      client.invalidateQueries({ queryKey: ["api-keys", path.org_id] });
+    },
+  });
+}
+
 // --- Documents ----------------------------------------------------------------
 
 const DOCUMENTS = "/api/v1/organisations/{org_id}/knowledge-bases/{kb_id}/documents/";

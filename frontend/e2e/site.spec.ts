@@ -124,6 +124,30 @@ test("stay on a new knowledge base when the page before it finishes late", async
   await createKnowledgeBase(page);
 });
 
+test("rename and delete a knowledge base", async ({ page }) => {
+  await page.goto("/login");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  const address = page.url();
+  const name = `Renamed ${Date.now()}`;
+
+  await page.getByRole("button", { name: "Rename", exact: true }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill(name);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("link", { name })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete knowledge base" }).click();
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
+  await expect(page).not.toHaveURL(address);
+  await page.goto(address);
+  await expect(page.getByText(/this knowledge base/i).first()).toBeVisible();
+});
+
 test("show visitors what DocuMind does", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(

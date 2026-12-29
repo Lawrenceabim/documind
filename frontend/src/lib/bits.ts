@@ -1,6 +1,6 @@
-/** The date and time, drawn with the 0s and 1s of their own ASCII codes. */
+/** Short texts, drawn with the 0s and 1s of their own ASCII codes. */
 
-/** Letters of 5 by 7 dots, one string per row. Only what dates and times in English need. */
+/** Letters of 5 by 7 dots, one string per row. */
 const LETTERS: Record<string, string> = {
   A: ".###. #...# #...# ##### #...# #...# #...#",
   B: "####. #...# #...# ####. #...# #...# ####.",
@@ -12,18 +12,22 @@ const LETTERS: Record<string, string> = {
   H: "#...# #...# #...# ##### #...# #...# #...#",
   I: ".###. ..#.. ..#.. ..#.. ..#.. ..#.. .###.",
   J: "..### ...#. ...#. ...#. ...#. #..#. .##..",
+  K: "#...# #..#. #.#.. ##... #.#.. #..#. #...#",
   L: "#.... #.... #.... #.... #.... #.... #####",
   M: "#...# ##.## #.#.# #.#.# #...# #...# #...#",
   N: "#...# ##..# #.#.# #..## #...# #...# #...#",
   O: ".###. #...# #...# #...# #...# #...# .###.",
   P: "####. #...# #...# ####. #.... #.... #....",
+  Q: ".###. #...# #...# #...# #.#.# #..#. .##.#",
   R: "####. #...# #...# ####. #.#.. #..#. #...#",
   S: ".#### #.... #.... .###. ....# ....# ####.",
   T: "##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..",
   U: "#...# #...# #...# #...# #...# #...# .###.",
   V: "#...# #...# #...# #...# #...# .#.#. ..#..",
   W: "#...# #...# #...# #.#.# #.#.# ##.## #...#",
+  X: "#...# #...# .#.#. ..#.. .#.#. #...# #...#",
   Y: "#...# #...# .#.#. ..#.. ..#.. ..#.. ..#..",
+  Z: "##### ....# ...#. ..#.. .#... #.... #####",
   "0": ".###. #...# #..## #.#.# ##..# #...# .###.",
   "1": "..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.",
   "2": ".###. #...# ....# ..##. .#... #.... #####",
@@ -34,11 +38,15 @@ const LETTERS: Record<string, string> = {
   "7": "##### ....# ...#. ..#.. .#... .#... .#...",
   "8": ".###. #...# #...# .###. #...# #...# .###.",
   "9": ".###. #...# #...# .#### ....# ....# .###.",
-  ":": "..... ..#.. ..#.. ..... ..#.. ..#.. .....",
+  "-": "..... ..... ..... .###. ..... ..... .....",
 };
 
 const WIDTH = 6; // 5 dots and a gap
 const HEIGHT = 9; // 7 dots and the space between two lines
+
+/** The longest line that `toLetters` gives, and the most dots it can have. */
+export const MOST_LETTERS = 28;
+export const MOST_BITS = MOST_LETTERS * 35;
 
 export type Bit = { column: number; row: number; value: "0" | "1" };
 
@@ -70,14 +78,21 @@ export function drawWithBits(lines: string[]): { bits: Bit[]; columns: number; r
   return { bits, columns: longest * WIDTH - 1, rows: lines.length * HEIGHT - 2 };
 }
 
-const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
-const two = (value: number) => String(value).padStart(2, "0");
-
-/** Such as "MON 28 DEC" and "2026 16:05". */
-export function dateLines(now: Date): [string, string] {
-  return [
-    `${DAYS[now.getDay()]} ${two(now.getDate())} ${MONTHS[now.getMonth()]}`,
-    `${now.getFullYear()} ${two(now.getHours())}:${two(now.getMinutes())}`,
-  ];
+/**
+ * The text in the letters above, without accents. A text that is too long ends after a
+ * whole word. Other alphabets have no letters here, so nothing is left of them.
+ */
+export function toLetters(text: string, most = MOST_LETTERS): string {
+  const words = text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toUpperCase()
+    .split(/[^A-Z0-9-]+/)
+    .filter((word) => /[A-Z0-9]/.test(word));
+  let line = words.shift()?.slice(0, most) ?? "";
+  for (const word of words) {
+    if (line.length + 1 + word.length > most) break;
+    line += ` ${word}`;
+  }
+  return line;
 }

@@ -31,7 +31,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
-import { dateLines, drawWithBits } from "../lib/bits";
+import { drawWithBits, MOST_BITS, toLetters } from "../lib/bits";
 import { clamp, ease, mix, SCAN_SECONDS, smooth } from "./math";
 import { type Box, drawQuote, drawSheet, HEIGHT, type Sheet, WIDTH } from "./paper";
 import { DIGIT, digits, halo, pictureOf, RED, randomBit, ruler, studio } from "./parts";
@@ -67,7 +67,7 @@ export class Laser extends Stage {
   private readonly head = new Group();
   private readonly fan: Mesh;
   private readonly dust: Points<BufferGeometry, ShaderMaterial>;
-  private readonly date: InstancedMesh;
+  private readonly words: InstancedMesh;
   /** Too bright or too fine for a reflection. */
   private readonly unreflected: Object3D[] = [];
   private boxes: Box[] = [];
@@ -95,7 +95,7 @@ export class Laser extends Stage {
     this.buildMachine();
     this.fan = this.buildFan();
     this.dust = this.buildDust();
-    this.date = this.buildDate();
+    this.words = this.buildWords();
     this.buildFloor();
     this.addNotes();
   }
@@ -384,8 +384,8 @@ export class Laser extends Stage {
     return dust;
   }
 
-  /** The date on the floor, written with the 0s and 1s of its own ASCII code. */
-  private buildDate() {
+  /** Words on the floor, written with the 0s and 1s of their own ASCII code. */
+  private buildWords() {
     const look = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -412,31 +412,34 @@ export class Laser extends Stage {
                               digit(vUv, vBit.x) * shown * (0.8 + shine * 0.2));
         }`,
     });
-    const date = new InstancedMesh(new PlaneGeometry(1, 1), look, 700);
-    date.frustumCulled = false;
-    this.world.add(date);
-    return date;
+    const words = new InstancedMesh(new PlaneGeometry(1, 1), look, MOST_BITS);
+    words.frustumCulled = false;
+    this.world.add(words);
+    return words;
   }
 
-  private writeDate() {
-    const text = dateLines(new Date()).join(" ");
+  private writeWords() {
+    const text = toLetters(this.story.words ?? "");
     if (text === this.written) return;
     this.written = text;
     const { bits, columns } = drawWithBits([text]);
-    const cell = 1 / 58;
+    const cell = Math.min(1 / 62, 1.7 / Math.max(columns, 1)); // a long line gets smaller letters
     const flat = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0));
     const size = new Vector3(cell * 1.5, cell * 2, 1);
     const place = new Matrix4();
     const data: number[] = [];
     bits.forEach(({ column, row, value }, index) => {
-      const x = (column - columns / 2) * cell + 0.6;
+      const x = (column - columns / 2) * cell + 0.42;
       place.compose(new Vector3(x, FLOOR + 0.006, 1.36 + row * cell * 1.5), flat, size);
-      this.date.setMatrixAt(index, place);
+      this.words.setMatrixAt(index, place);
       data.push(Number(value), column / columns, this.time === 0 ? Math.random() * 0.8 : -1);
     });
-    this.date.count = bits.length;
-    this.date.instanceMatrix.needsUpdate = true;
-    this.date.geometry.setAttribute("bit", new InstancedBufferAttribute(new Float32Array(data), 3));
+    this.words.count = bits.length;
+    this.words.instanceMatrix.needsUpdate = true;
+    this.words.geometry.setAttribute(
+      "bit",
+      new InstancedBufferAttribute(new Float32Array(data), 3),
+    );
   }
 
   /** A dark floor that reflects the pages, a little blurred. */
@@ -488,7 +491,7 @@ export class Laser extends Stage {
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = FLOOR;
     const mirror = floor.onBeforeRender;
-    this.unreflected.push(this.fan, this.dust, this.date);
+    this.unreflected.push(this.fan, this.dust, this.words);
     floor.onBeforeRender = (...scene) => {
       for (const part of this.unreflected) part.visible = false;
       mirror.apply(floor, scene);
@@ -525,7 +528,7 @@ export class Laser extends Stage {
 
   protected update(seconds: number) {
     const { uTime, uPower, uHeight } = this.laser;
-    this.writeDate();
+    this.writeWords();
     uTime.value = this.time;
     (this.dust.material.uniforms.uSize as { value: number }).value =
       this.renderer.domElement.height * 0.075;

@@ -1,8 +1,11 @@
 import { expect, test } from "vitest";
-import { asciiBits, dateLines, drawWithBits } from "./bits";
+import { asciiBits, drawWithBits, toLetters } from "./bits";
 
-test("dateLines writes the local date and time", () => {
-  expect(dateLines(new Date(2026, 0, 4, 9, 5))).toEqual(["SUN 04 JAN", "2026 09:05"]);
+test("toLetters keeps what can be drawn, and whole words", () => {
+  expect(toLetters("Größe der Straße, Café-Menü?")).toBe("GROSSE DER STRASSE CAFE-MENU");
+  expect(toLetters("one two three", 9)).toBe("ONE TWO");
+  expect(toLetters("extraordinarily", 5)).toBe("EXTRA");
+  expect(toLetters("你好 – ?")).toBe("");
 });
 
 test("the bits are the ASCII code of the text", () => {
@@ -11,13 +14,11 @@ test("the bits are the ASCII code of the text", () => {
   expect(bits.map((bit) => bit.value).join("")).toMatch(/^0100000100110001/);
 });
 
-test("every letter of every date can be drawn, inside the given size", () => {
-  for (let day = 0; day < 366; day++) {
-    const lines = dateLines(new Date(2028, 0, 1 + day, day % 24, day % 60));
-    for (const letter of lines.join("").replaceAll(" ", "")) {
-      expect(drawWithBits([letter]).bits.length, letter).toBeGreaterThan(0);
-    }
-    const { bits, columns, rows } = drawWithBits(lines);
+test("every letter can be drawn, inside the given size", () => {
+  const all = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789";
+  for (const letter of toLetters(all, all.length)) {
+    const { bits, columns, rows } = drawWithBits([letter]);
+    expect(bits.length, letter).toBeGreaterThan(0);
     expect(Math.max(...bits.map((bit) => bit.column))).toBeLessThan(columns);
     expect(Math.max(...bits.map((bit) => bit.row))).toBeLessThan(rows);
   }

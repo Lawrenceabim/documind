@@ -18,6 +18,7 @@ import {
   markQuote,
   markWords,
   questionAbout,
+  searchWords,
   shortPlaceOf,
   snippetOf,
   splitCitations,
@@ -28,7 +29,7 @@ import type { Story } from "../scene/stage";
 type Focus = { exchange: number; source: number };
 
 export function AskPage() {
-  const { path } = useOutletContext<Place>();
+  const { path, name } = useOutletContext<Place>();
   const { exchanges, ask } = useExchanges(path);
   const documents = useDocuments(path);
   const model = useLanguageModel();
@@ -38,7 +39,7 @@ export function AskPage() {
   const open = topics.filter(({ heading }) => !asked.has(questionAbout(heading)));
   const input = useRef<HTMLTextAreaElement>(null);
   const [focus, setFocus] = useState<Focus>();
-  const story = useMemo(() => storyOf(exchanges, focus), [exchanges, focus]);
+  const story = useMemo(() => storyOf(name, exchanges, focus), [name, exchanges, focus]);
 
   // Only fills in the question. An answer takes a while, so there is time to change it first.
   function suggest(question: string) {
@@ -123,10 +124,10 @@ export function AskPage() {
 const SHEETS = 5;
 
 /** What the scene shows: the best passages as pages, and the quote that an answer rests on. */
-function storyOf(exchanges: Exchange[], focus?: Focus): Story {
+function storyOf(name: string, exchanges: Exchange[], focus?: Focus): Story {
   const newest = exchanges[0];
   const exchange = exchanges.find(({ id }) => id === focus?.exchange) ?? newest;
-  if (!newest || !exchange) return { sheets: [], run: 0 };
+  if (!newest || !exchange) return { sheets: [], run: 0, words: name };
   const { answer, error, passages = [] } = exchange;
   const citations = answer?.citations ?? [];
   const citation = citations.find(({ number }) => number === focus?.source) ?? citations[0];
@@ -136,6 +137,7 @@ function storyOf(exchanges: Exchange[], focus?: Focus): Story {
   if (citation && !pages.some(isCited)) pages.splice(SHEETS - 1, 1, citation.passage);
   return {
     run: newest.id,
+    words: searchWords(exchange.question).join(" "),
     waiting: !answer && !error,
     sheets: pages.map((page) => ({
       key: page.chunk_id,

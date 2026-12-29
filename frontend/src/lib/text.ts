@@ -18,16 +18,21 @@ export function markQuote(text: string, quote: string): Piece[] {
 const COMMON_WORDS = new Set(
   (
     "a an and are as at be by can could do does for from had has have how i if in is it its may " +
-    "me must my of on or our shall should that the their there they this to was we what when " +
+    "many me much must my of on or our shall should that the their there they this to was we what when " +
     "where which who why will with would you your"
   ).split(" "),
 );
 
-/** Mark the words of a search in a passage, ignoring words like "the". */
-export function markWords(text: string, query: string): Piece[] {
-  const words = (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+/** The words of a question that say what it is about, so not words like "the". */
+export function searchWords(query: string): string[] {
+  return (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
     (word) => word.length > 1 && !COMMON_WORDS.has(word),
   );
+}
+
+/** Mark the words of a search in a passage. */
+export function markWords(text: string, query: string): Piece[] {
+  const words = searchWords(query);
   if (words.length === 0) return [{ text, marked: false }];
   // Only letters and digits are left, so nothing in the query can act as a pattern.
   const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${words.join("|")})(?![\\p{L}\\p{N}])`, "giu");

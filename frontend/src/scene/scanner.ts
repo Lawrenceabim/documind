@@ -25,7 +25,7 @@ import {
   Vector4,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { dateLines, drawWithBits } from "../lib/bits";
+import { drawWithBits } from "../lib/bits";
 import { clamp, ease, mix, SCAN_SECONDS, smooth } from "./math";
 import { type Box, drawSheet, HEIGHT, WIDTH } from "./paper";
 import { MONO, pictureOf, ruler, studio } from "./parts";
@@ -414,7 +414,7 @@ export class Scanner extends Stage {
     lens.add(lamp);
   }
 
-  /** The front of the machine shows the date in the 0s and 1s of its own ASCII code. */
+  /** The front of the machine says what it is doing, in 0s and 1s. */
   private buildDisplay() {
     const front = new Group();
     this.scene.add(front);
@@ -427,8 +427,10 @@ export class Scanner extends Stage {
     return picture;
   }
 
-  private writeDate() {
-    const text = dateLines(new Date()).join(" ");
+  private writeState() {
+    const lines = this.pages[this.shown]?.boxes.length ?? 0;
+    const isFound = this.phase === "open" && lines > 0 && this.pen.uDrawn.value >= lines;
+    const text = isFound ? "QUOTE FOUND" : `READING PAGE ${this.shown + 1}`;
     const pen = this.display.getContext("2d");
     if (!pen || text === this.displayed) return;
     this.displayed = text;
@@ -440,13 +442,13 @@ export class Scanner extends Stage {
     pen.textAlign = "center";
     pen.textBaseline = "middle";
     for (const { column, row, value } of bits) {
-      pen.fillText(value, 44 + (column * 1960) / columns, 28 + row * 24);
+      pen.fillText(value, 1024 + (column - columns / 2) * 18, 28 + row * 24);
     }
     this.displayPicture.needsUpdate = true;
   }
 
   protected update(seconds: number) {
-    this.writeDate();
+    this.writeState();
     this.changePage(seconds);
     const lines = this.pages[this.shown]?.boxes.length ?? 0;
     if (this.phase === "open" && this.swap === 1) {

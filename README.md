@@ -1,3 +1,5 @@
+<img src="frontend/public/icon.svg" alt="" width="72" height="72">
+
 # DocuMind
 
 **An API-first RAG platform whose retrieval quality is measured, not claimed, and whose tenant isolation is enforced in the database and proven by tests.**

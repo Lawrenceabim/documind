@@ -15,6 +15,7 @@ import { useTitle } from "../lib/title";
 import { Bits } from "./Bits";
 import { FormDialog } from "./Dialog";
 import { Forward } from "./Forward";
+import { KnowledgeBaseActions, KnowledgeBaseFields, knowledgeBaseOf } from "./KnowledgeBase";
 import { LookSettings } from "./LookSettings";
 import { NameForm } from "./NameForm";
 import { Empty, Loading, Problem, Status } from "./ui";
@@ -23,7 +24,11 @@ const LAST_PLACE = "documind.last-place";
 
 /** What the pages get from the frame around them. */
 export type OrganisationPlace = { organisation: Organisation };
-export type Place = { path: { org_id: string; kb_id: string }; canEdit: boolean };
+export type Place = {
+  path: { org_id: string; kb_id: string };
+  name: string;
+  canEdit: boolean;
+};
 
 /** The frame of the site. It chooses the organisation from the address. */
 export function Shell() {
@@ -240,26 +245,14 @@ function NewKnowledgeBase(props: { organisation: Organisation; onClose: () => vo
       error={create.error}
       onClose={props.onClose}
       onSubmit={async (form) => {
-        const created = await create
-          .mutateAsync({
-            name: String(form.get("name")).trim(),
-            description: String(form.get("description")).trim(),
-          })
-          .catch(() => null);
+        const created = await create.mutateAsync(knowledgeBaseOf(form)).catch(() => null);
         if (!created) return;
         props.onClose();
         navigate(`/${id}/${created.id}`);
       }}
     >
       <p>A set of documents that you search and ask about together.</p>
-      <label>
-        Name
-        <input name="name" required maxLength={120} autoComplete="off" />
-      </label>
-      <label>
-        Description <span className="optional">(optional)</span>
-        <textarea name="description" rows={2} maxLength={300} />
-      </label>
+      <KnowledgeBaseFields />
     </FormDialog>
   );
 }
@@ -320,6 +313,7 @@ export function KnowledgeBaseFrame() {
   localStorage.setItem(LAST_PLACE, base);
   const place: Place = {
     path: { org_id: organisation.id, kb_id: kbId },
+    name: current.name,
     canEdit: canEdit(organisation),
   };
   return (
@@ -331,6 +325,7 @@ export function KnowledgeBaseFrame() {
             {current.name}
           </h1>
           {current.description && <p>{current.description}</p>}
+          {place.canEdit && <KnowledgeBaseActions key={kbId} knowledgeBase={current} {...place} />}
         </div>
         <nav aria-label="Pages" className="tabs">
           <NavLink to={`${base}/ask`}>Ask</NavLink>

@@ -73,4 +73,4 @@ The reasoning behind each major choice is recorded in [docs/adr](docs/adr/).
 
 ## Licence
 
-[MIT](LICENSE). The test documents in `backend/evaluation/corpus` and `corpus-de` have [their own terms](backend/evaluation/corpus-sources.md), and so does the embedding model, which is downloaded and not part of this repository ([Gemma terms](https://ai.google.dev/gemma/terms)).
+[MIT](LICENSE). The test documents in `backend/evaluation/corpus`, `corpus-de` and `corpus-demo` have [their own terms](backend/evaluation/corpus-sources.md), and so does the embedding model, which is downloaded and not part of this repository ([Gemma terms](https://ai.google.dev/gemma/terms)).

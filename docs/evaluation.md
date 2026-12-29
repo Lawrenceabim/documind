@@ -2,6 +2,8 @@
 
 Search is judged with 152 test questions about public documents. 63 are in English, about four documents: the GDPR, the NIS2 directive, the NIST Cybersecurity Framework 2.0 and NIST's incident response guide ([sources and licences](../backend/evaluation/corpus-sources.md)). 89 are in German: 53 about the German GDPR and NIS2, and 36 about the English documents. For each question we know which passages answer it, so we can count how often search finds them.
 
+Another 44 questions are about four [documents for the public demo](#documents-for-the-public-demo).
+
 ## Run it
 
 With the stack running:
@@ -10,7 +12,7 @@ With the stack running:
 docker compose exec api python manage.py evaluate_retrieval
 ```
 
-It takes about five minutes on 4 CPU cores and prints the tables below. [Development](development.md#measure-search-quality) has the commands for the German questions. It works in a temporary organisation inside a database transaction that is always rolled back, so your own knowledge bases are neither used nor changed. Add `--output evaluation/run.json` to save every result, or `--golden-set` and `--corpus` to use your own questions and documents.
+It takes about five minutes on 4 CPU cores and prints the tables below. [Development](development.md#measure-search-quality) has the commands for the German questions. It works in a temporary organisation inside a database transaction that is always rolled back, so your own knowledge bases are neither used nor changed. Add `--output evaluation/run.json` to save every result, or `--golden-set` and `--corpus` to use your own questions and documents. `--corpus` takes one or more folders, which are searched together.
 
 ## Results, 28 December 2026
 
@@ -148,6 +150,42 @@ Answers were checked with fewer questions, because the language model is slow. O
 - Rare-word weights in keyword search, without the context: 9 of the 12 answers among the 8, and hybrid nDCG@10 of 0.577 instead of 0.602 on the 63 questions.
 - Context in the vectors of that older model: nDCG@10 of hybrid search fell to 0.550. The new model has a separate place for a title, and there the context helps.
 - A ninth passage for the best keyword match, instead of the eighth place: one more answer in 152 questions, but every answer takes longer.
+
+## Documents for the public demo
+
+Measured on 29 December 2026. Visitors of a later public demo should be able to ask about cybersecurity law and standards. For that, four documents were added to the four English ones: DORA, the Cyber Resilience Act, the EU AI Act and the OWASP Top 10:2025. They are in `evaluation/corpus-demo`, with 44 questions of their own in `golden-set-demo.json`. The GitHub check and the website still use the first four documents only, so those scores stay comparable and the check takes no longer.
+
+```bash
+docker compose exec api python manage.py evaluate_retrieval --golden-set evaluation/golden-set-demo.json --corpus evaluation/corpus evaluation/corpus-demo
+```
+
+**The old questions, with twice as many documents.** Search now has 4,560 passages to choose from instead of 1,734. nDCG@10 with the paragraph chunker:
+
+| Questions | Search | 4 documents | 8 documents | 95% interval of the difference |
+| --- | --- | --- | --- | --- |
+| 63 in English | hybrid (the default) | 0.778 | 0.759 | -0.054 to +0.012 |
+| 63 in English | semantic | 0.821 | 0.778 | -0.077 to -0.014 |
+| 63 in English | keyword | 0.456 | 0.419 | -0.068 to -0.011 |
+| 36 in German | hybrid (the default) | 0.804 | 0.752 | -0.103 to -0.013 |
+
+Search gets a little worse. The drop is not proven for English questions with the default search, but it is for German ones. The language model reads 8 passages, and they hold the full answer to 57 of the 63 English questions, before 58. Part of the drop comes from the test: some new passages answer an old question too, for example about backups, and the old answer key does not count them. It was left alone so that the results can be compared.
+
+**The new questions,** with all eight documents:
+
+| Chunker / search | Precision@5 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 |
+| --- | --- | --- | --- | --- | --- |
+| paragraph / hybrid (the default) | 0.195 | 0.716 | 0.807 | 0.526 | 0.591 |
+| paragraph / semantic | 0.195 | 0.716 | 0.739 | 0.565 | 0.606 |
+| paragraph / keyword | 0.114 | 0.443 | 0.534 | 0.286 | 0.343 |
+| window / hybrid | 0.168 | 0.659 | 0.773 | 0.485 | 0.554 |
+| window / semantic | 0.159 | 0.614 | 0.705 | 0.465 | 0.523 |
+| window / keyword | 0.127 | 0.500 | 0.591 | 0.322 | 0.386 |
+
+That is clearly lower than for the old questions. The 8 passages hold the full answer to 34 of the 44. With the default search, nDCG@10 is 0.815 for questions about the OWASP Top 10, 0.639 for the AI Act, 0.489 for DORA and 0.420 for the Cyber Resilience Act (11 questions each).
+
+**The main weakness is a law's name.** "DORA Article 30" does not find that article. The text of DORA never uses the word "DORA", and the Cyber Resilience Act gives its own name only in its title and in changes to two other laws, so a passage does not say which law it is from. The 14 questions that name a law or a risk number score 0.394, and the other 30 score 0.683. Search does not look at file names. Giving each passage the name of its document is the obvious next thing to try, before a public demo. It has not been tried yet.
+
+Claude wrote these questions, answers and quotes too, after reading the parts of the documents that they are about and before any search on them. **No person has checked them.** After the first run, Claude read top results of the paragraph chunker, added passages that answer a question and removed one weak quote, for all configurations alike. That raised the default search from 0.547 to 0.591. Questions that ask for an article or a number were left out of this step.
 
 ## The metrics
 

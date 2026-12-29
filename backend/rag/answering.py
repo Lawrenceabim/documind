@@ -21,6 +21,10 @@ class ModelUnavailable(Exception):
     """The language model did not reply, or not in a way we can read."""
 
 
+class ModelTooSlow(ModelUnavailable):
+    """The language model was still working when the time was up."""
+
+
 class ModelBusy(ModelUnavailable):
     """The model server works, but has had too many questions. Hosted ones have limits."""
 

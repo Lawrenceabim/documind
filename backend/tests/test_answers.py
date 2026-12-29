@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import socket
 import threading
 import urllib.error
 import uuid
@@ -310,6 +311,17 @@ def test_503_while_the_model_is_not_running(acme: Tenant, upload: Any, use: Any)
     response = post(acme)
     assert response.status_code == 503
     assert "not ready" in response.json()["detail"]
+
+
+@pytest.mark.django_db
+def test_504_when_the_model_takes_too_long(acme: Tenant, upload: Any, use: Any) -> None:
+    upload(acme)
+    with socket.create_server(("127.0.0.1", 0)) as silent:  # accepts, but never replies
+        url = f"http://127.0.0.1:{silent.getsockname()[1]}/v1"
+        use(OpenAiCompatibleModel(base_url=url, name="slow", timeout_seconds=0.2))
+        response = post(acme)
+    assert response.status_code == 504
+    assert "took too long" in response.json()["detail"]
 
 
 @pytest.mark.django_db(transaction=True)

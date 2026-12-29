@@ -367,3 +367,53 @@ test("show an answer with its source, and never as HTML", async ({ page }) => {
   await page.getByRole("button", { name: "Source 1" }).click();
   await expect(page.locator(".sources > li")).toBeFocused();
 });
+
+test("choose the language of answers, and keep the choice", async ({ page }) => {
+  const asked: unknown[] = [];
+  await page.route("**/answers/", (route) => {
+    asked.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: {
+        answered: false,
+        answer: "Das weiß ich nicht.",
+        citations: [],
+        no_answer_reason: "not_in_passages",
+        model: "test",
+      },
+    });
+  });
+  await page.goto("/login");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  await page
+    .getByLabel("Documents to upload")
+    .setInputFiles({ name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("Tea at four.") });
+  await page.getByRole("link", { name: "Ask a question about it" }).click();
+  const question = page.getByLabel("Ask a question about these documents");
+  const language = page.getByLabel("Answer in");
+
+  // The box grows until all of a long question is visible.
+  const hidden = () => question.evaluate((box) => box.scrollHeight - box.clientHeight);
+  await question.fill("What do these documents say about tea in the afternoon? ".repeat(4));
+  expect(await hidden()).toBeLessThanOrEqual(0);
+
+  await expect(language).toHaveValue("");
+  await question.fill("When is tea?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.locator(".answer")).toHaveCount(1);
+
+  await language.selectOption({ label: "German" });
+  await question.fill("Who makes the tea?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.locator(".answer")).toHaveCount(2);
+  await expect(question).toHaveValue("");
+  await expect(language).toHaveValue("de");
+  await expect(page.locator("[lang=de] .answer")).toHaveCount(1);
+  expect(asked).toEqual([
+    { question: "When is tea?" },
+    { question: "Who makes the tea?", language: "de" },
+  ]);
+
+  await page.reload();
+  await expect(language).toHaveValue("de");
+});

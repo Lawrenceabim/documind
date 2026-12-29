@@ -7,25 +7,16 @@ from typing import Any
 from django.conf import settings
 
 import rag.answering
-from rag.answering import NoAnswerReason
 from rag.chat import OpenAiCompatibleModel
 from rag.retrieval import Passage
 
+from .languages import LANGUAGES
 from .models import KnowledgeBase
 from .retrieval import HybridRetriever
 
 # More passages find more answers, but a CPU reads only about 80 tokens a second and
 # a passage has up to 150.
 PASSAGES = 8
-
-_MESSAGES = {
-    NoAnswerReason.NOTHING_FOUND: "I don't know. Nothing in these documents matches the question.",
-    NoAnswerReason.NOT_IN_PASSAGES: "I don't know. I could not find the answer in these documents.",
-    NoAnswerReason.FAILED_CHECKS: (
-        "I don't know. I found something, but could not prove it with a quote from the documents. "
-        "Try asking in other words."
-    ),
-}
 
 
 @lru_cache(maxsize=1)
@@ -50,14 +41,21 @@ def find_passages(knowledge_base: KnowledgeBase, question: str) -> list[Passage]
     )
 
 
-def answer_question(question: str, passages: Sequence[Passage]) -> dict[str, Any]:
-    """Slow, so call this outside a transaction. Raises ModelUnavailable."""
+def answer_question(
+    question: str, passages: Sequence[Passage], language: str | None = None
+) -> dict[str, Any]:
+    """Slow, so call this outside a transaction. Raises ModelUnavailable.
+
+    `language` is a code from LANGUAGES. None means the language of the question.
+    """
     model = get_chat_model()
-    answer = rag.answering.answer_question(question, passages, model)
+    answer = rag.answering.answer_question(
+        question, passages, model, LANGUAGES[language].english_name if language else None
+    )
     reason = answer.no_answer_reason
     return {
         "answered": reason is None,
-        "answer": _MESSAGES[reason] if reason else answer.text,
+        "answer": LANGUAGES[language or "en"].message(reason) if reason else answer.text,
         "citations": answer.citations,
         "no_answer_reason": reason,
         "model": model.name,

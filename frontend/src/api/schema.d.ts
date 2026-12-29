@@ -603,6 +603,17 @@ export interface components {
             name: string;
             description?: string;
         };
+        /**
+         * @description * `en` - English
+         *     * `de` - German
+         *     * `pt` - Portuguese
+         *     * `fr` - French
+         *     * `es` - Spanish
+         *     * `it` - Italian
+         *     * `nl` - Dutch
+         * @enum {string}
+         */
+        LanguageEnum: "en" | "de" | "pt" | "fr" | "es" | "it" | "nl";
         LanguageModel: {
             name: string;
             /** @description False while it is downloading or starting, or when it is switched off. */
@@ -784,6 +795,18 @@ export interface components {
         };
         QuestionRequest: {
             question: string;
+            /**
+             * @description The language of the answer. Without it, the answer is in the language of the question. Quotes always stay in the language of the document.
+             *
+             *     * `en` - English
+             *     * `de` - German
+             *     * `pt` - Portuguese
+             *     * `fr` - French
+             *     * `es` - Spanish
+             *     * `it` - Italian
+             *     * `nl` - Dutch
+             */
+            language?: (components["schemas"]["LanguageEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         /**
          * @description * `owner` - Owner

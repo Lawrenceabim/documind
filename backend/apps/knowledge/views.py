@@ -24,7 +24,7 @@ from apps.tenancy.limits import (
 )
 from apps.tenancy.permissions import CanEditOrReadOnly, SignedInOrReadOnly
 from apps.tenancy.views import OrganisationScopedView
-from rag.answering import ModelBusy, ModelUnavailable
+from rag.answering import ModelBusy, ModelTooSlow, ModelUnavailable
 
 from .answers import answer_question, find_passages, get_chat_model
 from .models import Document, DocumentVersion, KnowledgeBase
@@ -281,6 +281,14 @@ class LanguageModelUnavailable(APIException):
     )
 
 
+class LanguageModelTooSlow(APIException):
+    status_code = status.HTTP_504_GATEWAY_TIMEOUT
+    default_detail = (
+        "The language model took too long. The computer may be busy, for example with indexing a "
+        "document. Try again in a few minutes. Search works without it."
+    )
+
+
 class LanguageModelBusy(APIException):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     default_detail = (
@@ -312,6 +320,7 @@ class AnswerView(OrganisationScopedView):
         responses={
             200: AnswerSerializer,
             503: OpenApiResponse(description="The language model is not running or not ready."),
+            504: OpenApiResponse(description="The language model took too long."),
         },
     )
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -335,6 +344,8 @@ class AnswerView(OrganisationScopedView):
             logger.warning("Could not answer a question: %s", error)
             if isinstance(error, ModelBusy):
                 raise LanguageModelBusy(error.retry_after) from error
+            if isinstance(error, ModelTooSlow):
+                raise LanguageModelTooSlow from error
             raise LanguageModelUnavailable from error
         return Response(AnswerSerializer(answer).data)
 

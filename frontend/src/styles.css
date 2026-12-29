@@ -505,13 +505,21 @@ input:autofill {
 
 /* --- Landing page --- */
 
+.landing {
+  --side: clamp(16px, 3.4vw, 52px);
+  /* From the text to the edge of the window, also when the window is wider than the page. */
+  --edge: max(var(--side), 50vw - 900px + var(--side));
+  overflow-x: clip;
+}
+
 .landing-head,
 .hero-main,
-.landing > main {
+.landing > main,
+.landing > footer {
   width: 100%;
   max-width: 1800px;
   margin-inline: auto;
-  padding-inline: clamp(16px, 3.4vw, 52px);
+  padding-inline: var(--side);
 }
 
 .hero {
@@ -670,6 +678,26 @@ input:autofill {
   border-top: 1px solid var(--line);
 }
 
+.landing > footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  width: calc(min(100%, 1800px) - 2 * var(--side));
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+
+.copyright {
+  margin: 0;
+  font-size: 0.87em;
+  color: var(--soft);
+}
+
+.copyright a {
+  color: inherit;
+}
+
 /* The scene reaches the edge of the window, first on the right and then on the left. */
 .part.with-scene {
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -683,7 +711,7 @@ input:autofill {
 
 .with-scene .scene {
   height: clamp(440px, 88vh, 760px);
-  margin-right: calc(-1 * clamp(16px, 3.4vw, 52px));
+  margin-right: calc(-1 * var(--edge));
   mask-image: linear-gradient(90deg, transparent, #000 22%);
 }
 
@@ -695,7 +723,7 @@ input:autofill {
   order: -1;
   mask-image: linear-gradient(-90deg, transparent, #000 22%);
   margin-right: 0;
-  margin-left: calc(-1 * clamp(16px, 3.4vw, 52px));
+  margin-left: calc(-1 * var(--edge));
 }
 
 .with-scene .trace {
@@ -791,6 +819,10 @@ input:autofill {
 .login main > p {
   margin-bottom: 26px;
   color: var(--soft);
+}
+
+.login .copyright {
+  margin: 32px 0 0;
 }
 
 .login label {
@@ -921,6 +953,18 @@ aside .quiet {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.account + .copyright {
+  padding-left: 8px;
+}
+
+.account + .copyright a {
+  text-decoration: none;
+}
+
+.account + .copyright a:hover {
+  text-decoration: underline;
 }
 
 /* Behind everything, in the part next to the sidebar. */
@@ -1883,7 +1927,7 @@ meter::-webkit-meter-suboptimum-value {
     order: 0;
     height: 380px;
     mask-image: none;
-    margin-inline: calc(-1 * clamp(16px, 3.4vw, 52px));
+    margin-inline: calc(-1 * var(--edge));
   }
 
   .login main {
@@ -1937,7 +1981,8 @@ meter::-webkit-meter-suboptimum-value {
   }
 
   .model,
-  .account > span {
+  .account > span,
+  .account + .copyright {
     display: none;
   }
 

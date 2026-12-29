@@ -1,5 +1,6 @@
 import { Link, Navigate, useLocation } from "react-router";
 import { useLogin, useSession } from "../api/queries";
+import { Copyright } from "../components/Copyright";
 import { Scene } from "../components/Scene";
 import { Problem } from "../components/ui";
 import { EXAMPLES } from "../lib/example";
@@ -57,6 +58,7 @@ export function LoginPage() {
             {login.isPending ? "Signing in" : "Sign in"}
           </button>
         </form>
+        <Copyright />
       </main>
     </div>
   );

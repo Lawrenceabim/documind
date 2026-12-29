@@ -1,5 +1,8 @@
 """The command that prepares the hosted services of the public demo."""
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +48,7 @@ def test_only_the_restricted_role_goes_online(
     assert settings["POSTGRES_HOST"] == "ep-cool-123-pooler.eu-central-1.aws.neon.tech"
     assert settings["REDIS_URL"] == UPSTASH.replace("redis:", "rediss:")
     assert settings["LLM_API_KEY"] == "key"
+    assert settings["PGSSLMODE"] == tables["PGSSLMODE"] == "verify-full"
     printed = capsys.readouterr().out
     for secret in ("p@ss", "s3cret", settings["POSTGRES_PASSWORD"], settings["DJANGO_SECRET_KEY"]):
         assert secret not in printed
@@ -68,3 +72,12 @@ def test_both_kinds_of_redis_command_work() -> None:
     assert online.redis_address(f"redis-cli --tls -u {UPSTASH}") == address
     command = "redis-cli --tls -a s3cret -h eu1-cat-1.upstash.io -p 6379"
     assert online.redis_address(command) == address
+
+
+def test_the_task_queue_checks_the_certificate_of_its_server() -> None:
+    code = "from config.celery import app; print(app.connection_for_write().ssl)"
+    env = os.environ | {"REDIS_URL": "rediss://default:s3cret@localhost:1"}
+    command = [sys.executable, "-c", code]
+    result = subprocess.run(command, env=env, capture_output=True, text=True)  # noqa: S603
+    assert "CERT_REQUIRED" in result.stdout
+    assert "insecure" not in result.stderr

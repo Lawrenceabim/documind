@@ -87,9 +87,10 @@ export function LandingPage() {
           title="How it is built"
           text={
             <>
-              Everything runs on one computer with Docker, the language model too, so documents stay
-              there. The <a href={`${REPOSITORY}/tree/main/docs/adr`}>decision records</a> say why
-              each part was chosen.
+              Everything can run on one computer with Docker, the language model too, so that
+              documents stay there. The{" "}
+              <a href={`${REPOSITORY}/tree/main/docs/adr`}>decision records</a> say why each part
+              was chosen.
             </>
           }
         >
@@ -145,7 +146,7 @@ const BUILT = [
   ["API", "Django and Django REST Framework"],
   ["Data", "Postgres for rows, full-text search and vectors (pgvector)"],
   ["Search", "By meaning and by words, merged by rank"],
-  ["Answers", "Qwen 3.5 4B with llama.cpp"],
+  ["Answers", "Qwen 3.5 4B with llama.cpp, or a hosted model"],
   ["Background jobs", "Celery and Redis"],
   ["Website", "React and TypeScript, on the same public API"],
 ] as const;

@@ -223,6 +223,22 @@ def test_choose_the_language_of_the_answer(
     assert len(model.prompts) == 3
 
 
+def test_the_model_can_be_told_which_language_a_question_is_in(use: Any, settings: Any) -> None:
+    model = use(FakeModel())
+    settings.LLM_NAME_QUESTION_LANGUAGE = True
+    for question in (
+        "How soon must a company report a serious attack?",
+        "Wie schnell muss ein Unternehmen einen Angriff melden?",
+        "GDPR fines",  # too short to be certain
+        "Hur snabbt måste ett företag rapportera en allvarlig attack?",  # not one of ours
+    ):
+        answers.answer_question(question, [passage("Within 24 hours.")])
+    english, german, *others = model.instructions
+    assert "in your own words and in English." in english
+    assert "in your own words and in German." in german
+    assert others == [SYSTEM_PROMPT] * 2
+
+
 @pytest.mark.django_db
 def test_the_model_only_reads_this_knowledge_base(
     acme: Tenant, globex: Tenant, upload: Any, use: Any, app_role: None

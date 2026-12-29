@@ -150,3 +150,11 @@ def test_asking_for_a_reset_needs_a_csrf_token(browser: APIClient) -> None:
     response = browser.post(reverse("accounts:password-reset"), {"email": EMAIL})
     assert response.status_code == 403
     assert not mail.outbox
+
+
+def test_a_site_without_email_says_so(browser: APIClient, settings: Any) -> None:
+    settings.EMAIL_ENABLED = False
+    response = ask(browser)
+    assert response.status_code == 503
+    assert "cannot send emails" in response.json()["detail"]
+    assert mail.outbox == []

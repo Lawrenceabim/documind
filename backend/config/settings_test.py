@@ -9,6 +9,7 @@ os.environ.setdefault("CELERY_TASK_ALWAYS_EAGER", "true")  # run tasks inline, n
 
 from .settings import *  # noqa: F403
 
+EMAIL_ENABLED = True  # Django keeps the emails of a test in memory
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast tests only
 
 # Counters in memory, so the tests need no Redis.

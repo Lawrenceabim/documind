@@ -29,7 +29,10 @@ class OpenAiCompatibleModel:
         self.name = name
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._models_url = base_url.rstrip("/") + "/models"
-        self._api_key = api_key
+        # Some hosted providers refuse the name that Python gives itself.
+        self._headers = {"User-Agent": "chat-client/1.0"}
+        if api_key:
+            self._headers["Authorization"] = f"Bearer {api_key}"
         self._timeout = timeout_seconds
         self._max_tokens = max_tokens
         self._reasoning_effort = reasoning_effort
@@ -50,11 +53,10 @@ class OpenAiCompatibleModel:
         }
         if self._reasoning_effort:
             body["reasoning_effort"] = self._reasoning_effort
-        headers = {"Content-Type": "application/json"}
-        if self._api_key:
-            headers["Authorization"] = f"Bearer {self._api_key}"
         request = urllib.request.Request(  # noqa: S310 - checked in __init__
-            self._url, data=json.dumps(body).encode(), headers=headers
+            self._url,
+            data=json.dumps(body).encode(),
+            headers={**self._headers, "Content-Type": "application/json"},
         )
         try:
             with urllib.request.urlopen(request, timeout=self._timeout) as response:  # noqa: S310
@@ -74,8 +76,7 @@ class OpenAiCompatibleModel:
     def is_ready(self) -> bool:
         """Whether the server has a model loaded. Quick, so a page can ask often."""
         request = urllib.request.Request(  # noqa: S310 - checked in __init__
-            self._models_url,
-            headers={"Authorization": f"Bearer {self._api_key}"} if self._api_key else {},
+            self._models_url, headers=self._headers
         )
         try:
             with urllib.request.urlopen(request, timeout=2):  # noqa: S310

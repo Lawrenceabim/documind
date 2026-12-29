@@ -45,7 +45,7 @@ export function LandingPage() {
             sentence. If the documents do not say, it says “I don't know”.
           </p>
           <fieldset className="example-questions">
-            <legend>Try it with the travel policy of a made-up company:</legend>
+            <legend>Try it with two EU laws, the GDPR and the NIS2 Directive:</legend>
             {EXAMPLES.map((other) => (
               <button
                 key={other.question}
@@ -102,6 +102,9 @@ export function LandingPage() {
       </main>
       <footer>
         <Copyright />
+        <p className="copyright">
+          Law texts: © European Union, <a href="https://eur-lex.europa.eu">EUR-Lex</a>
+        </p>
         <a href={REPOSITORY}>Source code</a>
       </footer>
     </div>

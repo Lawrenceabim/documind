@@ -76,6 +76,7 @@ export class Laser extends Stage {
   private hovered = -1;
   private dim = 0;
   private y = 0.7;
+  protected override mostTurn = 0.3; // further, and the pages would be too thin to read
 
   constructor(...stage: ConstructorParameters<typeof Stage>) {
     super(...stage);
@@ -128,12 +129,14 @@ export class Laser extends Stage {
     const place = { yaw: 0.5, pitch: 0.34, target: [0.22, -0.12, 0.25] as View["target"] };
     if (this.frame === "panel")
       return { ...place, at: [0.52, 0.5], fit: [0.98, 0.96], size: [3.1, 2.8] };
+    this.menu = 0;
     if (width < 820) return { ...place, at: [0.55, 0.5], fit: [1, 0.96], size: [3, 2.6] };
-    const isLow = height < 600;
+    this.menu = 80;
+    const part = this.menu / height;
     // On a light page the dark machine must not touch the headline.
-    const right = this.isLight ? 0.71 : 0.69;
-    const wide = this.isLight ? 0.56 : 0.6;
-    return { ...place, at: [right, isLow ? 0.51 : 0.5], fit: [wide, 0.95], size: [3.3, 2.95] };
+    const at: View["at"] = [this.isLight ? 0.71 : 0.69, 0.5 + part / 2];
+    const fit: View["fit"] = [this.isLight ? 0.56 : 0.6, 0.97 - part];
+    return { ...place, at, fit, size: [3.3, 2.95] };
   }
 
   protected change(before: Story) {

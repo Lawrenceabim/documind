@@ -198,7 +198,7 @@ test("show visitors what DocuMind does", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Answers you can check, word for word",
   );
-  await page.getByRole("button", { name: "Can I bring my dog?" }).click();
+  await page.getByRole("button", { name: "Which antivirus is required?" }).click();
   await expect(page.locator(".example")).toContainText("I don't know");
   // The scores come from the API, which has to allow visitors.
   await expect(page.locator(".intervals > li")).toHaveCount(5);

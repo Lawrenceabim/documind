@@ -440,7 +440,9 @@ export class Scanner extends Stage {
   private writeState() {
     const lines = this.pages[this.shown]?.boxes.length ?? 0;
     const isFound = this.phase === "open" && lines > 0 && this.pen.uDrawn.value >= lines;
-    const text = isFound ? "QUOTE FOUND" : `READING PAGE ${this.shown + 1}`;
+    // "Page 46, Article 22"
+    const [page = ""] = this.story.sheets[this.shown]?.place.split(",") ?? [];
+    const text = isFound ? "QUOTE FOUND" : `READING ${page.toUpperCase()}`;
     const pen = this.display.getContext("2d");
     if (!pen || text === this.displayed) return;
     this.displayed = text;

@@ -67,6 +67,10 @@ export abstract class Stage {
   protected readonly look = new Vector2();
   protected readonly ray = new Raycaster();
   protected isInside = false;
+  /** How far the reader can turn the scene. */
+  protected mostTurn = 1.1;
+  /** Pixels at the top that belong to the menu, so nothing in the scene should be there. */
+  protected menu = 0;
   private movedAt = Number.NEGATIVE_INFINITY;
   private drag?: number;
   private turn = 0;
@@ -104,9 +108,12 @@ export abstract class Stage {
     listen(host, "pointerdown", (event) => {
       this.drag = event.clientX;
     });
-    listen(window, "pointerup", () => {
-      this.drag = undefined;
-    });
+    // The browser cancels a drag when it scrolls, or drags a link or a picture instead.
+    for (const end of ["pointerup", "pointercancel"] as const) {
+      listen(window, end, () => {
+        this.drag = undefined;
+      });
+    }
     const onShow = () => this.wake();
     document.addEventListener("visibilitychange", onShow);
     this.cleanUp.push(() => document.removeEventListener("visibilitychange", onShow));
@@ -194,7 +201,11 @@ export abstract class Stage {
     const y = (event.clientY - box.top) / box.height;
     this.isInside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
     if (this.drag !== undefined) {
-      this.turnGoal = clamp(this.turnGoal + (event.clientX - this.drag) * 0.005, -1.1, 1.1);
+      this.turnGoal = clamp(
+        this.turnGoal + (event.clientX - this.drag) * 0.005,
+        -this.mostTurn,
+        this.mostTurn,
+      );
       this.drag = event.clientX;
     }
     if (!this.isInside) return;
@@ -297,7 +308,8 @@ export abstract class Stage {
       // Near an edge the label moves back inside, so its words are never cut off.
       const start = x + text.offsetLeft;
       const over = Math.max(start + text.offsetWidth + 8 - this.width, 0);
-      text.style.translate = `${Math.max(-over, 8 - start).toFixed(1)}px`;
+      const down = Math.max(this.menu + 8 - y - text.offsetTop, 0);
+      text.style.translate = `${Math.max(-over, 8 - start).toFixed(1)}px ${down.toFixed(1)}px`;
     }
   }
 }

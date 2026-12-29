@@ -842,9 +842,51 @@ input:autofill {
   margin-top: 14px;
 }
 
-.login button {
+.login button[type="submit"] {
   width: 100%;
   margin-top: 20px;
+}
+
+.login form > a {
+  display: block;
+  width: fit-content;
+  margin: 16px auto 0;
+}
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 42px;
+}
+
+/* Edge has an eye of its own. */
+.password input::-ms-reveal {
+  display: none;
+}
+
+.password button {
+  position: absolute;
+  inset: 3px 3px 3px auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  min-height: 0;
+  padding: 0;
+  color: var(--soft);
+}
+
+.password button:hover {
+  color: var(--ink);
+}
+
+.password svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .login-picture .scene {

@@ -38,6 +38,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password-reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Email a link for choosing a new password.
+         *
+         *     The response is the same whether or not the email has an account.
+         */
+        post: operations["v1_auth_password_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Choose a new password with the token from the email. This signs out every browser. */
+        post: operations["v1_auth_password_reset_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/session/": {
         parameters: {
             query?: never;
@@ -587,6 +625,11 @@ export interface components {
              */
             knowledge_base?: string | null;
         };
+        NewPasswordRequest: {
+            /** @description The part of the link after the #. */
+            token: string;
+            password: string;
+        };
         /**
          * @description * `nothing_found` - nothing_found
          *     * `not_in_passages` - not_in_passages
@@ -717,6 +760,17 @@ export interface components {
             semantic_rank: number | null;
             /** @description The same for the passages that share words with the search. */
             keyword_rank: number | null;
+        };
+        PasswordResetRequest: {
+            /** Format: email */
+            email: string;
+        };
+        PasswordResetSent: {
+            /**
+             * Format: uri
+             * @description Where to read the email when DocuMind keeps emails on this computer. Null when it sends real ones.
+             */
+            test_inbox: string | null;
         };
         PatchedKnowledgeBaseRequest: {
             name?: string;
@@ -867,6 +921,55 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_auth_password_reset_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetRequest"];
+                "multipart/form-data": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetSent"];
+                };
+            };
+        };
+    };
+    v1_auth_password_reset_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPasswordRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["NewPasswordRequest"];
+                "multipart/form-data": components["schemas"]["NewPasswordRequest"];
+            };
+        };
         responses: {
             /** @description No response body */
             204: {

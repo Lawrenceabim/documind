@@ -76,18 +76,4 @@ LANGUAGES = {
         "Dat weet ik niet. Ik heb iets gevonden, maar kon het niet bewijzen met een citaat uit "
         "de documenten. Probeer de vraag anders te stellen.",
     ),
-    "pl": AnswerLanguage(
-        "Polish",
-        "Nie wiem. Nic w tych dokumentach nie pasuje do pytania.",
-        "Nie wiem. Nie udało mi się znaleźć odpowiedzi w tych dokumentach.",
-        "Nie wiem. Znaleziono coś, ale nie udało się tego potwierdzić cytatem z dokumentów. "
-        "Spróbuj zapytać innymi słowami.",
-    ),
-    "tr": AnswerLanguage(
-        "Turkish",
-        "Bilmiyorum. Bu belgelerde soruyla eşleşen bir şey yok.",
-        "Bilmiyorum. Cevabı bu belgelerde bulamadım.",
-        "Bilmiyorum. Bir şey buldum, ancak belgelerden bir alıntıyla kanıtlayamadım. "
-        "Soruyu başka sözcüklerle sormayı deneyin.",
-    ),
 }

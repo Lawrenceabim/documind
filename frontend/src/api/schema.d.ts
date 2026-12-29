@@ -556,11 +556,9 @@ export interface components {
          *     * `es` - Spanish
          *     * `it` - Italian
          *     * `nl` - Dutch
-         *     * `pl` - Polish
-         *     * `tr` - Turkish
          * @enum {string}
          */
-        LanguageEnum: "en" | "de" | "pt" | "fr" | "es" | "it" | "nl" | "pl" | "tr";
+        LanguageEnum: "en" | "de" | "pt" | "fr" | "es" | "it" | "nl";
         LanguageModel: {
             name: string;
             /** @description False while it is downloading or starting, or when it is switched off. */
@@ -736,8 +734,6 @@ export interface components {
              *     * `es` - Spanish
              *     * `it` - Italian
              *     * `nl` - Dutch
-             *     * `pl` - Polish
-             *     * `tr` - Turkish
              */
             language?: (components["schemas"]["LanguageEnum"] | components["schemas"]["NullEnum"]) | null;
         };

@@ -41,6 +41,8 @@ const TALL = HEIGHT / WIDTH; // a page is 1 wide
 const FLOOR = -0.86;
 const MOST_PAGES = 5;
 const GAP = 0.5;
+/** So long the laser stays on the quote of a new answer. */
+const REST_SECONDS = 2.5;
 
 type Page = {
   sheet: Sheet;
@@ -57,6 +59,8 @@ export class Laser extends Stage {
   private readonly laser = {
     uHeight: { value: 0.7 },
     uPower: { value: 1 },
+    /** Which way the light moves: 1 is down, -1 is up, 0 is at rest. */
+    uWay: { value: 0 },
     uTime: { value: 0 },
     uRed: { value: this.isLight ? INK_RED : RED },
     uInk: { value: this.isLight ? 1 : 0 },
@@ -76,6 +80,8 @@ export class Laser extends Stage {
   private hovered = -1;
   private dim = 0;
   private y = 0.7;
+  /** Where the laser is on its way down and up, as an angle. It starts at the top. */
+  private sweep = Math.PI / 2;
   protected override mostTurn = 0.3; // further, and the pages would be too thin to read
 
   constructor(...stage: ConstructorParameters<typeof Stage>) {
@@ -202,7 +208,7 @@ export class Laser extends Stage {
           "#include <common>",
           `#include <common>
           varying float vHeight;
-          uniform float uHeight, uPower, uInk;
+          uniform float uHeight, uPower, uWay, uInk;
           uniform vec3 uRed;`,
         )
         .replace(
@@ -211,13 +217,17 @@ export class Laser extends Stage {
           float pixel = fwidth(vHeight);
           float line = (1.0 - smoothstep(pixel * 0.6, pixel * 1.8 + 0.0022, away)) * uPower;
           float near = (exp(-away * 22.0) * 0.6 + exp(-away * 5.0) * 0.26) * uPower;
+          // Paper that was just read glows for a moment, so the eye sees which way the light goes.
+          float behind = (vHeight - uHeight) * sign(uWay);
+          float trail = smoothstep(0.0, 0.03, behind) * exp(-behind * 4.5) * abs(uWay) * uPower;
           float paper = smoothstep(0.0, 0.3, diffuseColor.r); // 0 where there is ink
           if (uInk > 0.5) {
-            outgoingLight *= mix(vec3(1.0), vec3(1.0, 0.36, 0.4), clamp(near * 1.1, 0.0, 1.0));
+            outgoingLight *= mix(vec3(1.0), vec3(1.0, 0.36, 0.4), clamp(near * 1.1 + trail * 0.5, 0.0, 1.0));
             outgoingLight = mix(outgoingLight, vec3(0.95, 0.02, 0.05), line);
           } else {
           outgoingLight *= 1.0 - 0.7 * near;
           outgoingLight += uRed * near * (0.3 + paper * 1.5);
+          outgoingLight += uRed * trail * (0.1 + paper * 0.5);
           outgoingLight += vec3(1.0, 0.8, 0.78) * paper * exp(-away * 9.0) * 0.34 * uPower;
           outgoingLight += (uRed * 2.2 + vec3(0.9, 0.45, 0.45)) * line;
           }
@@ -369,6 +379,8 @@ export class Laser extends Stage {
           float away = vAt.x + 0.6;
           float light = side * rays * (0.14 + 0.55 * smoke) * exp(-away * 0.34);
           light *= 1.0 - smoothstep(2.3, 3.2, away);
+          float pulse = fract(away * 0.7 - uTime * 0.8); // light that runs away from the lens
+          light *= 0.8 + 0.7 * smoothstep(0.55, 0.95, pulse) * (1.0 - smoothstep(0.95, 1.0, pulse));
           gl_FragColor = vec4(uRed * 1.25 + vec3(0.14, 0.05, 0.05), min(light * 3.4, 0.95) * uPower);
           if (uInk > 0.5) gl_FragColor = vec4(uRed, min(light * 1.5, 0.42) * uPower);
         }`,
@@ -589,7 +601,7 @@ export class Laser extends Stage {
   }
 
   protected update(seconds: number) {
-    const { uTime, uPower, uHeight } = this.laser;
+    const { uTime, uPower, uHeight, uWay } = this.laser;
     this.writeWords();
     uTime.value = this.time;
     (this.dust.material.uniforms.uSize as { value: number }).value =
@@ -597,7 +609,12 @@ export class Laser extends Stage {
 
     const { proven } = this;
     const isScan = this.phase === "scan";
+    if (isScan) this.sweep = Math.PI / 2;
+    else if (this.isMoving) this.sweep += (seconds * Math.PI * 2) / this.sweepSeconds;
+    const before = this.y;
     this.y = ease(this.y, this.laserGoal(proven), isScan ? 14 : 5, seconds);
+    const way = this.isMoving ? clamp((before - this.y) / seconds / 0.4, -1, 1) : 0;
+    uWay.value = ease(uWay.value, way, 8, seconds);
     const foundNothing = this.phase === "open" && !proven && this.story.run > 0;
     uPower.value = ease(uPower.value, foundNothing ? 0.55 : 1, 3, seconds);
     uHeight.value = this.head.position.y = this.fan.position.y = this.y;
@@ -632,16 +649,14 @@ export class Laser extends Stage {
       return clamp(height, -0.72, 0.8);
     }
     const [box] = this.boxes;
-    if (proven && box) return this.readAgain(middleOf(box).y);
-    return 0.72 * Math.sin(this.time * 0.5);
+    // First it shows the quote, then it goes on reading.
+    const quote = proven && box && (!this.isMoving || this.age < REST_SECONDS);
+    return quote ? middleOf(box).y : 0.72 * Math.sin(this.sweep);
   }
 
-  /** Rests on the quote, and reads all the pages again every few seconds. */
-  private readAgain(quote: number): number {
-    const since = (this.age - 4) % 9;
-    if (!this.isMoving || this.age < 4 || since > 5) return quote;
-    const away = smooth(0, 0.8, since) * (1 - smooth(4.2, 5, since));
-    return mix(quote, Math.sin((since / 5) * Math.PI * 2) * 0.72, away);
+  /** Down and up once. Faster while the model works than next to an answer that someone reads. */
+  private get sweepSeconds() {
+    return this.phase === "wait" ? 4.5 : 7;
   }
 
   /** The sentence leaves its page and comes towards the reader. */

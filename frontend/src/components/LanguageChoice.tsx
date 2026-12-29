@@ -10,8 +10,6 @@ const LANGUAGES: Record<AnswerLanguage, string> = {
   es: "Spanish",
   it: "Italian",
   nl: "Dutch",
-  pl: "Polish",
-  tr: "Turkish",
 };
 
 const SAVED = "documind.answer-language";

@@ -44,7 +44,6 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "RUF"]
-allowed-confusables = ["ı"] # Turkish
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S106"]

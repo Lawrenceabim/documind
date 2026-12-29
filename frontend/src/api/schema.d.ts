@@ -1399,6 +1399,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The language model took too long. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     v1_organisations_knowledge_bases_documents_list: {

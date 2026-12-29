@@ -44,3 +44,22 @@ export function applyTheme() {
   apply();
   subscribe(apply);
 }
+
+/** The knowledge base that was open last. */
+export const LAST_PLACE = "documind.last-place";
+
+const PINS = "documind.pins";
+
+/** The ids of the pinned knowledge bases. */
+export function usePins(): [string[], (id: string) => void] {
+  const saved = useSyncExternalStore(subscribe, () => localStorage.getItem(PINS) ?? "");
+  const pins = saved.split(" ").filter(Boolean);
+  return [
+    pins,
+    (id) => {
+      const next = pins.includes(id) ? pins.filter((pin) => pin !== id) : [...pins, id];
+      localStorage.setItem(PINS, next.join(" "));
+      window.dispatchEvent(new Event(CHANGED));
+    },
+  ];
+}

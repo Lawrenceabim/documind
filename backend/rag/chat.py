@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from .answering import ModelBusy, ModelUnavailable
+from .answering import ModelBusy, ModelTooSlow, ModelUnavailable
 
 
 class OpenAiCompatibleModel:
@@ -20,7 +20,7 @@ class OpenAiCompatibleModel:
         base_url: str,
         name: str,
         api_key: str = "",
-        timeout_seconds: float = 180,
+        timeout_seconds: float = 300,
         max_tokens: int = 800,
         reasoning_effort: str = "",
     ) -> None:
@@ -70,6 +70,8 @@ class OpenAiCompatibleModel:
                 ) from error
             # The body can repeat the prompt, so only the status goes into the message.
             raise ModelUnavailable(f"The model server answered {error.code}") from error
+        except TimeoutError as error:
+            raise ModelTooSlow(f"No reply within {self._timeout:g} seconds") from error
         except (OSError, http.client.HTTPException, ValueError, LookupError, TypeError) as error:
             raise ModelUnavailable(f"No usable reply from the model server: {error!r}") from error
 

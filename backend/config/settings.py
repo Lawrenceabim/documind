@@ -127,7 +127,8 @@ PRELOAD_EMBEDDING_MODEL = env_bool("PRELOAD_EMBEDDING_MODEL", default=False)
 LLM_BASE_URL = env_str("LLM_BASE_URL", default="http://localhost:8080/v1")
 LLM_MODEL = env_str("LLM_MODEL", default="qwen3.5-4b")
 LLM_API_KEY = env_str("LLM_API_KEY", default="")
-LLM_TIMEOUT_SECONDS = env_int("LLM_TIMEOUT_SECONDS", default=180)
+# A busy laptop needs minutes. frontend/nginx.conf has to wait longer than this.
+LLM_TIMEOUT_SECONDS = env_int("LLM_TIMEOUT_SECONDS", default=300)
 # Models that think first need more room, because their thoughts count too.
 LLM_MAX_TOKENS = env_int("LLM_MAX_TOKENS", default=800)
 # "low", "medium" or "high" for models that have this setting. Empty: do not send it.

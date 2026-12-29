@@ -86,11 +86,13 @@ def answer_question(
     """`language` is the English name of the language to answer in. None: that of the question."""
     if not passages:
         return Answer("", [], NoAnswerReason.NOTHING_FOUND)
-    system = SYSTEM_PROMPT
+    system, asked = SYSTEM_PROMPT, question
     if language:
-        system = system.replace(_SAME_LANGUAGE, f"{language}, whatever language the question is in")
+        # Both are needed. With only the first, a small model mixes languages in one sentence.
+        system = system.replace(_SAME_LANGUAGE, language)
+        asked = f"{question} Answer in {language}."
     reply = model.complete(
-        system=system, user=_prompt(question, passages), schema=_schema(len(passages))
+        system=system, user=_prompt(asked, passages), schema=_schema(len(passages))
     )
     try:
         return _checked(reply, passages)

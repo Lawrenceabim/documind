@@ -70,6 +70,9 @@ services:
     # One document at a time. Embedding already uses every CPU core, and a second process
     # would load its own copy of the model (about 0.5 GB).
     command: celery -A config worker --loglevel=INFO --concurrency=1
+    # When the CPU is busy, everything else goes first (the default is 1024). Otherwise
+    # indexing leaves the language model so little that an answer can time out.
+    cpu_shares: 64
 
   # Runs once and exits: downloads the language model (2.7 GB) if it is not there yet.
   # Nothing depends on it, so the rest of the stack works during the download.

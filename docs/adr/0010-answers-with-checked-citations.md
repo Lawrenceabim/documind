@@ -27,7 +27,7 @@ DocuMind should answer a question from the documents, show where each sentence c
 
 **Model:** Qwen3.5 4B (Apache 2.0 licence), compressed to 2.7 GB, run by llama.cpp in its own container. The code only knows the OpenAI-style chat API, so another local or hosted model is a change of settings.
 
-**Citations:** search finds 8 passages. The model replies in JSON with a list of statements, each with a passage number and an exact quote. llama.cpp only lets it produce that format. Code then checks that the passage exists and contains the quote, comparing words and numbers but not line breaks or punctuation. The reader gets the quote as the document has it. If one quote fails, the whole answer is thrown away, because dropping one sentence can change what the rest means.
+**Citations:** search finds 8 passages. The model replies in JSON with a list of statements, each with a passage number and an exact quote. llama.cpp only lets it produce that format. Code then checks that the passage exists and contains the quote, comparing words and numbers but not line breaks or punctuation. Two leftovers of PDF text may be missing from a quote: the number of a footnote right after a word ("ended.43"), and a hyphen at the end of a line. The reader gets the quote as the document has it, footnote number included. If one quote fails, the whole answer is thrown away, because dropping one sentence can change what the rest means.
 
 **"I don't know"** has three causes, and the API says which: search found nothing, so the model is not asked; the model returned no statements; or its citations failed the check.
 
@@ -69,6 +69,7 @@ The instructions were changed once after a first run on the same questions, in w
 ## Consequences
 
 - The quote check proves that the words are in the document. It does not prove that the statement follows from them. The espresso price above is an example: the quote is real, the conclusion is not.
+- Footnotes used to cost good answers. A PDF glues their numbers to words, models leave them out when they quote, and the check then refused the quote. On a made-up German text with footnotes, Qwen3.5 4B gave four answers that were all refused for this; now all four pass. A number that belongs to a word without a space, as in "Level3", can be left out too, but the quote shown still has it. A number after a space, a decimal or a different number has to match as before.
 - A document can still lie. If someone uploads one with false facts, the answer repeats them, with that document as the source. An instruction hidden in a document can spoil an answer, but it cannot reach other data or do anything else.
 - An answer takes about 10 to 60 seconds on 4 CPU cores. Questions take turns.
 - The model is a 2.7 GB download on first start, and needs about 4 GB of free memory. `LLM_MODEL=qwen3.5-2b` halves both, and answers more questions it should refuse. Upload and search work without either.

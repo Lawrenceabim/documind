@@ -10,7 +10,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Any, NamedTuple, Protocol
 
 from .retrieval import Passage
 
@@ -206,23 +206,78 @@ def _matching_text(quote: str, text: str) -> str | None:
     """The part of the text that has the same words as the quote, or None.
 
     Only words and numbers have to match. Models tidy up line breaks, bold marks and
-    quotation marks, which does not change what the passage says.
+    quotation marks, which does not change what the passage says. They also leave out the
+    number of a footnote and join a word that was split at the end of a line. The reader
+    gets the text itself, with everything the model tidied away.
     """
-    wanted = [word for word, _, _ in _words(quote)]
-    words = _words(text)
+    wanted = [word.text for word in _words(quote)]
     if len(wanted) < _MIN_QUOTE_WORDS:
         return None
-    for start in range(len(words) - len(wanted) + 1):
-        window = words[start : start + len(wanted)]
-        if [word for word, _, _ in window] == wanted:
-            return text[window[0][1] : window[-1][2]]
+    words = _words(text)
+    for start, first in enumerate(words):
+        if last := _last_match(wanted, words[start:], text):
+            return text[first.start : last.end]
     return None
 
 
-def _words(text: str) -> list[tuple[str, int, int]]:
+class _Word(NamedTuple):
+    text: str
+    start: int
+    end: int
+
+
+def _words(text: str) -> list[_Word]:
     # "2.20", "24/7" and "well-known" are one word each, so "2.20" does not match "2, 20".
     pattern = r"\w+(?:[.,:/'\u2019\u00ad\u2010\u2011-]\w+)*"
     return [
-        (m.group().casefold().translate(_SAME_SIGNS), m.start(), m.end())
+        _Word(m.group().casefold().translate(_SAME_SIGNS), m.start(), m.end())
         for m in re.finditer(pattern, text)
     ]
+
+
+# In a PDF, the small raised number of a footnote is an ordinary one: "ended.43", "ended43" or
+# "“ended”43". It is only taken for one right after a word, so "2.20" and "Article 8" stay whole.
+_WITH_NOTE = re.compile(r"(.*[^\W\d_]{2})[.,]\d{1,3}|(.*[^\W\d_]{4})\d{1,3}")
+_NOTE = re.compile(r"\d{1,3}")
+_BEFORE_NOTE = re.compile(r"[^\W\d_](?:[.,;!?]?[”“\"\u2019»«\u203a\u2039)\]][.,;]?|[;!?])$")
+_LINE_END = re.compile(r"[-\u2010]\s*\n\s*")
+
+
+def _last_match(wanted: list[str], words: list[_Word], text: str) -> _Word | None:
+    """The word of the text where the quote ends, if the text starts with the quote."""
+    position = 0
+    for number, word in enumerate(wanted):
+        if number and position < len(words) and word != words[position].text:
+            position += _is_note(words[position], text)
+        if position == len(words):
+            return None
+        here = words[position]
+        if word not in _readings(here.text):
+            after = words[position + 1] if position + 1 < len(words) else None
+            if not after or word not in _joined(here, after, text):
+                return None
+            position += 1
+        position += 1
+    return words[position - 1]
+
+
+def _readings(word: str) -> tuple[str, ...]:
+    """The word itself, and the word without the number of a footnote."""
+    match = _WITH_NOTE.fullmatch(word)
+    return (word, match[1] or match[2]) if match else (word,)
+
+
+def _is_note(word: _Word, text: str) -> bool:
+    before = text[max(0, word.start - 4) : word.start]
+    return bool(_NOTE.fullmatch(word.text) and _BEFORE_NOTE.search(before))
+
+
+def _joined(first: _Word, second: _Word, text: str) -> list[str]:
+    """What a word can be that is split over two lines. The hyphen may belong to it."""
+    if not (
+        first.text[-1].isalpha()
+        and second.text[0].isalpha()
+        and _LINE_END.fullmatch(text, first.end, second.start)
+    ):
+        return []
+    return [first.text + sign + end for sign in ("", "-") for end in _readings(second.text)]

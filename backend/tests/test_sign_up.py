@@ -219,6 +219,28 @@ def test_accounts_and_the_demo_have_answers_of_their_own(
     assert client_for(demo).get(usage).json()["answers"] == {"used": 2, "limit": 2}
 
 
+def test_the_owner_of_the_site_has_no_daily_limit_of_answers(
+    acme: Tenant, globex: Tenant, site: Any
+) -> None:
+    site.OWNER_EMAIL = acme.owner.email
+    site.USAGE_LIMITS |= {"answers_per_day": 1, "answers_per_day_on_site": 1}
+
+    def ask(tenant: Tenant, client: APIClient) -> int:
+        return client.post(url(tenant, "answer"), {}).status_code
+
+    assert [ask(acme, acme.client) for _ in range(3)] == [400, 400, 400]
+    usage = reverse("tenancy:usage", args=[acme.organisation.id])
+    assert acme.client.get(usage).json()["answers"] == {"used": 3, "limit": None}
+    # Visitors still have all of theirs, and their limits.
+    assert [ask(globex, globex.client) for _ in range(2)] == [400, 429]
+
+
+def test_nobody_is_the_owner_unless_it_is_set(acme: Tenant, site: Any) -> None:
+    assert not acme.owner.is_site_owner
+    site.OWNER_EMAIL = "someone@example.com"
+    assert not acme.owner.is_site_owner
+
+
 # --- Deleting -------------------------------------------------------------------
 
 

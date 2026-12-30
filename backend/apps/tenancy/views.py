@@ -264,9 +264,11 @@ class UsageView(OrganisationScopedView):
         tomorrow = datetime.now(UTC).date() + timedelta(days=1)
         is_demo = isinstance(request.user, User) and request.user.is_demo
         answers = DemoAnswersPerDay if is_demo else AnswersPerDay
-        usage = {
+        usage: dict[str, dict[str, int | None]] = {
             name: {"used": limit.used(subject), "limit": limit.limit()}
             for name, limit in (("uploads", UploadsPerDay), ("answers", answers))
         }
+        if isinstance(request.user, User) and request.user.is_site_owner:
+            usage["answers"] = {"used": AnswersPerDay.asked(subject), "limit": None}
         resets_at = datetime(tomorrow.year, tomorrow.month, tomorrow.day, tzinfo=UTC)
         return Response(UsageSerializer({**usage, "resets_at": resets_at}).data)

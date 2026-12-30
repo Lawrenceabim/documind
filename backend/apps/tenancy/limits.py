@@ -82,9 +82,13 @@ class UsageLimit(BaseThrottle):
 
     @classmethod
     def used(cls, subject: str) -> int:
+        # A refused call is counted too, but it did not use anything.
+        return min(cls.asked(subject), cls.limit())
+
+    @classmethod
+    def asked(cls, subject: str) -> int:
         try:
-            # A refused call is counted too, but it did not use anything.
-            return min(int(cache.get(cls._cache_key(subject), 0)), cls.limit())
+            return int(cache.get(cls._cache_key(subject), 0))
         except RedisError as problem:
             raise LimitUnavailable from problem
 
@@ -112,6 +116,11 @@ def check_limits(throttles: Iterable[BaseThrottle], request: Request, view: APIV
 
 def _is_demo(request: Request) -> bool:
     return isinstance(request.user, User) and request.user.is_demo
+
+
+def _is_site_owner(request: Request) -> bool:
+    # Not with an API key: that is for programs, and may be shared.
+    return isinstance(request.user, User) and request.user.is_site_owner
 
 
 class PerAddress(UsageLimit):
@@ -186,7 +195,10 @@ class AnswersPerDay(_PerOrganisation):
     message = "This organisation has used its {limit} answers for today."
 
     def allow_request(self, request: Request, view: APIView) -> bool:
-        return _is_demo(request) or super().allow_request(request, view)
+        if _is_demo(request):
+            return True
+        # The owner's answers are counted too, to show them.
+        return super().allow_request(request, view) or _is_site_owner(request)
 
 
 class DemoAnswersPerDay(_PerOrganisation):
@@ -201,11 +213,14 @@ class DemoAnswersPerDay(_PerOrganisation):
 
 
 class AnswersPerDayOnSite(OnSite):
+    """Not of the site's owner, who would otherwise use up what visitors have."""
+
     name = "answers_per_day_on_site"
     message = "This site has used its {limit} answers for today, but search still works."
 
     def allow_request(self, request: Request, view: APIView) -> bool:
-        return _is_demo(request) or super().allow_request(request, view)
+        exempt = _is_demo(request) or _is_site_owner(request)
+        return exempt or super().allow_request(request, view)
 
 
 class OrganisationsPerDay(PerCaller):

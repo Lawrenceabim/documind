@@ -127,6 +127,7 @@ def email(accounts: dict[str, str]) -> dict[str, str]:
         "EMAIL_HOST_USER": address,
         "EMAIL_HOST_PASSWORD": password.replace(" ", ""),  # Google shows it in groups of four
         "EMAIL_FROM": f"DocuMind <{address}>",
+        "OWNER_EMAIL": accounts.get("OWNER", ""),
     }
 
 

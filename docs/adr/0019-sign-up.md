@@ -27,7 +27,7 @@ The point of DocuMind is asking about your own document, and the public demo ([A
 
 **A document is read during the upload**, because there is no worker online. With one processor core, 32 pages took 16 seconds to index and 88 pages took 113. The limits follow from that: 4 MB and 240 passages (about 30 pages) for a document, three documents for a person, and ten uploads a day for the whole site. In the worst case that is about three hours a month.
 
-**The demo has answers of its own**: 60 a day, and all accounts together have 30. Neither can use up the other's.
+**The demo has answers of its own**: 60 a day, and all accounts together have 30. Neither can use up the other's. The account in `OWNER_EMAIL` has no daily limit and does not count towards the 30, so visitors only notice it once Groq's own limit is reached. The address is a setting of the server, and is safe to trust because an account needs a confirmed email.
 
 **It is off by default**, and stays off without a mail server and a contact address for the privacy page.
 

@@ -79,7 +79,9 @@ class CreatedApiKeySerializer(ApiKeySerializer):
 
 class UsageCountSerializer(serializers.Serializer[Any]):
     used = serializers.IntegerField()
-    limit = serializers.IntegerField()
+    limit = serializers.IntegerField(
+        allow_null=True, help_text="Null if there is none, for the owner of the site."
+    )
 
 
 class UsageSerializer(serializers.Serializer[Any]):

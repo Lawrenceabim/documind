@@ -42,6 +42,7 @@ SERVER = {
     "PGSSLROOTCERT": "/etc/ssl/certs/ca-certificates.crt",
     "DEMO_EMAIL": "demo@example.com",
     # Groq's free plan has 100 answers a day and 10 requests a minute. The demo has its own share.
+    # A follow-up needs two requests, and counts as two for the demo and the site.
     "DEMO_ANSWERS_PER_DAY": "60",
     "ANSWERS_PER_DAY_ON_SITE": "30",
     "ANSWERS_PER_DAY": "10",

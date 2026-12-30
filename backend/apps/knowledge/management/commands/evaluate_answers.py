@@ -12,13 +12,19 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import transaction
 
-from apps.knowledge.answers import answer_question, find_passages, get_chat_model
+from apps.knowledge.answers import (
+    answer_question,
+    find_passages,
+    full_question,
+    get_chat_model,
+)
 from apps.knowledge.evaluation import build_index, store_index
 from apps.knowledge.languages import LANGUAGES
 from apps.knowledge.models import KnowledgeBase
 from apps.tenancy.context import tenant_context
 from rag.answering import ModelUnavailable, NoAnswerReason
 from rag.chunking import ParagraphChunker
+from rag.follow_up import Turn
 from rag.parsing.sandbox import parse_isolated
 from rag.retrieval import Passage
 
@@ -57,16 +63,23 @@ class Command(BaseCommand):
 
     def _run(self, question_set: dict[str, Any], language: str | None) -> str:
         questions = question_set["questions"]
-        found = _search(_BASE / question_set["corpus"], [q["question"] for q in questions])
+        asked = [
+            full_question(q["question"], [Turn(**turn) for turn in q.get("earlier", [])])
+            for q in questions
+        ]
+        found = _search(_BASE / question_set["corpus"], asked)
         outcomes: Counter[str] = Counter()
         seconds = []
-        for question, passages in zip(questions, found, strict=True):
+        for question, full, passages in zip(questions, asked, found, strict=True):
             started = time.perf_counter()
-            answer = answer_question(question["question"], passages, language)
+            answer = answer_question(full, passages, language)
             seconds.append(time.perf_counter() - started)
             outcome = judge(question["expect"], answer)
             outcomes[outcome] += 1
-            self.stdout.write(f"\n{outcome.upper()}: {question['question']}\n  {answer['answer']}")
+            self.stdout.write(f"\n{outcome.upper()}: {question['question']}")
+            if full != question["question"]:
+                self.stdout.write(f"  Understood as: {full}")
+            self.stdout.write(f"  {answer['answer']}")
             for citation in answer["citations"]:
                 self.stdout.write(f'  [{citation.number}] "{citation.quote}"')
 

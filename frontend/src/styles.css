@@ -1487,8 +1487,30 @@ h1 span {
   grid-area: send;
 }
 
+/* During a conversation it stays in sight, below the newest answer. */
+.question.docked {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  grid-template-areas: "ask again again" "text text text" "in language send";
+  margin-top: 16px;
+  padding-block: 12px 16px;
+  background: var(--page);
+  border-top: 1px solid var(--line);
+}
+
+.question.docked textarea {
+  max-height: 30vh;
+}
+
+.question .again {
+  grid-area: again;
+  justify-self: end;
+}
+
 .exchange {
   margin-top: 16px;
+  scroll-margin-top: 16px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 2px;
@@ -1510,6 +1532,21 @@ h1 span {
 .exchange h2 {
   color: var(--soft);
   overflow-wrap: anywhere;
+}
+
+.understood {
+  margin-top: 4px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+.evidence > summary {
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.evidence > .trace {
+  padding: 6px 16px 16px;
 }
 
 .asked {
@@ -1656,6 +1693,7 @@ h1 span {
 }
 
 .sources li {
+  scroll-margin-block: 16px 170px; /* the question is in front of the lower edge */
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 2px;
@@ -2096,7 +2134,9 @@ meter::-webkit-meter-suboptimum-value {
     order: -1;
   }
 
-  .ask-scene.idle {
+  /* In a conversation the newest answer is far below it. */
+  .ask-scene.idle,
+  .ask-scene.long {
     display: none;
   }
 

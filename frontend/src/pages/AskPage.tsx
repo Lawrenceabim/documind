@@ -1,6 +1,6 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router";
-import { type Answer, type Exchange, useExchanges } from "../api/answers";
+import { type Answer, type Exchange, fullQuestionOf, useExchanges } from "../api/answers";
 import {
   type Passage,
   type Topic,
@@ -33,7 +33,7 @@ type Focus = { exchange: number; source: number };
 
 export function AskPage() {
   const { path, name } = useOutletContext<Place>();
-  const { exchanges, ask } = useExchanges(path);
+  const { exchanges, ask, startAgain } = useExchanges(path);
   const documents = useDocuments(path);
   const model = useLanguageModel();
   const isDemo = useSession().data?.user?.is_demo;
@@ -44,6 +44,16 @@ export function AskPage() {
   const input = useRef<HTMLTextAreaElement>(null);
   const [focus, setFocus] = useState<Focus>();
   const story = useMemo(() => storyOf(name, exchanges, focus), [name, exchanges, focus]);
+
+  const newest = exchanges.at(-1)?.id;
+  const isConversation = exchanges.length > 1;
+
+  // The newest question is at the bottom, also after coming back from another page.
+  useEffect(() => {
+    if (newest !== undefined && isConversation) {
+      document.getElementById(`exchange-${newest}`)?.scrollIntoView({ block: "start" });
+    }
+  }, [newest, isConversation]);
 
   // Only fills in the question. An answer takes a while, so there is time to change it first.
   function suggest(question: string) {
@@ -56,8 +66,23 @@ export function AskPage() {
   return (
     <section className="ask">
       <div>
+        {exchanges.map((exchange) => (
+          <ExchangeView
+            key={exchange.id}
+            exchange={exchange}
+            isNewest={exchange.id === newest}
+            shown={focus?.exchange === exchange.id ? focus.source : undefined}
+            onShow={(source) => setFocus({ exchange: exchange.id, source })}
+          />
+        ))}
+        {exchanges.length > 0 && open.length > 0 && (
+          <Section title="Ask next">
+            <Suggestions topics={open.slice(0, 4)} onPick={suggest} />
+          </Section>
+        )}
+        {model.data && !model.data.ready && <ModelNotReady name={model.data.name} />}
         <form
-          className="question"
+          className={exchanges.length > 0 ? "question docked" : "question"}
           onSubmit={(event) => {
             event.preventDefault();
             const form = event.currentTarget;
@@ -78,6 +103,7 @@ export function AskPage() {
             rows={1}
             required
             maxLength={1000}
+            placeholder={exchanges.length > 0 ? "A follow-up, or something new" : undefined}
             onKeyDown={(event) => {
               // isComposing: Enter also confirms a word in Chinese or Japanese keyboards.
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -88,8 +114,20 @@ export function AskPage() {
           />
           <LanguageChoice />
           <button type="submit">Ask</button>
+          {exchanges.length > 0 && (
+            <button
+              type="button"
+              className="quiet again"
+              onClick={() => {
+                startAgain();
+                setFocus(undefined);
+                input.current?.focus();
+              }}
+            >
+              New conversation
+            </button>
+          )}
         </form>
-        {model.data && !model.data.ready && <ModelNotReady name={model.data.name} />}
         {exchanges.length === 0 && (
           <div className="start">
             {open.length > 0 && (
@@ -100,26 +138,15 @@ export function AskPage() {
                 <Suggestions topics={open} onPick={suggest} />
               </Section>
             )}
-            <Section title="How an answer is made" note="Questions and answers are not stored.">
+            <Section title="How an answer is made" note="Follow-ups work too. Nothing is stored.">
               <TracePlan />
             </Section>
           </div>
         )}
-        {exchanges.map((exchange) => (
-          <ExchangeView
-            key={exchange.id}
-            exchange={exchange}
-            shown={focus?.exchange === exchange.id ? focus.source : undefined}
-            onShow={(source) => setFocus({ exchange: exchange.id, source })}
-          />
-        ))}
-        {exchanges.length > 0 && open.length > 0 && (
-          <Section title="Ask next">
-            <Suggestions topics={open.slice(0, 4)} onPick={suggest} />
-          </Section>
-        )}
       </div>
-      <div className={exchanges.length > 0 ? "ask-scene" : "ask-scene idle"}>
+      <div
+        className={`ask-scene ${exchanges.length === 0 ? "idle" : isConversation ? "long" : ""}`}
+      >
         <Scene kind={exchanges.length > 0 ? "laser" : "mind"} story={story} />
       </div>
     </section>
@@ -130,7 +157,7 @@ const SHEETS = 5;
 
 /** What the scene shows: the best passages as pages, and the quote that an answer rests on. */
 function storyOf(name: string, exchanges: Exchange[], focus?: Focus): Story {
-  const newest = exchanges[0];
+  const newest = exchanges.at(-1);
   const exchange = exchanges.find(({ id }) => id === focus?.exchange) ?? newest;
   if (!newest || !exchange) return { sheets: [], run: 0, words: name };
   const { answer, error, passages = [] } = exchange;
@@ -142,7 +169,7 @@ function storyOf(name: string, exchanges: Exchange[], focus?: Focus): Story {
   if (citation && !pages.some(isCited)) pages.splice(SHEETS - 1, 1, citation.passage);
   return {
     run: newest.id,
-    words: searchWords(exchange.question).join(" "),
+    words: searchWords(fullQuestionOf(exchange)).join(" "),
     waiting: !answer && !error,
     sheets: pages.map((page) => ({
       key: page.chunk_id,
@@ -179,24 +206,55 @@ function ModelNotReady({ name }: { name: string }) {
 
 type ExchangeViewProps = {
   exchange: Exchange;
+  isNewest: boolean;
   shown?: number;
   onShow: (source: number) => void;
 };
 
-function ExchangeView({ exchange, shown, onShow }: ExchangeViewProps) {
+function ExchangeView({ exchange, isNewest, shown, onShow }: ExchangeViewProps) {
   const { question, language, askedAt, answer, error, passages } = exchange;
   const id = useId();
+  const evidence = useRef<HTMLDetailsElement>(null);
+  const full = fullQuestionOf(exchange);
   const sourceId = (number: number) => `${id}-source-${number}`;
 
   function show(number: number) {
     onShow(number);
+    if (evidence.current) evidence.current.open = true;
     const source = document.getElementById(sourceId(number));
     source?.scrollIntoView({ block: "nearest" });
     source?.focus({ preventScroll: true });
   }
 
+  const sources = (
+    <div className="exchange-sources">
+      {answer && answer.citations.length > 0 && (
+        <>
+          <h3>Sources</h3>
+          <ol className="sources" aria-label="Sources">
+            {answer.citations.map(({ number, quote, passage }) => (
+              <li
+                key={number}
+                id={sourceId(number)}
+                tabIndex={-1}
+                className={number === shown ? "shown" : undefined}
+              >
+                <Source
+                  passage={passage}
+                  pieces={markQuote(passage.text, quote)}
+                  badge={<span className="cite">{number}</span>}
+                />
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {passages && passages.length > 0 && <Candidates exchange={exchange} passages={passages} />}
+    </div>
+  );
+
   return (
-    <article className="exchange">
+    <article className="exchange" id={`exchange-${exchange.id}`}>
       <div className="exchange-answer">
         <div className="asked">
           <h2>{question}</h2>
@@ -207,36 +265,23 @@ function ExchangeView({ exchange, shown, onShow }: ExchangeViewProps) {
             {formatTime(askedAt)}
           </time>
         </div>
+        {full !== question && <p className="understood">Understood as: {full}</p>}
         <div aria-live="polite" lang={answer ? language : undefined}>
           {answer && <AnswerText answer={answer} shown={shown} onShow={show} />}
           <Problem error={error} />
         </div>
-        <Trace exchange={exchange} />
+        {isNewest && <Trace exchange={exchange} />}
       </div>
-      <div className="exchange-sources">
-        {answer && answer.citations.length > 0 && (
-          <>
-            <h3>Sources</h3>
-            <ol className="sources" aria-label="Sources">
-              {answer.citations.map(({ number, quote, passage }) => (
-                <li
-                  key={number}
-                  id={sourceId(number)}
-                  tabIndex={-1}
-                  className={number === shown ? "shown" : undefined}
-                >
-                  <Source
-                    passage={passage}
-                    pieces={markQuote(passage.text, quote)}
-                    badge={<span className="cite">{number}</span>}
-                  />
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-        {passages && passages.length > 0 && <Candidates exchange={exchange} passages={passages} />}
-      </div>
+      {isNewest ? (
+        sources
+      ) : (
+        // Folded, so that a conversation reads as questions and answers.
+        <details ref={evidence} className="evidence">
+          <summary>Steps and sources</summary>
+          <Trace exchange={exchange} />
+          {sources}
+        </details>
+      )}
     </article>
   );
 }
@@ -271,7 +316,8 @@ const FIRST = 3;
 
 /** What the model reads. It is there while the answer is being written, and as evidence after. */
 function Candidates({ exchange, passages }: { exchange: Exchange; passages: Passage[] }) {
-  const { answer, error, question } = exchange;
+  const { answer, error } = exchange;
+  const question = fullQuestionOf(exchange);
   // Next to real sources, the rest is only background.
   if (answer?.answered) {
     return (

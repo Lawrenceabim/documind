@@ -5,6 +5,7 @@ from django.core.files.uploadedfile import UploadedFile
 from rest_framework import serializers
 
 from rag.answering import NoAnswerReason
+from rag.follow_up import MAX_QUESTION_LENGTH, MAX_TURNS, Turn
 from rag.parsing import SUPPORTED_EXTENSIONS, content_matches, is_supported
 from rag.retrieval import Passage
 
@@ -152,8 +153,33 @@ class TopicSerializer(serializers.Serializer[Any]):
     document_name = serializers.CharField()
 
 
+class EarlierTurnSerializer(serializers.Serializer[Any]):
+    question = serializers.CharField(
+        max_length=MAX_QUESTION_LENGTH, help_text="Best the `question` of its response."
+    )
+    answer = serializers.CharField(
+        max_length=10_000,
+        allow_blank=True,
+        default="",
+        help_text="The `answer` of its response. Empty if the documents did not say.",
+    )
+
+    def to_internal_value(self, data: Any) -> Any:
+        return Turn(**super().to_internal_value(data))
+
+
 class QuestionSerializer(serializers.Serializer[Any]):
-    question = serializers.CharField(max_length=1000)
+    question = serializers.CharField(max_length=MAX_QUESTION_LENGTH)
+    earlier = serializers.ListField(
+        child=EarlierTurnSerializer(),
+        max_length=MAX_TURNS,
+        default=list,
+        help_text=(
+            "For a follow-up: the last questions of the conversation and their answers, oldest "
+            "first. The language model uses them to turn the question into a full one, which "
+            "takes a little longer. They are not stored, and never count as a source."
+        ),
+    )
     language = serializers.ChoiceField(
         choices=[(code, language.english_name) for code, language in LANGUAGES.items()],
         allow_null=True,
@@ -172,6 +198,9 @@ class CitationSerializer(serializers.Serializer[Any]):
 
 
 class AnswerSerializer(serializers.Serializer[Any]):
+    question = serializers.CharField(
+        help_text="The question that was answered. For a follow-up this is the full version."
+    )
     answered = serializers.BooleanField(help_text="False if the documents do not say.")
     answer = serializers.CharField(help_text="Every sentence ends with its citation, such as [1].")
     citations = CitationSerializer(many=True)

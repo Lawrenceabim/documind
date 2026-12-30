@@ -48,8 +48,10 @@ export function PrivacyPage() {
         <ul>
           <li>
             <strong>Groq</strong> (USA) runs the AI that writes the answers. It receives your
-            question and the passages that fit it, only when you ask. Groq says that it normally
-            does not keep them, but may log them for up to 30 days to look into errors or misuse.
+            question and the passages that fit it, only when you ask. With a follow-up it also
+            receives up to three earlier questions and answers of the conversation. Groq says that
+            it normally does not keep them, but may log them for up to 30 days to look into errors
+            or misuse.
           </li>
           <li>
             <strong>Vercel</strong> runs the website, and <strong>Neon</strong> the database, both

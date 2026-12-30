@@ -25,12 +25,13 @@ from apps.tenancy.limits import (
     PerCaller,
     UploadsPerDay,
     UploadsPerDayOnSite,
+    check_limits,
 )
 from apps.tenancy.permissions import CanEditOrReadOnly, SignedInOrReadOnly
 from apps.tenancy.views import OrganisationScopedView
 from rag.answering import ModelBusy, ModelTooSlow, ModelUnavailable
 
-from .answers import answer_question, find_passages, get_chat_model
+from .answers import answer_question, find_passages, full_question, get_chat_model
 from .models import Document, DocumentVersion, KnowledgeBase
 from .quality import search_quality
 from .retrieval import RETRIEVERS
@@ -347,17 +348,26 @@ class AnswerView(OrganisationScopedView):
 
         Takes from a few seconds to a minute on a computer without a graphics card. If the
         documents do not contain the answer, `answered` is false.
+
+        DocuMind does not remember questions. To ask a follow-up such as "And in Paris?", send
+        the last questions and answers in `earlier`.
         """
         params = QuestionSerializer(data=request.data)
         params.is_valid(raise_exception=True)
-        question = params.validated_data["question"]
+        earlier = params.validated_data["earlier"]
         organisation = self.membership.organisation
         with tenant_context(organisation.id):
             knowledge_base = get_object_or_404(
                 KnowledgeBase.objects.for_org(organisation), pk=self.kwargs["kb_id"]
             )
-            passages = find_passages(knowledge_base, question)
+        if earlier:
+            # These protect the daily requests of a hosted model, and a follow-up needs two.
+            check_limits([DemoAnswersPerDay(), AnswersPerDayOnSite()], request, self)
         try:
+            # From here on only the full question counts, and not what was said earlier.
+            question = full_question(params.validated_data["question"], earlier)
+            with tenant_context(organisation.id):
+                passages = find_passages(knowledge_base, question)
             answer = answer_question(question, passages, params.validated_data["language"])
         except ModelUnavailable as error:
             logger.warning("Could not answer a question: %s", error)

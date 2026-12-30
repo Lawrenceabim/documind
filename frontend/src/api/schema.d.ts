@@ -353,6 +353,9 @@ export interface paths {
          *
          *     Takes from a few seconds to a minute on a computer without a graphics card. If the
          *     documents do not contain the answer, `answered` is false.
+         *
+         *     DocuMind does not remember questions. To ask a follow-up such as "And in Paris?", send
+         *     the last questions and answers in `earlier`.
          */
         post: operations["v1_organisations_knowledge_bases_answers_create"];
         delete?: never;
@@ -533,6 +536,8 @@ export interface components {
          */
         AccessEnum: "read" | "write";
         Answer: {
+            /** @description The question that was answered. For a follow-up this is the full version. */
+            question: string;
             /** @description False if the documents do not say. */
             answered: boolean;
             /** @description Every sentence ends with its citation, such as [1]. */
@@ -641,6 +646,15 @@ export interface components {
             readonly chunk_count: number;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        EarlierTurnRequest: {
+            /** @description Best the `question` of its response. */
+            question: string;
+            /**
+             * @description The `answer` of its response. Empty if the documents did not say.
+             * @default
+             */
+            answer: string;
         };
         HealthResponse: {
             status: components["schemas"]["HealthResponseStatusEnum"];
@@ -858,6 +872,8 @@ export interface components {
         };
         QuestionRequest: {
             question: string;
+            /** @description For a follow-up: the last questions of the conversation and their answers, oldest first. The language model uses them to turn the question into a full one, which takes a little longer. They are not stored, and never count as a source. */
+            earlier?: components["schemas"]["EarlierTurnRequest"][];
             /**
              * @description The language of the answer. Without it, the answer is in the language of the question. Quotes always stay in the language of the document.
              *

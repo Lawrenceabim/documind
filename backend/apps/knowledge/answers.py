@@ -1,4 +1,4 @@
-"""Connects search and the language model to `rag.answering`."""
+"""Connects search and the language model to `rag.answering` and `rag.follow_up`."""
 
 from collections.abc import Sequence
 from functools import lru_cache
@@ -7,7 +7,9 @@ from typing import Any
 from django.conf import settings
 
 import rag.answering
+import rag.follow_up
 from rag.chat import OpenAiCompatibleModel
+from rag.follow_up import Turn
 from rag.language import certain_language
 from rag.retrieval import Passage
 
@@ -30,6 +32,14 @@ def get_chat_model() -> OpenAiCompatibleModel:
         max_tokens=settings.LLM_MAX_TOKENS,
         reasoning_effort=settings.LLM_REASONING_EFFORT,
     )
+
+
+def full_question(question: str, earlier: Sequence[Turn]) -> str:
+    """Slow if there are earlier turns, so call this outside a transaction.
+
+    Raises ModelUnavailable.
+    """
+    return rag.follow_up.full_question(question, earlier, get_chat_model())
 
 
 def find_passages(knowledge_base: KnowledgeBase, question: str) -> list[Passage]:
@@ -58,6 +68,7 @@ def answer_question(
     )
     reason = answer.no_answer_reason
     return {
+        "question": question,
         "answered": reason is None,
         "answer": LANGUAGES[language or "en"].message(reason) if reason else answer.text,
         "citations": answer.citations,

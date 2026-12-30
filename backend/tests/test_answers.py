@@ -132,6 +132,66 @@ def test_numbers_have_to_match_exactly(quote: str) -> None:
     assert answer.no_answer_reason == NoAnswerReason.FAILED_CHECKS
 
 
+# As pypdf reads a page with footnotes: their numbers stick to the words.
+FOOTNOTES = (
+    "Zwei Mitglieder führten die fehlende Not-\nwendigkeit des Verbots an.43 Mildere Mittel waren "
+    "nicht erprobt worden,44 obwohl der Stadtrat45 das „Zusammenleben“46 im Kur-\nPark schützt. "
+    "Laut Artikel 8 kostet ein Verstoß 2.20 Euro (früher weniger).47"
+)
+
+
+@pytest.mark.parametrize(
+    ("quote", "shown"),
+    [
+        ("des Verbots an.", "des Verbots an.43"),
+        ("Verbots an. Mildere Mittel", "Verbots an.43 Mildere Mittel"),
+        ("Verbots an.43 Mildere Mittel", "Verbots an.43 Mildere Mittel"),
+        ("nicht erprobt worden, obwohl", "nicht erprobt worden,44 obwohl"),
+        ("obwohl der Stadtrat das", "obwohl der Stadtrat45 das"),
+        ("das „Zusammenleben“ im Kur-Park", "das „Zusammenleben“46 im Kur-\nPark"),
+        ("die fehlende Notwendigkeit des", "die fehlende Not-\nwendigkeit des"),
+        ("fehlende Not- wendigkeit des", "fehlende Not-\nwendigkeit des"),
+    ],
+)
+def test_a_quote_may_leave_out_footnote_numbers_and_line_end_hyphens(
+    quote: str, shown: str
+) -> None:
+    [citation] = ask(FakeModel((1, quote, "Ja.")), FOOTNOTES).citations
+    assert citation.quote == shown  # what was left out is there again
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "des Verbots an.44",  # another number
+        "Verbots an. Mittel",  # a word is missing
+        "Laut Artikel kostet",  # the number is part of what it says
+        "Laut Artikel 9 kostet",
+        "ein Verstoß 2 Euro",
+        "ein Verstoß Euro",
+        "die fehlende Wendigkeit",
+        "Euro früher weniger als",
+    ],
+)
+def test_footnotes_do_not_make_the_check_less_strict(quote: str) -> None:
+    answer = ask(FakeModel((1, quote, "Ja.")), FOOTNOTES)
+    assert answer.no_answer_reason == NoAnswerReason.FAILED_CHECKS
+
+
+@pytest.mark.parametrize(
+    ("quote", "text"),
+    [
+        ("Call +49 (0) 1234", "Call +49 (0)30 1234"),
+        ("costs $. Tax", "It costs $.50. Tax is extra"),
+        ("the year. Then", "in the year.2024 Then"),
+        ("Regulation. Then", "Regulation 2.12 Then"),
+    ],
+)
+def test_other_numbers_are_not_taken_for_footnotes(quote: str, text: str) -> None:
+    answer = ask(FakeModel((1, quote, "Yes.")), text)
+    assert answer.no_answer_reason == NoAnswerReason.FAILED_CHECKS
+
+
 @pytest.mark.parametrize("reply", ["", "Sure! 28 days.", "[]", "{}", '{"statements": [{}]}'])
 def test_a_reply_in_another_format_is_rejected(reply: str) -> None:
     answer = ask(FakeModel(reply=reply), HOLIDAY)

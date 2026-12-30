@@ -966,6 +966,22 @@ input:autofill {
   color: var(--ink);
 }
 
+/* Quieter than the page beside it. A phone keeps the larger text, which is easier to tap. */
+@media (width > 800px) {
+  .shell > aside {
+    font-size: 0.9rem;
+  }
+
+  .shell > aside .copyright {
+    font-size: 0.8rem;
+  }
+
+  /* In line with the email above it. */
+  .account span + button:not(:last-child) {
+    margin-left: -8px;
+  }
+}
+
 .logo {
   display: flex;
   align-items: center;

@@ -20,7 +20,7 @@ The demo ([ADR 0016](0016-public-demo.md)) should be online for anybody, and cos
 
 **Vercel** runs two services from this repository. The API is the **same Docker image** as on a developer's computer, so what CI tests is what goes online, and the image already contains the embedding model. The website is built by Vercel, and `vercel.json` gives it the same security headers as nginx.
 
-The database is at **Neon**, the counters for the usage limits are at **Upstash**, and **gpt-oss-20b at Groq** writes the answers. Groq says that it does not train on what it gets.
+The database is at **Neon**, the counters for the usage limits are at **Upstash**, and **gpt-oss-120b at Groq** writes the answers. Groq says that it does not train on what it gets.
 
 **Vercel never gets the password of the database's owner.** `python -m config.online` runs on a developer's computer. It creates the tables and loads the documents, and gives Vercel only the restricted role, to which row-level security applies. The alternative was to do this while Vercel builds, but then the owner's password would also be readable by the running server.
 
@@ -28,7 +28,9 @@ The database is at **Neon**, the counters for the usage limits are at **Upstash*
 
 **Only `main` goes online.** Otherwise each branch would get its own copy with access to the same database.
 
-gpt-oss-20b answered 4 of 12 English questions in German, although DocuMind asks for the language of the question. When it was told "English", it answered in English. `LLM_NAME_QUESTION_LANGUAGE` therefore names the question's language, if that is certain. It is off for the local model, whose scores were measured without it.
+The first model was the smaller gpt-oss-20b, which has the same free limits. It quoted correctly but misread some passages. It said that an AI system may give people a social score, and that directors are not liable. gpt-oss-120b got both right and also answers in one to two seconds. This was a check of a few questions and not a measurement.
+
+gpt-oss-20b also answered 4 of 12 English questions in German, although DocuMind asks for the language of the question. When it was told "English", it answered in English. `LLM_NAME_QUESTION_LANGUAGE` therefore names the question's language, if that is certain. It is off for the local model, whose scores were measured without it.
 
 ## Consequences
 

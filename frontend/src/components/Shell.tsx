@@ -1,6 +1,14 @@
 import { useIsMutating } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useMatch, useNavigate, useOutletContext, useParams } from "react-router";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useMatch,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from "react-router";
 import {
   type KnowledgeBase,
   type Organisation,
@@ -55,10 +63,11 @@ export function Shell() {
     <div className="shell">
       {!isAsking && <Bits under={main} paused={working} />}
       <aside>
-        <NavLink to="/" className="logo">
+        {/* Not "/", which leads back to the documents while somebody is signed in. */}
+        <Link to="/about" className="logo">
           <img src="/icon.svg" alt="" width="30" height="30" />
           DocuMind
-        </NavLink>
+        </Link>
         {!isDemo && (
           <OrganisationPicker organisations={organisations.data} current={organisation} />
         )}

@@ -2,6 +2,7 @@ import { Link, Navigate, useLocation } from "react-router";
 import { useLogin, useSession } from "../api/queries";
 import { PasswordField } from "../components/PasswordField";
 import { SignInFrame } from "../components/SignInFrame";
+import { TryDemo } from "../components/TryDemo";
 import { Problem } from "../components/ui";
 import { useTitle } from "../lib/title";
 
@@ -48,6 +49,13 @@ export function LoginPage() {
           Forgot your password?
         </Link>
       </form>
+      {session.data && (
+        <section className="no-account">
+          <h2>No account yet?</h2>
+          <p>There is no public sign-up. The person who runs this site creates the accounts.</p>
+          {session.data.demo_available && <TryDemo />}
+        </section>
+      )}
     </SignInFrame>
   );
 }

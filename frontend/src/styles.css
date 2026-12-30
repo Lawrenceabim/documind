@@ -851,6 +851,17 @@ input:autofill {
   color: var(--soft);
 }
 
+.no-account {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.no-account > p {
+  margin-bottom: 14px;
+  color: var(--soft);
+}
+
 .login .copyright {
   margin: 32px 0 0;
 }

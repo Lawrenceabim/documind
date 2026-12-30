@@ -1,11 +1,12 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
-import { useDemo, useSearchQuality, useSession } from "../api/queries";
+import { Link, useLocation } from "react-router";
+import { useSearchQuality, useSession } from "../api/queries";
 import { Copyright, REPOSITORY } from "../components/Copyright";
 import { LookSettings } from "../components/LookSettings";
 import { Scene } from "../components/Scene";
 import { TracePlan } from "../components/Trace";
-import { Loading, Problem } from "../components/ui";
+import { TryDemo } from "../components/TryDemo";
+import { Loading } from "../components/ui";
 import { EXAMPLES, type Example } from "../lib/example";
 import { useTitle } from "../lib/title";
 import { SCAN_SECONDS } from "../scene/math";
@@ -32,7 +33,7 @@ export function LandingPage() {
           <a href={REPOSITORY}>Source code</a>
           {isSignedIn ? (
             <Link to="/" className="button">
-              Open DocuMind
+              {session?.user?.is_demo ? "Back to the demo" : "Open DocuMind"}
             </Link>
           ) : (
             <Link to="/login" state={state} className={hasDemo ? undefined : "button"}>
@@ -115,24 +116,6 @@ export function LandingPage() {
   );
 }
 
-function TryDemo() {
-  const demo = useDemo();
-  const navigate = useNavigate();
-  return (
-    <div className="try-demo">
-      <button
-        type="button"
-        disabled={demo.isPending}
-        onClick={() => demo.mutate(undefined, { onSuccess: () => navigate("/") })}
-      >
-        {demo.isPending ? "Opening the demo" : "Try the demo"}
-      </button>
-      <span>No account needed</span>
-      <Problem error={demo.error} />
-    </div>
-  );
-}
-
 // From backend/apps/tenancy/rls.py.
 const POLICY = `ALTER TABLE knowledge_chunk ENABLE ROW LEVEL SECURITY;
 
@@ -208,8 +191,7 @@ function Quality() {
           {questions.length} test questions about {documents.length} public documents, such as the
           GDPR, run against {configs.length} ways to search. The one in use puts{" "}
           <strong>{Math.round(recall * 100)}%</strong> of what a question needs in its first 10
-          results. The charts also show where it fails, and which differences could be chance. An AI
-          wrote the questions, and nobody has checked them yet.
+          results. The charts also show where it fails, and which differences could be chance.
         </p>
       </div>
       <div className="side-by-side">

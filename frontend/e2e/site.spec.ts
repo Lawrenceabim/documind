@@ -139,6 +139,12 @@ test("meet the landing page first, and return to the address after signing in", 
   await page.getByRole("link", { name: "Open DocuMind" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
+  // The logo leads there too, and nobody is signed out by it.
+  await page.getByRole("link", { name: "DocuMind", exact: true }).click();
+  await expect(welcome).toBeVisible();
+  await page.getByRole("link", { name: "Open DocuMind" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+
   await page.context().clearCookies();
   await page.goto(address);
   await expect(welcome).toBeVisible();
@@ -148,6 +154,20 @@ test("meet the landing page first, and return to the address after signing in", 
   await page.getByRole("link", { name: "Sign in" }).click();
   await signIn(page);
   await expect(page).toHaveURL(address);
+});
+
+test("offer the demo to people without an account", async ({ page }) => {
+  let hasDemo = false;
+  await page.route("**/auth/session/", (route) =>
+    route.fulfill({ json: { user: null, demo_available: hasDemo } }),
+  );
+  await page.goto("/login");
+  await expect(page.getByText("There is no public sign-up.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try the demo" })).toHaveCount(0);
+
+  hasDemo = true;
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
 });
 
 test("pin, rename and delete a knowledge base", async ({ page }) => {

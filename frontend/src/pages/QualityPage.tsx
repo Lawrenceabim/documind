@@ -45,7 +45,8 @@ export function QualityPage() {
           <code>{embedding_model}</code>. Your own documents are not part of this.
         </p>
         <p>
-          An AI wrote the questions and nobody has checked them yet, so treat small gaps with care.
+          So few questions can show large differences, not small ones, so treat small gaps with
+          care.
         </p>
       </header>
       <Scores configs={configs} />

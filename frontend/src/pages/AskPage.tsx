@@ -36,6 +36,7 @@ export function AskPage() {
   const { exchanges, ask } = useExchanges(path);
   const documents = useDocuments(path);
   const model = useLanguageModel();
+  const isDemo = useSession().data?.user?.is_demo;
   const hasNone = documents.data?.pages[0]?.results.length === 0;
   const topics = useTopics(path).data ?? [];
   const asked = new Set(exchanges.map((exchange) => exchange.question));
@@ -94,7 +95,7 @@ export function AskPage() {
             {open.length > 0 && (
               <Section
                 title="Start with one of these"
-                note="Taken from headings in your documents."
+                note={isDemo ? undefined : "Taken from headings in your documents."}
               >
                 <Suggestions topics={open} onPick={suggest} />
               </Section>

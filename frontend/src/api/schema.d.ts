@@ -394,7 +394,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description List a few headings from the newest documents, as ideas for a first question. */
+        /**
+         * @description List a few headings from the newest documents, as ideas for a first question.
+         *
+         *     In the public demo these are questions that were tried before.
+         */
         get: operations["v1_organisations_knowledge_bases_topics_list"];
         put?: never;
         post?: never;

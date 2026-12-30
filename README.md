@@ -4,13 +4,13 @@
 
 **An API-first RAG platform whose retrieval quality is measured, not claimed, and whose tenant isolation is enforced in the database and proven by tests.**
 
-**[Try the live demo](https://documind-jade-seven.vercel.app/)**. No account needed. It answers questions about eight public documents, such as the GDPR, the NIS2 Directive and the AI Act.
+**[Try the live demo](https://documind-jade-seven.vercel.app/)**. No account needed. With a free account you can also try it with your own document. The demo answers questions about eight public documents, such as the GDPR, the NIS2 Directive and the AI Act.
 
 [![The landing page: a laser reads the pages of the GDPR and lifts out the quote that answers the question](docs/images/landing.png)](https://documind-jade-seven.vercel.app/)
 
 DocuMind ingests PDF, DOCX, TXT and Markdown documents into knowledge bases, retrieves relevant passages with hybrid (semantic + keyword) search, and answers questions with verifiable, page-level citations. It says so when the documents do not contain the answer.
 
-> Status: **Phase 3c, website and public demo.** Upload a PDF, Word, Markdown or text file, search it by meaning and by keyword, and ask questions about it. Each sentence of an answer comes with an exact quote from the documents, which code checks before anyone sees it. If the documents do not contain the answer, DocuMind says so. When you [run it yourself](docs/development.md), the models run locally, so documents stay on your machine. The public demo is read-only and uses a [hosted model](docs/adr/0017-hosting-the-demo.md) instead. Programs can use the API with [their own keys](docs/api-keys.md), and usage limits stop any one caller from overloading it. Organisations are isolated from each other in the database. [Search](#search-quality-so-far) and [answers](docs/adr/0010-answers-with-checked-citations.md#how-the-model-was-chosen) are measured on test questions. See the [roadmap](#roadmap).
+> Status: **Phase 3c, website and public demo.** Upload a PDF, Word, Markdown or text file, search it by meaning and by keyword, and ask questions about it. Each sentence of an answer comes with an exact quote from the documents, which code checks before anyone sees it. If the documents do not contain the answer, DocuMind says so. When you [run it yourself](docs/development.md), the models run locally, so documents stay on your machine. The public demo uses a [hosted model](docs/adr/0017-hosting-the-demo.md) instead. Programs can use the API with [their own keys](docs/api-keys.md), and usage limits stop any one caller from overloading it. Organisations are isolated from each other in the database. [Search](#search-quality-so-far) and [answers](docs/adr/0010-answers-with-checked-citations.md#how-the-model-was-chosen) are measured on test questions. See the [roadmap](#roadmap).
 
 ## Why another RAG project?
 

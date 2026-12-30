@@ -270,10 +270,10 @@ def test_an_update_overtaken_while_it_is_indexed_is_dropped(
         update(acme, document_id, NEW)
     real = services.parse_isolated
 
-    def overtaken(name: str, data: bytes) -> Any:
+    def overtaken(name: str, data: bytes, **limits: Any) -> Any:
         if b"draft" in data:
             index(acme, document_id, 3)
-        return real(name, data)
+        return real(name, data, **limits)
 
     with mock.patch.object(services, "parse_isolated", overtaken):
         index(acme, document_id, 2)

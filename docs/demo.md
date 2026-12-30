@@ -62,6 +62,18 @@ At the end it writes `online/vercel.env`, which has all settings for Vercel. If 
 
 From then on, every change on `main` goes online by itself. Other branches do not.
 
+### 4. Let people sign up
+
+This is optional ([ADR 0019](adr/0019-sign-up.md)). Visitors can then upload their own documents for seven days.
+
+1. Create a new Gmail address for the site, because people see it as the sender. Turn on 2-Step Verification for it.
+2. Make an app password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+3. Fill in the last four lines of `online/accounts.env`, and run step 2 of this page again.
+4. Import the new `online/vercel.env` at Vercel, and redeploy.
+5. Read `frontend/src/pages/PrivacyPage.tsx`. It names the person and the companies behind the live demo, so change it for a site of your own.
+
+To switch it off, set `SIGN_UP_ENABLED=false` at Vercel and redeploy.
+
 ### After a change
 
 Run step 2 again if the public documents or the tables of the database changed. The settings stay the same, so nothing has to be done at Vercel. If you changed a key, replace it at Vercel too, and redeploy.

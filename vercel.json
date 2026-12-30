@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["fra1"],
   "git": { "deploymentEnabled": { "**": false, "main": true } },
+  "schedules": {
+    "delete-expired-accounts": {
+      "schedule": "0 3 * * *",
+      "path": "/api/v1/auth/expired-accounts/"
+    }
+  },
   "services": {
     "api": {
       "runtime": "container",

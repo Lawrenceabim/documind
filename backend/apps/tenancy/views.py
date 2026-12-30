@@ -22,6 +22,7 @@ from .authentication import ApiKeyAuthentication
 from .context import set_current_org, set_current_user
 from .limits import (
     AnswersPerDay,
+    DemoAnswersPerDay,
     OrganisationsPerDay,
     PerAddress,
     PerCaller,
@@ -261,9 +262,11 @@ class UsageView(OrganisationScopedView):
         """Show how much of today's limits the organisation has used."""
         subject = str(self.membership.organisation_id)
         tomorrow = datetime.now(UTC).date() + timedelta(days=1)
+        is_demo = isinstance(request.user, User) and request.user.is_demo
+        answers = DemoAnswersPerDay if is_demo else AnswersPerDay
         usage = {
             name: {"used": limit.used(subject), "limit": limit.limit()}
-            for name, limit in (("uploads", UploadsPerDay), ("answers", AnswersPerDay))
+            for name, limit in (("uploads", UploadsPerDay), ("answers", answers))
         }
         resets_at = datetime(tomorrow.year, tomorrow.month, tomorrow.day, tzinfo=UTC)
         return Response(UsageSerializer({**usage, "resets_at": resets_at}).data)

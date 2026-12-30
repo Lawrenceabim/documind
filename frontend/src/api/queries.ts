@@ -58,13 +58,15 @@ export function useLogout() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/auth/logout/")),
-    onSuccess: () => {
-      client.setQueryData<Session>(SESSION, (old) => old && { ...old, user: null });
-      // The next person at this computer must not see what was loaded.
-      client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== SESSION[0] });
-      client.getMutationCache().clear();
-    },
+    onSuccess: () => forgetUser(client),
   });
+}
+
+function forgetUser(client: QueryClient) {
+  client.setQueryData<Session>(SESSION, (old) => old && { ...old, user: null });
+  // The next person at this computer must not see what was loaded.
+  client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== SESSION[0] });
+  client.getMutationCache().clear();
 }
 
 /** Email a link for choosing a new password. */
@@ -83,6 +85,35 @@ export function useNewPassword() {
     // The new password signs everybody out, maybe also in this browser.
     onSuccess: () => client.invalidateQueries({ queryKey: SESSION }),
     gcTime: 0, // do not keep the password in memory
+  });
+}
+
+/** Email a link for making an account. */
+export function useSignUp() {
+  return useMutation({
+    mutationFn: (email: string) => unwrap(api.POST("/api/v1/auth/sign-up/", { body: { email } })),
+  });
+}
+
+export function useConfirmSignUp() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { token: string; password: string }) =>
+      unwrap(api.POST("/api/v1/auth/sign-up/confirm/", { body })),
+    onSuccess: (session) => {
+      // Somebody else, or the demo, may have been signed in here before.
+      client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== SESSION[0] });
+      client.setQueryData(SESSION, session);
+    },
+    gcTime: 0, // do not keep the password in memory
+  });
+}
+
+export function useDeleteAccount() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE("/api/v1/auth/account/")),
+    onSuccess: () => forgetUser(client),
   });
 }
 

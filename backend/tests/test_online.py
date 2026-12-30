@@ -43,7 +43,8 @@ def test_only_the_restricted_role_goes_online(
     assert tables["APP_DB_PASSWORD"] == rows["POSTGRES_PASSWORD"] != tables["POSTGRES_PASSWORD"]
 
     settings = online.read_env(tmp_path / "vercel.env")
-    assert settings == rows
+    assert settings == rows | online.ACCOUNTS
+    assert "EMAIL_HOST" not in settings
     assert settings["POSTGRES_USER"] == "documind_app"
     assert settings["POSTGRES_HOST"] == "ep-cool-123-pooler.eu-central-1.aws.neon.tech"
     assert settings["REDIS_URL"] == UPSTASH.replace("redis:", "rediss:")
@@ -81,3 +82,17 @@ def test_the_task_queue_checks_the_certificate_of_its_server() -> None:
     result = subprocess.run(command, env=env, capture_output=True, text=True)  # noqa: S603
     assert "CERT_REQUIRED" in result.stdout
     assert "insecure" not in result.stderr
+
+
+def test_sign_up_needs_an_address_that_sends_emails(tmp_path: Path, commands: Any) -> None:
+    text = (
+        f"NEON={NEON}\nUPSTASH={UPSTASH}\nGROQ=key\nGMAIL=site@gmail.com\n"
+        "GMAIL_APP_PASSWORD=abcd efgh ijkl mnop\nSITE=https://site.example\nCONTACT=me@site.example\n"
+    )
+    (tmp_path / "accounts.env").write_text(text)
+    online.main(tmp_path)
+    settings = online.read_env(tmp_path / "vercel.env")
+    assert settings["SIGN_UP_ENABLED"] == "true"
+    assert settings["EMAIL_HOST_PASSWORD"] == "abcdefghijklmnop"  # noqa: S105
+    # The public documents are longer than what visitors may upload.
+    assert "MAX_PASSAGES_PER_DOCUMENT" not in commands[1][0]

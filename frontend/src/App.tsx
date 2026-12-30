@@ -15,13 +15,16 @@ import { KnowledgeBaseFrame, type Place, Shell } from "./components/Shell";
 import { Loading, Problem } from "./components/ui";
 import { ApiPage } from "./pages/ApiPage";
 import { AskPage } from "./pages/AskPage";
+import { ConfirmPage } from "./pages/ConfirmPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NewPasswordPage } from "./pages/NewPasswordPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { QualityPage } from "./pages/QualityPage";
 import { SearchPage } from "./pages/SearchPage";
+import { SignUpPage } from "./pages/SignUpPage";
 
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
@@ -65,6 +68,9 @@ export function App({ client }: { client: QueryClient }) {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<NewPasswordPage />} />
+          <Route path="/sign-up" element={<SignUpPage />} />
+          <Route path="/confirm" element={<ConfirmPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/about" element={<LandingPage />} />
           <Route element={<RequireSession />}>
             <Route path="/:orgId?" element={<Shell />}>

@@ -170,6 +170,33 @@ test("offer the demo to people without an account", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Try the demo" })).toBeVisible();
 });
 
+test("offer an account where people can sign up", async ({ page }) => {
+  const limits = {
+    max_upload_bytes: 4 * 1024 * 1024,
+    max_passages: 240,
+    max_documents: 3,
+    account_days: 7,
+    can_add_organisations: false,
+  };
+  const session = { user: null, demo_available: true, sign_up_available: true, limits };
+  await page.route("**/auth/session/", (route) =>
+    route.fulfill({ json: { ...session, contact_email: "contact@example.com" } }),
+  );
+  await page.route("**/auth/sign-up/", (route) =>
+    route.fulfill({ status: 202, json: { test_inbox: null } }),
+  );
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sign in" }).first().click();
+  await page.getByRole("link", { name: "Create one" }).click();
+  await expect(page.getByText("deleted after 7 days")).toBeVisible();
+  await page.getByLabel("Email").fill("visitor@example.com");
+  await page.getByRole("button", { name: "Email me a link" }).click();
+  await expect(page.getByRole("status")).toContainText("visitor@example.com");
+
+  await page.goto("/privacy");
+  await expect(page.getByRole("link", { name: "contact@example.com" })).toBeVisible();
+});
+
 test("pin, rename and delete a knowledge base", async ({ page }) => {
   await page.goto("/login");
   await signIn(page);

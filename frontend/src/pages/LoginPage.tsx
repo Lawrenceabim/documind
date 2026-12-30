@@ -52,7 +52,14 @@ export function LoginPage() {
       {session.data && (
         <section className="no-account">
           <h2>No account yet?</h2>
-          <p>There is no public sign-up. The person who runs this site creates the accounts.</p>
+          {session.data.sign_up_available ? (
+            <p>
+              <Link to="/sign-up">Create one</Link> to upload your own document, or look around
+              first.
+            </p>
+          ) : (
+            <p>There is no public sign-up. The person who runs this site creates the accounts.</p>
+          )}
           {session.data.demo_available && <TryDemo />}
         </section>
       )}

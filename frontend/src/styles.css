@@ -862,6 +862,17 @@ input:autofill {
   color: var(--soft);
 }
 
+.no-account ul {
+  margin: 6px 0 14px;
+  list-style: disc;
+  padding-left: 1.2em;
+  color: var(--soft);
+}
+
+.own-document {
+  margin-bottom: 20px;
+}
+
 .login .copyright {
   margin: 32px 0 0;
 }
@@ -1123,6 +1134,11 @@ aside .with-menu a {
   white-space: nowrap;
 }
 
+/* Two buttons leave no room for the email beside them. */
+.account:has(button + button) span {
+  flex-basis: 100%;
+}
+
 .account + .copyright {
   padding-left: 8px;
 }
@@ -1199,6 +1215,28 @@ aside .with-menu a {
 
 .alone label {
   margin-bottom: 4px;
+}
+
+.privacy > div:last-child {
+  max-width: 40rem;
+}
+
+.privacy h2 {
+  margin: 28px 0 6px;
+}
+
+.privacy ul {
+  margin-block: 6px;
+  list-style: disc;
+  padding-left: 1.2em;
+}
+
+.privacy li {
+  margin-bottom: 6px;
+}
+
+.privacy .copyright {
+  margin-top: 32px;
 }
 
 /* --- Dialogs --- */

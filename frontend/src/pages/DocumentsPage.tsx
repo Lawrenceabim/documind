@@ -3,8 +3,10 @@ import { Link, useOutletContext } from "react-router";
 import { ApiError } from "../api/client";
 import {
   type Document,
+  type Session,
   useDeleteDocument,
   useDocuments,
+  useSession,
   useUpload,
   useVersions,
 } from "../api/queries";
@@ -15,7 +17,9 @@ import { formatDate, formatSize, statusOf } from "../lib/text";
 
 // The API checks these again. Checking here saves waiting for a large file to be refused.
 const FILE_TYPES = ".pdf,.docx,.md,.txt";
-const MAX_BYTES = 25 * 1024 * 1024;
+const MEGABYTE = 1024 * 1024;
+// Passages on a normal page, as in backend/apps/knowledge/services.py.
+const PER_PAGE = 8;
 
 type Notice = {
   id: number;
@@ -31,6 +35,7 @@ let nextId = 1;
 export function DocumentsPage() {
   const { path, canEdit } = useOutletContext<Place>();
   const documents = useDocuments(path);
+  const limits = useSession().data?.limits;
   const upload = useUpload(path);
   const [notices, setNotices] = useState<Notice[]>([]);
 
@@ -41,10 +46,11 @@ export function DocumentsPage() {
     const show = (notice: Omit<Notice, "id" | "name">) =>
       setNotices((all) => [...all.filter((n) => n.id !== id), { id, name: file.name, ...notice }]);
 
-    if (file.size > MAX_BYTES) {
-      return show({ text: "is larger than 25 MB, so it was not uploaded.", tone: "bad" });
+    if (limits && file.size > limits.max_upload_bytes) {
+      const megabytes = limits.max_upload_bytes / MEGABYTE;
+      return show({ text: `is larger than ${megabytes} MB, so it was not uploaded.`, tone: "bad" });
     }
-    show({ text: "is uploading.", tone: "wait" });
+    show({ text: "is being uploaded and read. This can take a minute.", tone: "wait" });
     try {
       const { isNew } = await upload.mutateAsync({ file, replaces });
       if (isNew)
@@ -70,7 +76,7 @@ export function DocumentsPage() {
   const isEmpty = documents.isSuccess && list.length === 0;
   return (
     <section>
-      {canEdit && <DropArea isFirst={isEmpty} onFiles={sendAll} />}
+      {canEdit && <DropArea isFirst={isEmpty} limits={limits} onFiles={sendAll} />}
       <ul className="notices" aria-live="polite">
         {notices.map(({ id, name, text, tone, conflict }) => (
           <li key={id} className={tone}>
@@ -144,9 +150,13 @@ export function DocumentsPage() {
   );
 }
 
-type DropAreaProps = { isFirst: boolean; onFiles: (files: File[]) => void };
+type DropAreaProps = {
+  isFirst: boolean;
+  limits?: Session["limits"];
+  onFiles: (files: File[]) => void;
+};
 
-function DropArea({ isFirst, onFiles }: DropAreaProps) {
+function DropArea({ isFirst, limits, onFiles }: DropAreaProps) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   return (
@@ -169,7 +179,13 @@ function DropArea({ isFirst, onFiles }: DropAreaProps) {
       <button type="button" onClick={() => input.current?.click()}>
         Upload documents
       </button>
-      <p>or drop them here. PDF, Word, Markdown or text, up to 25 MB each.</p>
+      <p>
+        or drop them here. PDF, Word, Markdown or text
+        {limits && `, up to ${limits.max_upload_bytes / MEGABYTE} MB`}
+        {limits?.max_passages && ` and about ${Math.floor(limits.max_passages / PER_PAGE)} pages`}
+        {limits && " each"}.
+        {limits?.max_documents && ` You can have ${limits.max_documents} documents.`}
+      </p>
       <input
         ref={input}
         type="file"

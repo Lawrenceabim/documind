@@ -112,6 +112,13 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # tenant data, so handing one out needs an authorisation check (ADR 0004).
 MEDIA_ROOT = env_str("FILE_STORAGE_ROOT", default=str(BASE_DIR / "media"))
 MAX_UPLOAD_BYTES = env_int("MAX_UPLOAD_BYTES", default=25 * 1024 * 1024)
+# Limits for a small public server. 0 means no limit.
+MAX_PASSAGES_PER_DOCUMENT = env_int("MAX_PASSAGES_PER_DOCUMENT", default=0)
+MAX_DOCUMENTS_PER_ORGANISATION = env_int("MAX_DOCUMENTS_PER_ORGANISATION", default=0)
+PARSE_TIMEOUT_SECONDS = env_int("PARSE_TIMEOUT_SECONDS", default=120)
+# Off: a file is deleted as soon as its passages are stored. Then it cannot be indexed again
+# after an upgrade.
+KEEP_UPLOADED_FILES = env_bool("KEEP_UPLOADED_FILES", default=True)
 
 # --- Embedding model ---------------------------------------------------------
 
@@ -187,6 +194,23 @@ if TEST_INBOX_URL:
     EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS = "mail", 1025, False
 EMAIL_ENABLED = bool(EMAIL_HOST)
 
+# Without a worker, the server itself looks up the account and sends the email. An answer to
+# "forgot password" then waits at least this long, so that its speed does not say who has an
+# account.
+PASSWORD_RESET_SECONDS = env_int("PASSWORD_RESET_SECONDS", default=0)
+
+# --- Sign-up -----------------------------------------------------------------
+
+# Whom people can ask about their data. The privacy page shows it to everybody.
+CONTACT_EMAIL = env_str("CONTACT_EMAIL", default="").strip()
+# Anybody can make an account, after confirming their email (ADR 0019).
+SIGN_UP_ENABLED = (
+    env_bool("SIGN_UP_ENABLED", default=False) and EMAIL_ENABLED and bool(CONTACT_EMAIL)
+)
+# Accounts are deleted this many days after they were made, with everything in them. Not those
+# of staff, and not the demo's. 0 means never.
+ACCOUNT_DAYS = env_int("ACCOUNT_DAYS", default=0)
+
 # --- Celery -----------------------------------------------------------------
 
 REDIS_URL = env_str("REDIS_URL", default="redis://localhost:6379/0")
@@ -224,6 +248,17 @@ USAGE_LIMITS = {
     "answers_per_minute": env_int("ANSWERS_PER_MINUTE", default=10),
     "answers_per_day": env_int("ANSWERS_PER_DAY", default=200),
     "new_organisations_per_day": env_int("NEW_ORGANISATIONS_PER_DAY", default=10),
+    # Visitors of the demo share this one.
+    "demo_answers_per_day": env_int(
+        "DEMO_ANSWERS_PER_DAY", default=env_int("ANSWERS_PER_DAY", default=200)
+    ),
+    # For all organisations together, without the demo. They protect the free allowance of a
+    # host. The defaults are so high that an organisation reaches its own limit first.
+    "uploads_per_day_on_site": env_int("UPLOADS_PER_DAY_ON_SITE", default=100_000),
+    "answers_per_day_on_site": env_int("ANSWERS_PER_DAY_ON_SITE", default=100_000),
+    "sign_ups_per_hour_per_account": env_int("SIGN_UPS_PER_HOUR_PER_ACCOUNT", default=3),
+    "sign_ups_per_day_per_address": env_int("SIGN_UPS_PER_DAY_PER_ADDRESS", default=10),
+    "sign_ups_per_day_on_site": env_int("SIGN_UPS_PER_DAY_ON_SITE", default=100),
 }
 
 # --- Security hardening outside debug ---------------------------------------

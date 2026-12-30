@@ -14,6 +14,7 @@ import {
   type Organisation,
   useCreateKnowledgeBase,
   useCreateOrganisation,
+  useDeleteAccount,
   useKnowledgeBases,
   useLanguageModel,
   useLogout,
@@ -21,10 +22,11 @@ import {
   useSession,
 } from "../api/queries";
 import { LAST_PLACE, usePins } from "../lib/settings";
+import { formatDate } from "../lib/text";
 import { useTitle } from "../lib/title";
 import { Bits } from "./Bits";
 import { COPYRIGHT, REPOSITORY } from "./Copyright";
-import { FormDialog } from "./Dialog";
+import { ConfirmDialog, FormDialog } from "./Dialog";
 import { Forward } from "./Forward";
 import { KnowledgeBaseFields, KnowledgeBaseMenu, knowledgeBaseOf } from "./KnowledgeBase";
 import { LookSettings } from "./LookSettings";
@@ -56,6 +58,8 @@ export function Shell() {
 
   const organisation = organisations.data.find((o) => o.id === orgId);
   const isDemo = session.data?.user?.is_demo ?? false;
+  const canAdd = session.data?.limits.can_add_organisations ?? false;
+  const expires = session.data?.user?.expires_at;
   if (organisations.data.length === 0 && !isDemo) return <FirstOrganisation />;
   if (!orgId) return <Forward to={lastPlace(organisations.data)} />;
 
@@ -68,8 +72,12 @@ export function Shell() {
           <img src="/icon.svg" alt="" width="30" height="30" />
           DocuMind
         </Link>
-        {!isDemo && (
-          <OrganisationPicker organisations={organisations.data} current={organisation} />
+        {!isDemo && (canAdd || organisations.data.length > 1) && (
+          <OrganisationPicker
+            organisations={organisations.data}
+            current={organisation}
+            canAdd={canAdd}
+          />
         )}
         {organisation && (
           <>
@@ -92,7 +100,10 @@ export function Shell() {
           </>
         )}
         <LookSettings />
-        <Account name={isDemo ? "Demo visitor" : (session.data?.user?.email ?? "")} />
+        <Account
+          name={isDemo ? "Demo visitor" : (session.data?.user?.email ?? "")}
+          canDelete={Boolean(expires)}
+        />
         <p className="copyright">
           <a href={REPOSITORY}>{COPYRIGHT}</a>
         </p>
@@ -102,6 +113,19 @@ export function Shell() {
           <p className="demo-note">
             This is a read-only demo about public documents. An outside AI service may write the
             answers, so do not type anything private.
+            {session.data?.sign_up_available && (
+              <>
+                {" "}
+                <Link to="/sign-up">Create an account</Link> to try your own document.
+              </>
+            )}
+          </p>
+        )}
+        {expires && (
+          <p className="demo-note">
+            Your account and documents are deleted on {formatDate(expires)}. Passages from them go
+            to an outside AI service when you ask, so do not upload anything confidential.{" "}
+            <Link to="/privacy">What happens to your data</Link>
           </p>
         )}
         {organisation ? (
@@ -166,9 +190,9 @@ function NotHere({ what }: { what: string }) {
   );
 }
 
-type PickerProps = { organisations: Organisation[]; current?: Organisation };
+type PickerProps = { organisations: Organisation[]; current?: Organisation; canAdd: boolean };
 
-function OrganisationPicker({ organisations, current }: PickerProps) {
+function OrganisationPicker({ organisations, current, canAdd }: PickerProps) {
   const navigate = useNavigate();
   const create = useCreateOrganisation();
   const [adding, setAdding] = useState(false);
@@ -192,7 +216,7 @@ function OrganisationPicker({ organisations, current }: PickerProps) {
             {o.name}
           </option>
         ))}
-        <option value="new">New organisation…</option>
+        {canAdd && <option value="new">New organisation…</option>}
       </select>
       {adding && (
         <FormDialog
@@ -295,8 +319,10 @@ function NewKnowledgeBase(props: { organisation: Organisation; onClose: () => vo
   );
 }
 
-function Account({ name }: { name: string }) {
+function Account({ name, canDelete }: { name: string; canDelete: boolean }) {
   const logout = useLogout();
+  const remove = useDeleteAccount();
+  const [confirming, setConfirming] = useState(false);
   return (
     <div className="account">
       <span title={name}>{name}</span>
@@ -308,6 +334,23 @@ function Account({ name }: { name: string }) {
       >
         Sign out
       </button>
+      {canDelete && (
+        <button type="button" className="quiet" onClick={() => setConfirming(true)}>
+          Delete account
+        </button>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          title="Delete your account?"
+          action="Delete everything"
+          pending={remove.isPending}
+          error={remove.error}
+          onClose={() => setConfirming(false)}
+          onConfirm={() => remove.mutate()}
+        >
+          Your account and all your documents are deleted at once. This cannot be undone.
+        </ConfirmDialog>
+      )}
       <Problem error={logout.error} />
     </div>
   );

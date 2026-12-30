@@ -21,7 +21,7 @@ APP_USER = "documind_app"
 PUBLIC_FOLDERS = ("evaluation/corpus", "evaluation/corpus-demo")
 MODEL = {
     "LLM_BASE_URL": "https://api.groq.com/openai/v1",
-    "LLM_MODEL": "openai/gpt-oss-20b",
+    "LLM_MODEL": "openai/gpt-oss-120b",
     "LLM_REASONING_EFFORT": "low",
     "LLM_MAX_TOKENS": "1500",
     "LLM_TIMEOUT_SECONDS": "45",

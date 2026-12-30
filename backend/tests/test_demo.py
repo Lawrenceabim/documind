@@ -95,6 +95,19 @@ def test_a_visitor_can_search_and_ask(
     assert asked.json()["answer"] == "You have 30 days. [1]"
 
 
+def test_a_visitor_sees_questions_that_were_tried(
+    browser: APIClient, prepare: Any, folder: Path
+) -> None:
+    (folder / "owasp-top-10-2025.md").write_text("# Risks\n\nBroken access control comes first.")
+    prepare()
+    enter(browser)
+    organisation, knowledge_base = the_demo()
+    args = [organisation.id, knowledge_base.id]
+    [topic] = browser.get(reverse("knowledge:topic-list", args=args)).json()
+    assert topic["document_name"] == "owasp-top-10-2025.md"
+    assert topic["heading"].endswith("?")
+
+
 def test_a_visitor_cannot_change_anything(prepare: Any) -> None:
     prepare()
     organisation, knowledge_base = the_demo()

@@ -63,6 +63,11 @@ class User(AbstractUser):
         return bool(settings.DEMO_EMAIL) and self.email == settings.DEMO_EMAIL
 
     @property
+    def is_site_owner(self) -> bool:
+        """Safe to trust, because nobody gets an account without opening a link in its inbox."""
+        return bool(settings.OWNER_EMAIL) and self.email == settings.OWNER_EMAIL
+
+    @property
     def expires_at(self) -> datetime | None:
         """When the account is deleted. Null if it stays."""
         if not settings.ACCOUNT_DAYS or self.is_staff or self.is_superuser or self.is_demo:

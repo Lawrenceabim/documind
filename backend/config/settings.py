@@ -207,6 +207,8 @@ CONTACT_EMAIL = env_str("CONTACT_EMAIL", default="").strip()
 SIGN_UP_ENABLED = (
     env_bool("SIGN_UP_ENABLED", default=False) and EMAIL_ENABLED and bool(CONTACT_EMAIL)
 )
+# The account with this address has no daily limit of answers. Empty means nobody.
+OWNER_EMAIL = env_str("OWNER_EMAIL", default="").strip().lower()
 # Accounts are deleted this many days after they were made, with everything in them. Not those
 # of staff, and not the demo's. 0 means never.
 ACCOUNT_DAYS = env_int("ACCOUNT_DAYS", default=0)

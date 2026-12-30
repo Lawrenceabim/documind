@@ -88,11 +88,13 @@ def test_sign_up_needs_an_address_that_sends_emails(tmp_path: Path, commands: An
     text = (
         f"NEON={NEON}\nUPSTASH={UPSTASH}\nGROQ=key\nGMAIL=site@gmail.com\n"
         "GMAIL_APP_PASSWORD=abcd efgh ijkl mnop\nSITE=https://site.example\nCONTACT=me@site.example\n"
+        "OWNER=me@site.example\n"
     )
     (tmp_path / "accounts.env").write_text(text)
     online.main(tmp_path)
     settings = online.read_env(tmp_path / "vercel.env")
     assert settings["SIGN_UP_ENABLED"] == "true"
     assert settings["EMAIL_HOST_PASSWORD"] == "abcdefghijklmnop"  # noqa: S105
+    assert settings["OWNER_EMAIL"] == "me@site.example"
     # The public documents are longer than what visitors may upload.
     assert "MAX_PASSAGES_PER_DOCUMENT" not in commands[1][0]

@@ -928,7 +928,8 @@ export interface components {
         };
         UsageCount: {
             used: number;
-            limit: number;
+            /** @description Null if there is none, for the owner of the site. */
+            limit: number | null;
         };
         User: {
             /** Format: uuid */

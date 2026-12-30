@@ -64,7 +64,16 @@ function Usage({ orgId }: { orgId: string }) {
   );
 }
 
-function Meter({ label, used, limit }: { label: string; used: number; limit: number }) {
+function Meter({ label, used, limit }: { label: string; used: number; limit: number | null }) {
+  if (limit === null)
+    return (
+      <div className="meter">
+        <span>{label}</span>
+        <span>
+          <strong>{used}</strong>, no daily limit
+        </span>
+      </div>
+    );
   return (
     <div className="meter">
       <span>{label}</span>

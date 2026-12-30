@@ -37,7 +37,7 @@ gpt-oss-20b also answered 4 of 12 English questions in German, although DocuMind
 - After a quiet time the first visitor waits while the server starts. The embedding model loads in the background meanwhile.
 - A change of the tables needs the command again, or the new version cannot run.
 - If the free allowance is used up, the demo pauses until the next month, and there is no bill.
-- There is no worker and no email server online. Nobody can upload there, and the site says that it cannot send emails.
+- There is no worker online. [ADR 0019](0019-sign-up.md) says how people can upload anyway.
 
 ## Revisit when
 

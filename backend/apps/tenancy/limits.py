@@ -18,7 +18,7 @@ from django.conf import settings
 from django.core.cache import cache
 from redis.exceptions import RedisError
 from rest_framework import status
-from rest_framework.exceptions import APIException, Throttled
+from rest_framework.exceptions import APIException, ErrorDetail, Throttled
 from rest_framework.request import Request
 from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
@@ -102,7 +102,16 @@ def check_limits(throttles: Iterable[BaseThrottle], request: Request, view: APIV
     for throttle in throttles:
         if not throttle.allow_request(request, view):
             detail = throttle.text() if isinstance(throttle, UsageLimit) else None
-            raise Throttled(throttle.wait(), detail)
+            wait = throttle.wait()
+            refused = Throttled(wait, detail)
+            if detail and wait and wait > HOUR:
+                # Not "expected available in 54836 seconds". Retry-After still says that.
+                refused.detail = ErrorDetail(f"{detail} Try again tomorrow.", refused.default_code)
+            raise refused
+
+
+def _is_demo(request: Request) -> bool:
+    return isinstance(request.user, User) and request.user.is_demo
 
 
 class PerAddress(UsageLimit):
@@ -129,7 +138,7 @@ class PerCaller(UsageLimit):
     def subject(self, request: Request, view: APIView) -> str:
         if isinstance(request.auth, ApiKey):
             return f"key:{request.auth.pk}"
-        if isinstance(request.user, User) and request.user.is_demo:
+        if _is_demo(request):
             return f"demo:{self.get_ident(request)}"
         return f"user:{request.user.pk}"
 
@@ -142,10 +151,26 @@ class _PerOrganisation(UsageLimit):
         return str(organisation_id)
 
 
+class OnSite(UsageLimit):
+    """Counts everybody together."""
+
+    window = DAY
+    refuse_when_unavailable = True
+
+    def subject(self, request: Request, view: APIView) -> str:
+        return "all"
+
+
 class UploadsPerDay(_PerOrganisation):
     name = "uploads_per_day"
     window = DAY
     message = "This organisation has used its {limit} uploads for today."
+    methods = frozenset({"POST"})
+
+
+class UploadsPerDayOnSite(OnSite):
+    name = "uploads_per_day_on_site"
+    message = "This site has read its {limit} documents for today."
     methods = frozenset({"POST"})
 
 
@@ -159,6 +184,28 @@ class AnswersPerDay(_PerOrganisation):
     name = "answers_per_day"
     window = DAY
     message = "This organisation has used its {limit} answers for today."
+
+    def allow_request(self, request: Request, view: APIView) -> bool:
+        return _is_demo(request) or super().allow_request(request, view)
+
+
+class DemoAnswersPerDay(_PerOrganisation):
+    """Of the demo's own, so that accounts cannot use up its answers, nor the other way round."""
+
+    name = "demo_answers_per_day"
+    window = DAY
+    message = "The demo has used its {limit} answers for today, but search still works."
+
+    def allow_request(self, request: Request, view: APIView) -> bool:
+        return not _is_demo(request) or super().allow_request(request, view)
+
+
+class AnswersPerDayOnSite(OnSite):
+    name = "answers_per_day_on_site"
+    message = "This site has used its {limit} answers for today, but search still works."
+
+    def allow_request(self, request: Request, view: APIView) -> bool:
+        return _is_demo(request) or super().allow_request(request, view)
 
 
 class OrganisationsPerDay(PerCaller):

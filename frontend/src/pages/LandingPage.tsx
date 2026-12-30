@@ -18,6 +18,7 @@ export function LandingPage() {
   const session = useSession().data;
   const isSignedIn = Boolean(session?.user);
   const hasDemo = !isSignedIn && session?.demo_available;
+  const canSignUp = !isSignedIn && session?.sign_up_available;
   const { state } = useLocation();
   useTitle();
   return (
@@ -48,6 +49,11 @@ export function LandingPage() {
             sentence. If the documents do not say, it says “I don't know”.
           </p>
           {hasDemo && <TryDemo />}
+          {canSignUp && (
+            <p className="own-document">
+              <Link to="/sign-up">Create a free account</Link> to ask about your own document.
+            </p>
+          )}
           <fieldset className="example-questions">
             <legend>Try it with two EU laws, the GDPR and the NIS2 Directive:</legend>
             {EXAMPLES.map((other) => (
@@ -110,6 +116,7 @@ export function LandingPage() {
         <p className="copyright">
           Law texts: © European Union, <a href="https://eur-lex.europa.eu">EUR-Lex</a>
         </p>
+        {session?.sign_up_available && <Link to="/privacy">Privacy</Link>}
         <a href={REPOSITORY}>Source code</a>
       </footer>
     </div>

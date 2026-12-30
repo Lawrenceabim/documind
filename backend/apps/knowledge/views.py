@@ -18,10 +18,13 @@ from apps.accounts.models import User
 from apps.tenancy.context import tenant_context
 from apps.tenancy.limits import (
     AnswersPerDay,
+    AnswersPerDayOnSite,
     AnswersPerMinute,
+    DemoAnswersPerDay,
     PerAddress,
     PerCaller,
     UploadsPerDay,
+    UploadsPerDayOnSite,
 )
 from apps.tenancy.permissions import CanEditOrReadOnly, SignedInOrReadOnly
 from apps.tenancy.views import OrganisationScopedView
@@ -168,7 +171,11 @@ class DocumentListView(_DocumentView, generics.ListAPIView[Document]):
     """List the documents in a knowledge base."""
 
     parser_classes = (MultiPartParser,)
-    throttle_classes = (*OrganisationScopedView.throttle_classes, UploadsPerDay)
+    throttle_classes = (
+        *OrganisationScopedView.throttle_classes,
+        UploadsPerDay,
+        UploadsPerDayOnSite,
+    )
 
     @extend_schema(
         request=DocumentUploadSerializer,
@@ -203,7 +210,11 @@ class DocumentVersionListView(_InKnowledgeBaseView, generics.ListAPIView[Documen
     """List every version of a document, newest first."""
 
     parser_classes = (MultiPartParser,)
-    throttle_classes = (*OrganisationScopedView.throttle_classes, UploadsPerDay)
+    throttle_classes = (
+        *OrganisationScopedView.throttle_classes,
+        UploadsPerDay,
+        UploadsPerDayOnSite,
+    )
     serializer_class = DocumentVersionSerializer
     queryset = DocumentVersion.objects.none()
 
@@ -315,6 +326,8 @@ class AnswerView(OrganisationScopedView):
         *OrganisationScopedView.throttle_classes,
         AnswersPerMinute,
         AnswersPerDay,
+        DemoAnswersPerDay,
+        AnswersPerDayOnSite,
     )
     # The model takes many seconds. An open transaction would keep a database
     # connection busy and hold back clean-up in Postgres for all that time.

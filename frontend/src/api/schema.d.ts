@@ -4,6 +4,27 @@
  */
 
 export interface paths {
+    "/api/v1/auth/account/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description Delete your account at once, with all documents that only you can see.
+         *
+         *     This cannot be undone.
+         */
+        delete: operations["v1_auth_account_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/demo/": {
         parameters: {
             query?: never;
@@ -104,6 +125,44 @@ export interface paths {
         get: operations["v1_auth_session_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-up/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Email a link for making an account.
+         *
+         *     The response is the same whether or not the email already has one.
+         */
+        post: operations["v1_auth_sign_up_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-up/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Make the account with the token from the email, and sign in. */
+        post: operations["v1_auth_sign_up_confirm_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -837,6 +896,25 @@ export interface components {
             user: components["schemas"]["User"] | null;
             /** @description Whether visitors can look around without an account. */
             demo_available: boolean;
+            /** @description Whether anybody can make an account. */
+            sign_up_available: boolean;
+            /** @description Whom to ask about personal data on this site. */
+            contact_email: string | null;
+            limits: components["schemas"]["SiteLimits"];
+        };
+        SignUpRequest: {
+            /** Format: email */
+            email: string;
+        };
+        SiteLimits: {
+            max_upload_bytes: number;
+            /** @description Per document. A page has about eight. Null: no limit. */
+            max_passages: number | null;
+            /** @description Per organisation. */
+            max_documents: number | null;
+            /** @description Accounts are deleted after this many days. Null: never. */
+            account_days: number | null;
+            can_add_organisations: boolean;
         };
         Topic: {
             heading: string;
@@ -862,6 +940,11 @@ export interface components {
             readonly email: string;
             /** @description Everyone who tries the demo shares this account. It can only read. */
             readonly is_demo: boolean;
+            /**
+             * Format: date-time
+             * @description When the account and its documents are deleted. Null if they stay.
+             */
+            readonly expires_at: string | null;
         };
         _Difference: {
             /** Format: double */
@@ -913,6 +996,24 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    v1_auth_account_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     v1_auth_demo_create: {
         parameters: {
             query?: never;
@@ -1034,6 +1135,56 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    v1_auth_sign_up_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignUpRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SignUpRequest"];
+                "multipart/form-data": components["schemas"]["SignUpRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetSent"];
+                };
+            };
+        };
+    };
+    v1_auth_sign_up_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPasswordRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["NewPasswordRequest"];
+                "multipart/form-data": components["schemas"]["NewPasswordRequest"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

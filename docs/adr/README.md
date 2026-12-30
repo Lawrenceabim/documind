@@ -22,5 +22,6 @@ Each ADR records one significant decision: the context, the options considered, 
 | [0016](0016-public-demo.md) | Strangers share one account that can only read | Accepted |
 | [0017](0017-hosting-the-demo.md) | Host the demo on Vercel with the same Docker image, and keep the owner's password off it | Accepted |
 | [0018](0018-questions-that-name-a-document.md) | Search a document on its own when the question names it | Accepted |
+| [0019](0019-sign-up.md) | Let visitors sign up with a confirmed email, and delete accounts after seven days | Accepted |
 
 Template: Context · Options · Decision · Consequences · Revisit when.

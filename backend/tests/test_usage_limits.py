@@ -101,7 +101,9 @@ def test_uploads_per_day_are_shared_by_the_organisation(
     assert upload(acme).status_code == 201
     refused = colleague.post(url(acme, "document-list"))
     assert refused.status_code == 429
-    assert "used its 1 uploads for today" in refused.json()["detail"]
+    message = "This organisation has used its 1 uploads for today. Try again tomorrow."
+    assert refused.json()["detail"] == message
+    assert int(refused["Retry-After"]) > 3600
     # Reading still works, and other organisations are not affected.
     assert colleague.get(url(acme, "document-list")).status_code == 200
     assert upload(globex).status_code == 201

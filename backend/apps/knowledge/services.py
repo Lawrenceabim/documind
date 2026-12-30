@@ -4,10 +4,12 @@ import uuid
 from collections.abc import Iterable, Sequence
 from typing import Any
 
+from django.conf import settings
 from django.core.files.base import File
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import UploadedFile
 from django.db import connection, transaction
+from rest_framework.exceptions import ValidationError
 
 from apps.tenancy.context import tenant_context
 from rag.chunking import Chunk as ParsedChunk
@@ -53,9 +55,10 @@ def add_document(
     """
     name, sha256 = upload.name or "", _sha256(upload)
     if duplicate := _find_duplicate(knowledge_base, sha256):
-        _retry_if_failed(duplicate.latest_version)
+        _retry_if_failed(duplicate.latest_version, upload)
         return duplicate, False
     _refuse_taken_name(knowledge_base, name)
+    _refuse_too_many(knowledge_base)
     document = Document.objects.create(
         organisation_id=knowledge_base.organisation_id, knowledge_base=knowledge_base, name=name
     )
@@ -75,7 +78,7 @@ def update_document(document: Document, upload: "UploadedFile[Any]") -> bool:
     if current and current.sha256 == sha256:
         return False
     if latest.sha256 == sha256:
-        _retry_if_failed(latest)
+        _retry_if_failed(latest, upload)
         return False
     if other := _find_duplicate(document.knowledge_base, sha256, exclude=document):
         raise DocumentConflict("Another document already has exactly these contents.", other)
@@ -142,6 +145,15 @@ def _refuse_taken_name(
         )
 
 
+def _refuse_too_many(knowledge_base: KnowledgeBase) -> None:
+    limit = settings.MAX_DOCUMENTS_PER_ORGANISATION
+    documents = Document.objects.filter(organisation_id=knowledge_base.organisation_id)
+    if limit and documents.count() >= limit:
+        raise ValidationError(
+            {"detail": f"You can have {limit} documents here. Delete one to add another."}
+        )
+
+
 def _add_version(document: Document, number: int, upload: "UploadedFile[Any]", sha256: str) -> None:
     version = DocumentVersion.objects.create(
         organisation_id=document.organisation_id,
@@ -155,10 +167,12 @@ def _add_version(document: Document, number: int, upload: "UploadedFile[Any]", s
     _queue_after_commit(version)
 
 
-def _retry_if_failed(version: DocumentVersion) -> None:
+def _retry_if_failed(version: DocumentVersion, upload: "UploadedFile[Any]") -> None:
     if version.status == _Status.FAILED:
         version.status, version.error = _Status.PENDING, ""
-        version.save(update_fields=["status", "error"])
+        if not version.file:  # not kept, see _forget_file
+            version.file = upload
+        version.save(update_fields=["status", "error", "file"])
         _queue_after_commit(version)
 
 
@@ -209,7 +223,9 @@ def index_document_version(org_id: uuid.UUID, version_id: uuid.UUID) -> None:
         connection.close()
     chunks: list[ParsedChunk] = []
     try:
-        chunks = chunk_document(parse_isolated(version.name, data), _chunker)
+        parsed = parse_isolated(version.name, data, timeout=settings.PARSE_TIMEOUT_SECONDS)
+        chunks = chunk_document(parsed, _chunker)
+        _refuse_too_long(chunks)
     except ParseError as problem:
         mark_failed(org_id, version_id, str(problem))
         return
@@ -237,6 +253,24 @@ def index_document_version(org_id: uuid.UUID, version_id: uuid.UUID) -> None:
         version.save(update_fields=["status", "error", "chunk_count", "index_version"])
         document.name = version.name
         document.save(update_fields=["name"])
+        _forget_file(version)
+
+
+def _refuse_too_long(chunks: Sequence[ParsedChunk]) -> None:
+    limit = settings.MAX_PASSAGES_PER_DOCUMENT
+    if limit and len(chunks) > limit:
+        raise ParseError(
+            f"This document is too long for this site. It can read about {limit // 8} pages."
+        )
+
+
+def _forget_file(version: DocumentVersion) -> None:
+    """Delete the uploaded file, on a site that only keeps the passages."""
+    if settings.KEEP_UPLOADED_FILES or not version.file:
+        return
+    _delete_files_after_commit([version.file.name])
+    version.file = ""
+    version.save(update_fields=["file"])
 
 
 def save_chunks(
@@ -285,6 +319,8 @@ def mark_failed(org_id: uuid.UUID, version_id: uuid.UUID, error: str) -> None:
         DocumentVersion.objects.filter(pk=version_id, status=_Status.PENDING).update(
             status=_Status.FAILED, error=error
         )
+        if version := DocumentVersion.objects.filter(pk=version_id, status=_Status.FAILED).first():
+            _forget_file(version)
 
 
 # --- Upgrades -----------------------------------------------------------------

@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timedelta
 from typing import Any, ClassVar
 
 from django.conf import settings
@@ -60,6 +61,13 @@ class User(AbstractUser):
     def is_demo(self) -> bool:
         """Whether this is the account that all visitors of the public demo share."""
         return bool(settings.DEMO_EMAIL) and self.email == settings.DEMO_EMAIL
+
+    @property
+    def expires_at(self) -> datetime | None:
+        """When the account is deleted. Null if it stays."""
+        if not settings.ACCOUNT_DAYS or self.is_staff or self.is_superuser or self.is_demo:
+            return None
+        return self.date_joined + timedelta(days=settings.ACCOUNT_DAYS)
 
     def clean(self) -> None:
         super().clean()

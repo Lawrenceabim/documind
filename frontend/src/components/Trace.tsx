@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import type { Exchange } from "../api/answers";
+import { type Exchange, fullQuestionOf } from "../api/answers";
 import { countPassages, formatDuration } from "../lib/text";
 
 type State = "next" | "now" | "done" | "failed";
@@ -50,7 +50,8 @@ function Steps({ steps }: { steps: Step[] }) {
   );
 }
 
-function stepsOf({ askedAt, finishedAt, passages, searchMs, answer, error }: Exchange): Step[] {
+function stepsOf(exchange: Exchange): Step[] {
+  const { question, earlier, askedAt, finishedAt, passages, searchMs, answer, error } = exchange;
   const seconds = finishedAt && formatDuration(finishedAt - askedAt);
   const reason = answer?.no_answer_reason;
   const quotes = answer?.citations.length ?? 0;
@@ -90,7 +91,33 @@ function stepsOf({ askedAt, finishedAt, passages, searchMs, answer, error }: Exc
     write.detail = "The model reads the passages, then writes. This can take up to 2 minutes.";
     write.time = <Elapsed since={askedAt} />;
   }
-  return [search, write, check];
+  if (earlier.length === 0) return [search, write, check];
+
+  // The API does all steps of a follow-up in one go, so they cannot be shown one by one.
+  const understand: Step = { name: "Understand the question", detail: "", state: "now" };
+  if (answer) {
+    understand.state = "done";
+    understand.detail =
+      fullQuestionOf(exchange) === question
+        ? "It was already complete"
+        : "Made complete with your earlier questions";
+  } else if (error) {
+    understand.state = "failed";
+    write.state = "next";
+    write.detail = "";
+    write.time = undefined;
+    understand.detail = "No answer came back";
+    understand.time = seconds;
+    search.state = "next";
+    search.detail = "";
+  } else {
+    understand.detail =
+      "The model reads your earlier questions first. With search and writing, this can take up to 3 minutes.";
+    understand.time = <Elapsed since={askedAt} />;
+    search.state = "next";
+    search.detail = "";
+  }
+  return [understand, search, write, check];
 }
 
 function Elapsed({ since }: { since: number }) {

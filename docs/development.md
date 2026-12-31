@@ -37,7 +37,7 @@ To try the API directly, stay signed in and use "Try it out" in the interactive 
 2. `POST .../knowledge-bases/` with that `org_id`. The `id` in the response is the `kb_id`.
 3. `POST .../documents/` with both ids and a `.pdf`, `.docx`, `.md` or `.txt` file of up to 25 MB. There are small samples in `backend/tests/data/`.
 4. `GET .../search/` with both ids and a question in `q`. It searches by meaning and by keyword. Set `mode` to `semantic` or `keyword` to see one of them alone. Each result has a `section_path`, and for PDF files a `page_start` and `page_end`.
-5. `POST .../answers/` with both ids and `{"question": "How many days of holiday do I get?"}`. Each `[1]` in the answer belongs to the citation with that number, which has the exact quote and its passage. If the documents do not contain the answer, `answered` is false. Expect 10 to 60 seconds.
+5. `POST .../answers/` with both ids and `{"question": "How many days of holiday do I get?"}`. Each `[1]` in the answer belongs to the citation with that number, which has the exact quote and its passage. If the documents do not contain the answer, `answered` is false. Expect 10 to 60 seconds. For a follow-up such as "And how many can I carry over?", add `earlier` with the last questions and answers ([ADR 0020](adr/0020-follow-up-questions.md)).
 
 Uploading the same file again returns the existing document (200 instead of 201). To replace a document with a changed file, use `POST .../documents/{document_id}/versions/`. Search uses the old version until the new one is ready. While `searchable_version` is lower than `version`, the newest upload is still being indexed or has failed ([ADR 0008](adr/0008-duplicates-and-versions.md)).
 
@@ -111,7 +111,7 @@ To use another server with the OpenAI-style chat API, set `LLM_BASE_URL`, `LLM_M
 docker compose exec api python manage.py evaluate_answers
 ```
 
-This asks the language model the questions in `backend/evaluation/answer-questions.json` about the sample documents, and prints every answer with its quotes. It does not touch your documents, and takes about 15 minutes. Add `--set "made-up company"` for the short documents only, or `--questions evaluation/answer-questions-de.json` for German questions.
+This asks the language model the questions in `backend/evaluation/answer-questions.json` about the sample documents, and prints every answer with its quotes. It does not touch your documents, and takes about 15 minutes. Add `--set "made-up company"` for the short documents only, or `--questions evaluation/answer-questions-de.json` for German questions. `--questions evaluation/answer-questions-follow-up.json` asks follow-ups, and also prints how each one was understood.
 
 `--language pt` asks for the answers in Portuguese. Use it with `--questions evaluation/answer-questions-any-language.json`, because the other files expect English or German words.
 

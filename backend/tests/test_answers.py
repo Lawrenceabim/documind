@@ -30,6 +30,7 @@ from rag.answering import (
     answer_question,
 )
 from rag.chat import OpenAiCompatibleModel
+from rag.follow_up import Turn, full_question
 from rag.retrieval import Passage
 
 from .conftest import REFUNDS, Tenant, add_member, client_for, url
@@ -403,8 +404,98 @@ def test_no_transaction_is_open_while_the_model_writes(acme: Tenant, upload: Any
 
     upload(acme)
     use(Watching())
-    assert post(acme).status_code == 200
-    assert open_during == [False]
+    assert follow_up(acme, PARIS, question="What about damaged goods?").status_code == 200
+    assert open_during == [False, False]
+
+
+# --- Follow-up questions ------------------------------------------------------
+
+
+class RewritingModel(FakeModel):
+    """Also turns follow-ups into a fixed full question."""
+
+    def __init__(self, full: str, *statements: tuple[int, str, str]) -> None:
+        super().__init__(*statements)
+        self.full = full
+        self.rewrites: list[dict[str, Any]] = []
+
+    def complete(self, *, system: str, user: str, schema: dict[str, Any]) -> str:
+        if "question" in schema["properties"]:
+            self.rewrites.append(json.loads(user))
+            return json.dumps({"question": self.full})
+        return super().complete(system=system, user=user, schema=schema)
+
+
+PARIS = {"question": "What does a hotel in Paris cost?", "answer": "190 euros. [1] No more. [2]"}
+
+
+def follow_up(tenant: Tenant, *earlier: dict[str, str], question: str = "And there?") -> Any:
+    body = {"question": question, "earlier": earlier}
+    return tenant.client.post(url(tenant, "answer"), body, format="json")
+
+
+@pytest.mark.django_db
+def test_a_follow_up_is_searched_and_answered_as_a_full_question(
+    acme: Tenant, app_role: None, upload: Any, use: Any
+) -> None:
+    upload(acme)
+    full = "How long can damaged goods be returned?"
+    model = use(RewritingModel(full, (1, "within 30 days", "You have 30 days.")))
+
+    body = follow_up(acme, PARIS, question="And how long for those?").json()
+
+    assert (body["question"], body["answer"]) == (full, "You have 30 days. [1]")
+    [rewrite] = model.rewrites
+    assert rewrite == {
+        "conversation": [
+            {"question": PARIS["question"], "answer": "190 euros. No more."},
+        ],
+        "new_question": "And how long for those?",
+    }
+    # What was said earlier is not a source, so the model that answers never sees it.
+    [prompt] = model.prompts
+    assert prompt["question"] == full
+    assert "190" not in json.dumps(prompt)
+
+
+@pytest.mark.django_db
+def test_a_first_question_needs_no_extra_call(
+    acme: Tenant, app_role: None, upload: Any, use: Any
+) -> None:
+    upload(acme)
+    model = use(RewritingModel("Something else"))
+    question = "How do I return damaged goods?"
+    assert follow_up(acme, question=question).json()["question"] == question
+    assert post(acme, question).json()["question"] == question
+    assert (len(model.rewrites), len(model.prompts)) == (0, 2)
+
+
+@pytest.mark.parametrize("reply", ["", "Sure!", "[]", '{"question": " "}', '{"question": "%s"}'])
+def test_without_a_usable_full_question_the_original_is_used(reply: str) -> None:
+    model = FakeModel(reply=reply.replace("%s", "x" * 1001))
+    assert full_question("And there?", [Turn("What about Paris?")], model) == "And there?"
+
+
+@pytest.mark.django_db
+def test_an_invalid_conversation_is_refused(acme: Tenant, use: Any) -> None:
+    model = use(RewritingModel("Something else"))
+    for earlier in ([PARIS] * 4, [{"answer": "28"}], [{"question": "x" * 1001}]):
+        assert follow_up(acme, *earlier).status_code == 400
+    assert model.rewrites == []
+
+
+@pytest.mark.django_db
+def test_a_follow_up_counts_twice_for_the_whole_site(
+    acme: Tenant, upload: Any, use: Any, settings: Any
+) -> None:
+    upload(acme)
+    model = use(RewritingModel("How long can damaged goods be returned?"))
+    settings.USAGE_LIMITS |= {"answers_per_day": 2, "answers_per_day_on_site": 3}
+    assert follow_up(acme, PARIS).status_code == 200
+    refused = follow_up(acme, PARIS)  # it would be the fourth request to the model
+    assert refused.status_code == 429
+    assert "This site has used" in refused.json()["detail"]
+    assert (len(model.rewrites), len(model.prompts)) == (1, 1)
 
 
 # --- Talking to a model server ------------------------------------------------

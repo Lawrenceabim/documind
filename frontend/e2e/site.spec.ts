@@ -458,9 +458,86 @@ test("choose the language of answers, and keep the choice", async ({ page }) => 
   await expect(page.locator("[lang=de] .answer")).toHaveCount(1);
   expect(asked).toEqual([
     { question: "When is tea?" },
-    { question: "Who makes the tea?", language: "de" },
+    {
+      question: "Who makes the tea?",
+      language: "de",
+      earlier: [{ question: "When is tea?", answer: "" }],
+    },
   ]);
 
   await page.reload();
   await expect(language).toHaveValue("de");
+});
+
+test("ask follow-up questions, and start a new conversation", async ({ page }) => {
+  // Made up here. The first reply is that of an ordinary question.
+  const full = "Who makes the tea at four?";
+  const asked: { question: string }[] = [];
+  await page.route("**/answers/", (route) => {
+    const { question } = route.request().postDataJSON();
+    asked.push(route.request().postDataJSON());
+    const isFollowUp = question === "Who makes it?";
+    const passage = {
+      chunk_id: "c",
+      document_id: "d",
+      document_name: "a.txt",
+      position: 0,
+      text: "Tea at four. Kim makes it.",
+      section_path: [],
+      page_start: null,
+      page_end: null,
+      score: 1,
+    };
+    return route.fulfill({
+      json: {
+        question: isFollowUp ? full : question,
+        answered: true,
+        answer: isFollowUp ? "Kim does. [1]" : "At four. [1]",
+        citations: [{ number: 1, quote: isFollowUp ? "Kim makes it" : "Tea at four", passage }],
+        no_answer_reason: null,
+        model: "test",
+      },
+    });
+  });
+  await page.goto("/login");
+  await signIn(page);
+  await createKnowledgeBase(page);
+  await page
+    .getByLabel("Documents to upload")
+    .setInputFiles({ name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("Tea at four.") });
+  await page.getByRole("link", { name: "Ask a question about it" }).click();
+  const question = page.getByLabel("Ask a question about these documents");
+  const again = page.getByRole("button", { name: "New conversation" });
+  await expect(again).toHaveCount(0);
+
+  await question.fill("When is tea?");
+  await question.press("Enter");
+  await expect(page.locator(".answer")).toHaveText(/At four/);
+  await question.fill("Who makes it?");
+  await question.press("Enter");
+
+  // Oldest first, and the newest in sight above the question.
+  await expect(page.locator(".exchange h2")).toHaveText(["When is tea?", "Who makes it?"]);
+  await expect(page.locator(".understood")).toHaveText(`Understood as: ${full}`);
+  await expect(page.locator(".answer").last()).toBeInViewport();
+  await expect(question).toBeInViewport();
+  expect(asked).toEqual([
+    { question: "When is tea?" },
+    { question: "Who makes it?", earlier: [{ question: "When is tea?", answer: "At four. [1]" }] },
+  ]);
+
+  // The sources of an earlier answer are folded until somebody wants to see them.
+  const earlier = page.locator(".exchange").first();
+  await expect(earlier.locator(".sources mark")).toBeHidden();
+  await earlier.getByRole("button", { name: "Source 1" }).click();
+  await expect(earlier.locator(".sources mark")).toHaveText("Tea at four");
+  await expect(earlier.locator(".sources > li")).toBeFocused();
+
+  await again.click();
+  await expect(page.locator(".exchange")).toHaveCount(0);
+  await expect(question).toBeFocused();
+  await question.fill("Is there coffee?");
+  await question.press("Enter");
+  await expect(page.locator(".answer")).toHaveCount(1);
+  expect(asked.at(-1)).toEqual({ question: "Is there coffee?" });
 });

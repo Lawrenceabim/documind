@@ -42,6 +42,10 @@ Invoke-RestMethod "$base/answers/" -Method Post -Body $body -ContentType "applic
 # Ask in one language and get the answer in another ("language" is optional)
 $body = @{ question = "How do I get a refund?"; language = "pt" } | ConvertTo-Json
 
+# Ask a follow-up. DocuMind remembers nothing, so send up to three earlier questions, oldest first
+$first = Invoke-RestMethod "$base/answers/" -Method Post -Body (@{ question = "How long do refunds take?" } | ConvertTo-Json) -ContentType "application/json" -Headers @{ Authorization = "Bearer $key" }
+$body = @{ question = "And for damaged goods?"; earlier = @(@{ question = $first.question; answer = $first.answer }) } | ConvertTo-Json -Depth 5
+
 # Upload (needs a write key)
 curl.exe -H "Authorization: Bearer $key" -F "file=@backend/tests/data/travel-policy.pdf" "$base/documents/"
 ```
@@ -62,6 +66,8 @@ Choose **Revoke** next to it on the website, or send `DELETE /organisations/{org
 | `ANSWERS_PER_MINUTE` | 10 | API key or person |
 | `ANSWERS_PER_DAY` | 200 | Organisation |
 | `NEW_ORGANISATIONS_PER_DAY` | 10 | Person |
+
+Asking a follow-up takes two requests to the language model. It still counts as one answer here, but as two towards the limits of a public site, `DEMO_ANSWERS_PER_DAY` and `ANSWERS_PER_DAY_ON_SITE` ([ADR 0020](adr/0020-follow-up-questions.md)).
 
 Days start at midnight UTC. A limit of 0 switches that use off. After editing `.env`, run `docker compose up -d`.
 

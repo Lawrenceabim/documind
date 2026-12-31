@@ -1,0 +1,190 @@
+{
+  "sets": [
+    {
+      "name": "follow-up questions",
+      "corpus": "tests/data",
+      "questions": [
+        {
+          "earlier": [
+            {
+              "question": "How much can I spend on a hotel in Paris?",
+              "answer": "In Paris the limit is 190 euros a night. [1]"
+            }
+          ],
+          "question": "And in Lisbon?",
+          "expect": [
+            "140"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "How many days of holiday do I get?",
+              "answer": "Every full-time employee gets 28 days of paid holiday each year. [1]"
+            }
+          ],
+          "question": "Can I carry some of them over?",
+          "expect": [
+            "5"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "How many days of holiday do I get?",
+              "answer": "Every full-time employee gets 28 days of paid holiday each year. [1]"
+            },
+            {
+              "question": "Can I carry some of my holiday over to the next year?",
+              "answer": "Up to 5 unused days can be carried over to the next year. [1]"
+            }
+          ],
+          "question": "Until when do I have to use them?",
+          "expect": [
+            "31 March|March 31"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "What does a cappuccino cost?",
+              "answer": "A regular cappuccino costs 3.40 euros. [1]"
+            }
+          ],
+          "question": "What does a large one cost?",
+          "expect": [
+            "4\\.10"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "How long is the coffee course for new baristas?",
+              "answer": "New baristas complete a two-week coffee course. [1]"
+            }
+          ],
+          "question": "Can they work from home?",
+          "expect": [
+            "cannot|can't|\\bno\\b|not (allowed|able|permitted)"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "What do I do if I lose my laptop?",
+              "answer": "Report a lost laptop to IT. [1]"
+            }
+          ],
+          "question": "How soon do I have to report it?",
+          "expect": [
+            "one hour|1 hour|an hour"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "How long does delivery take?",
+              "answer": "Delivery takes two to three working days inside the EU. [1]"
+            }
+          ],
+          "question": "And outside the EU?",
+          "expect": [
+            "ten|10"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "How big is the training budget?",
+              "answer": "Each employee has a training budget of 600 euros a year. [1]"
+            }
+          ],
+          "question": "Can I spend it on a conference?",
+          "expect": [
+            "yes|can|conference"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "How much can I spend on a hotel in Paris?",
+              "answer": "In Paris the limit is 190 euros a night. [1]"
+            },
+            {
+              "question": "How many days of holiday do I get?",
+              "answer": "Every full-time employee gets 28 days of paid holiday each year. [1]"
+            }
+          ],
+          "question": "What is the notice period?",
+          "expect": [
+            "four weeks|4 weeks"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "How many days of holiday do I get?",
+              "answer": "Every full-time employee gets 28 days of paid holiday each year. [1]"
+            }
+          ],
+          "question": "How many stamps do I need for a free drink?",
+          "expect": [
+            "ten|10"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "Wie viele Stempel brauche ich für ein Gratisgetränk?",
+              "answer": "Zehn Stempel ergeben ein Gratisgetränk. [1]"
+            }
+          ],
+          "question": "Und wie lange gilt ein Stempel?",
+          "expect": [
+            "12|zwölf"
+          ]
+        },
+        {
+          "earlier": [
+            {
+              "question": "How many days of holiday do I get?",
+              "answer": "Every full-time employee gets 28 days of paid holiday each year. [1]"
+            }
+          ],
+          "question": "And how many for paternity leave?",
+          "expect": null
+        },
+        {
+          "earlier": [
+            {
+              "question": "What is the dress code in the office?",
+              "answer": ""
+            }
+          ],
+          "question": "Who decides that?",
+          "expect": null
+        },
+        {
+          "earlier": [
+            {
+              "question": "How much can I spend on a hotel in Paris?",
+              "answer": "In Paris the limit is 190 euros a night. [1]"
+            }
+          ],
+          "question": "Is there a pool there?",
+          "expect": null
+        },
+        {
+          "earlier": [
+            {
+              "question": "How much is a stamp card?",
+              "answer": ""
+            }
+          ],
+          "question": "How much is it for dogs?",
+          "expect": null
+        }
+      ]
+    }
+  ]
+}

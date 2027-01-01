@@ -1,5 +1,5 @@
 export const REPOSITORY = "https://github.com/Lawrenceabim/documind";
-export const COPYRIGHT = "© 2026 · Bimbo Lawrence Damitan";
+export const COPYRIGHT = "© 2027 · Bimbo Lawrence Damitan";
 
 export function Copyright() {
   return (

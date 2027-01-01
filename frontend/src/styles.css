@@ -593,7 +593,7 @@ input:autofill {
   max-width: min(41%, 35rem);
 }
 
-.hero-main button {
+.hero-main :is(a, button) {
   pointer-events: auto;
 }
 

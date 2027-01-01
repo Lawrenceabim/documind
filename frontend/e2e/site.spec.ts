@@ -186,6 +186,10 @@ test("offer an account where people can sign up", async ({ page }) => {
     route.fulfill({ status: 202, json: { test_inbox: null } }),
   );
   await page.goto("/");
+  await page.getByRole("link", { name: "Create a free account" }).click();
+  await expect(page).toHaveURL("/sign-up");
+
+  await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).first().click();
   await page.getByRole("link", { name: "Create one" }).click();
   await expect(page.getByText("deleted after 7 days")).toBeVisible();

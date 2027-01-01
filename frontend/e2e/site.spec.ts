@@ -266,7 +266,7 @@ test("show everything light in light mode, except the sidebar", async ({ page })
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", dark);
   await expect(page.locator(".hero")).toHaveCSS("background-color", "rgb(246, 243, 242)");
   await expect(page.locator(".hero .scene.ready canvas")).toBeVisible();
-  await expect(page.getByRole("contentinfo")).toContainText("© 2026 · Bimbo Lawrence Damitan");
+  await expect(page.getByRole("contentinfo")).toContainText("© 2027 · Bimbo Lawrence Damitan");
 
   await page.goto("/login");
   await signIn(page);
